@@ -49,27 +49,16 @@ export class PayfastService {
   private testMode: boolean;
 
   constructor() {
+    this.merchantId = process.env.PAYFAST_MERCHANT_ID!;
+    this.merchantKey = process.env.PAYFAST_MERCHANT_KEY!;
+    this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
     this.testMode = process.env.NODE_ENV !== 'production';
-    
-    // Use PayFast sandbox credentials for testing, real credentials for production
-    if (this.testMode) {
-      // PayFast sandbox test credentials
-      this.merchantId = '10000100';
-      this.merchantKey = '46f0cd694581a';
-      this.passphrase = 'passphrase';
-    } else {
-      // Production credentials from environment
-      this.merchantId = process.env.PAYFAST_MERCHANT_ID!;
-      this.merchantKey = process.env.PAYFAST_MERCHANT_KEY!;
-      this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
-    }
     
     console.log('PayFast Service initialized:', {
       merchantId: this.merchantId ? `${this.merchantId.substring(0, 4)}...` : 'MISSING',
       merchantKey: this.merchantKey ? `${this.merchantKey.substring(0, 4)}...` : 'MISSING',
       passphrase: this.passphrase ? 'SET' : 'EMPTY',
-      testMode: this.testMode,
-      usingTestCredentials: this.testMode
+      testMode: this.testMode
     });
   }
 
