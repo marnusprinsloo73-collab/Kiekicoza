@@ -258,6 +258,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Parse collaborators and convert emails to user IDs
+      let collaboratorIds = [];
+      if (req.body.collaborators) {
+        try {
+          const collaboratorEmails = Array.isArray(req.body.collaborators) 
+            ? req.body.collaborators 
+            : JSON.parse(req.body.collaborators);
+          
+          // Convert emails to user IDs
+          for (const email of collaboratorEmails) {
+            const user = await storage.getUserByEmail(email.trim());
+            if (user) {
+              collaboratorIds.push(user.id);
+            }
+          }
+        } catch (error) {
+          console.log("Error parsing collaborators:", error);
+        }
+      }
+
       const eventData = insertEventSchema.parse({
         ...req.body,
         startDate: new Date(req.body.startDate),
@@ -265,6 +285,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isPublic: req.body.isPublic === 'true' || req.body.isPublic === true,
         coverImageUrl,
         tags,
+        collaboratorIds,
         organizerId: req.session.userId,
         status: req.body.status || 'upcoming'
       });
@@ -273,6 +294,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const event = await storage.createEvent(eventData);
       console.log("Event created successfully:", event.id);
+
+      // Create notifications for collaborators
+      if (collaboratorIds.length > 0) {
+        for (const collaboratorId of collaboratorIds) {
+          await storage.createNotification({
+            userId: collaboratorId,
+            type: "collaborator_invite",
+            title: "Event Collaboration Invitation",
+            message: `You've been invited to collaborate on "${event.name}"`,
+            eventId: event.id
+          });
+        }
+      }
+
       res.status(201).json(event);
     } catch (error) {
       console.error("Event creation error:", error);
