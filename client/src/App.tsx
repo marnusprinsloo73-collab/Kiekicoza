@@ -13,6 +13,8 @@ import EventDetail from "@/pages/event-detail";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
 import Auth from "@/pages/auth";
+import CreateEvent from "@/pages/create-event";
+import EditEvent from "@/pages/edit-event";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -27,6 +29,8 @@ function Router() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
           <Route path="/auth" component={Auth} />
+          <Route path="/create-event" component={CreateEvent} />
+          <Route path="/edit-event/:id" component={EditEvent} />
           <Route component={NotFound} />
         </Switch>
       </main>

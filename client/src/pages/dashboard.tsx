@@ -78,9 +78,11 @@ export default function Dashboard() {
                 Upload Photos
               </Link>
             </Button>
-            <Button variant="outline">
-              <Plus className="w-4 h-4 mr-2" />
-              Create Event
+            <Button asChild variant="outline">
+              <Link href="/create-event">
+                <Plus className="w-4 h-4 mr-2" />
+                Create Event
+              </Link>
             </Button>
           </div>
         </div>
