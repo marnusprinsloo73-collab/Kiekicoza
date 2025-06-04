@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+const { PayFast } = require('node-payfast');
 
 export interface PayfastPaymentData {
   merchant_id: string;
@@ -47,6 +48,7 @@ export class PayfastService {
   private merchantKey: string;
   private passphrase: string;
   private testMode: boolean;
+  private payfast: any;
 
   constructor() {
     this.merchantId = process.env.PAYFAST_MERCHANT_ID!;
@@ -54,7 +56,15 @@ export class PayfastService {
     this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
     this.testMode = false; // Using production credentials
     
-    console.log('PayFast Service initialized:', {
+    // Initialize official PayFast library
+    this.payfast = new PayFast({
+      merchant_id: this.merchantId,
+      merchant_key: this.merchantKey,
+      passphrase: this.passphrase,
+      environment: this.testMode ? 'sandbox' : 'production'
+    });
+    
+    console.log('PayFast Service initialized with official library:', {
       merchantId: this.merchantId ? `${this.merchantId.substring(0, 4)}...` : 'MISSING',
       merchantKey: this.merchantKey ? `${this.merchantKey.substring(0, 4)}...` : 'MISSING',
       passphrase: this.passphrase ? 'SET' : 'EMPTY',
@@ -68,35 +78,10 @@ export class PayfastService {
       : 'https://www.payfast.co.za/eng/process';
   }
 
-  generateSignature(data: Partial<PayfastPaymentData>): string {
-    // Remove signature and empty values, including passphrase from data object
-    const filteredData = Object.entries(data)
-      .filter(([key, value]) => 
-        key !== 'signature' && 
-        key !== 'passphrase' && 
-        value !== '' && 
-        value !== null && 
-        value !== undefined
-      )
-      .sort(([a], [b]) => a.localeCompare(b));
-
-    // Create parameter string without URL encoding (PayFast requirement)
-    let paramString = filteredData
-      .map(([key, value]) => `${key}=${String(value)}`)
-      .join('&');
-
-    // Add passphrase if provided
-    if (this.passphrase) {
-      paramString += `&passphrase=${this.passphrase}`;
-    }
-
-    console.log('PayFast signature string:', paramString);
-
-    // Generate MD5 hash
-    const signature = crypto.createHash('md5').update(paramString).digest('hex');
-    console.log('Generated signature:', signature);
-    
-    return signature;
+  generateSignature(data: any): string {
+    // Use the official PayFast library's signature generation
+    const stringData = this.payfast.createStringfromObject(data);
+    return this.payfast.createSignature(stringData);
   }
 
   createPaymentData(orderData: {
