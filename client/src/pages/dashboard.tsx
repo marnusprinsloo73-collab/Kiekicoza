@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 import type { Event } from "@shared/schema";
 
 interface Stats {
@@ -14,16 +15,35 @@ interface Stats {
 }
 
 export default function Dashboard() {
-  // Mock user ID for demo - in real app would come from auth context
-  const userId = 1;
+  const { user, isAuthenticated } = useAuth();
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
-    queryKey: [`/api/users/${userId}/events`],
+    queryKey: [`/api/users/${user?.id}/events`],
+    enabled: !!user?.id,
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
-    queryKey: [`/api/users/${userId}/stats`],
+    queryKey: [`/api/users/${user?.id}/stats`],
+    enabled: !!user?.id,
   });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Access Denied</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-[#6C757D] mb-4">Please sign in to access your dashboard.</p>
+            <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+              <Link href="/auth">Sign In</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {

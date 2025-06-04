@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/use-auth";
+import { CartProvider } from "@/hooks/use-cart";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import Home from "@/pages/home";
@@ -11,6 +12,7 @@ import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
+import Auth from "@/pages/auth";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +26,7 @@ function Router() {
           <Route path="/events/:id" component={EventDetail} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
+          <Route path="/auth" component={Auth} />
           <Route component={NotFound} />
         </Switch>
       </main>

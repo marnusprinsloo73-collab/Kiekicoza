@@ -84,8 +84,10 @@ export function Header() {
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" size="sm" className="p-2">
-                <User className="w-4 h-4" />
+              <Button asChild variant="ghost" size="sm" className="p-2">
+                <Link href="/auth">
+                  <User className="w-4 h-4" />
+                </Link>
               </Button>
             )}
           </div>
@@ -157,8 +159,8 @@ export function Header() {
                         </Button>
                       </div>
                     ) : (
-                      <Button className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-                        Sign In
+                      <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+                        <Link href="/auth">Sign In</Link>
                       </Button>
                     )}
                   </div>
