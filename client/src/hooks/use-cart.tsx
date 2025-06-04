@@ -11,6 +11,7 @@ interface CartContextType {
   totalItems: number;
   totalPrice: number;
   isLoading: boolean;
+  sessionId: string;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -138,6 +139,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     totalItems,
     totalPrice,
     isLoading,
+    sessionId: getSessionId(),
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -20,7 +20,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { cart, clearCart } = useCart();
+  const { cart, clearCart, sessionId } = useCart();
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
