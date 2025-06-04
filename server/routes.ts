@@ -731,60 +731,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Checkout and payment processing
-  app.post("/api/checkout", async (req, res) => {
-    try {
-      const { sessionId, buyerEmail, buyerName, paymentMethod } = req.body;
-      
-      if (!sessionId || !buyerEmail || !buyerName) {
-        return res.status(400).json({ error: "Missing required checkout information" });
-      }
 
-      // Get cart
-      const cart = await storage.getCart(sessionId);
-      if (!cart || !cart.photoIds || cart.photoIds.length === 0) {
-        return res.status(400).json({ error: "Cart is empty" });
-      }
-
-      // Create order
-      const order = await storage.createOrder({
-        buyerEmail,
-        buyerName,
-        photoIds: cart.photoIds,
-        total: cart.total,
-        status: "pending",
-        paymentMethod: paymentMethod || "stripe"
-      });
-
-      // Create download links for purchased photos
-      const downloads = await Promise.all(
-        cart.photoIds.map(async (photoId) => {
-          const downloadUrl = `download-${order.id}-${photoId}-${Date.now()}`;
-          const expiresAt = new Date();
-          expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
-
-          return await storage.createDownload({
-            orderId: order.id,
-            photoId,
-            downloadUrl,
-            expiresAt,
-            maxDownloads: 3
-          });
-        })
-      );
-
-      // Clear cart after successful order
-      await storage.clearCart(sessionId);
-
-      res.json({
-        order,
-        downloads,
-        message: "Order created successfully"
-      });
-    } catch (error) {
-      res.status(500).json({ error: "Checkout failed" });
-    }
-  });
 
   // Photo watermarking endpoint
   app.post("/api/photos/:id/watermark", requireAuth, requirePhotographer, async (req, res) => {
