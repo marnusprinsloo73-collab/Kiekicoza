@@ -19,7 +19,7 @@ export function UploadZone({
   uploadProgress,
   maxFiles = 50,
   maxSizePerFile = 25 * 1024 * 1024, // 25MB
-  acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp'],
+  acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
 }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [error, setError] = useState<string>("");
@@ -127,7 +127,7 @@ export function UploadZone({
           type="file"
           id="file-input"
           multiple
-          accept={acceptedFileTypes.join(',')}
+          accept="image/*,.heic,.heif"
           onChange={handleFileInputChange}
           className="hidden"
         />
