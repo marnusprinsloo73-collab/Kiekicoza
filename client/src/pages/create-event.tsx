@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, Plus, X, ArrowLeft, Loader2 } from "lucide-react";
+import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Upload, Image } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -33,11 +33,15 @@ export default function CreateEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     tags: [] as string[],
+    coverImage: null as File | null,
+    collaborators: [] as string[],
   });
 
   const [newTag, setNewTag] = useState("");
+  const [newCollaborator, setNewCollaborator] = useState("");
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
+  const [coverImagePreview, setCoverImagePreview] = useState<string | null>(null);
 
   const createEventMutation = useMutation({
     mutationFn: async (eventData: InsertEvent) => {
@@ -94,6 +98,42 @@ export default function CreateEvent() {
       </div>
     );
   }
+
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFormData({ ...formData, coverImage: file });
+      
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setCoverImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeCoverImage = () => {
+    setFormData({ ...formData, coverImage: null });
+    setCoverImagePreview(null);
+  };
+
+  const addCollaborator = () => {
+    if (newCollaborator.trim() && !formData.collaborators.includes(newCollaborator.trim())) {
+      setFormData({
+        ...formData,
+        collaborators: [...formData.collaborators, newCollaborator.trim()]
+      });
+      setNewCollaborator("");
+    }
+  };
+
+  const removeCollaborator = (email: string) => {
+    setFormData({
+      ...formData,
+      collaborators: formData.collaborators.filter(c => c !== email)
+    });
+  };
 
   const addTag = () => {
     if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
@@ -215,6 +255,61 @@ export default function CreateEvent() {
                 />
               </div>
 
+              {/* Cover Image Upload */}
+              <div className="space-y-2">
+                <Label>Cover Image</Label>
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                  {coverImagePreview ? (
+                    <div className="relative">
+                      <img
+                        src={coverImagePreview}
+                        alt="Cover preview"
+                        className="w-full h-48 object-cover rounded-lg"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={removeCoverImage}
+                        className="absolute top-2 right-2"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-center">
+                      <Image className="mx-auto h-12 w-12 text-gray-400" />
+                      <div className="mt-4">
+                        <label htmlFor="cover-upload" className="cursor-pointer">
+                          <span className="mt-2 block text-sm font-medium text-gray-900">
+                            Upload cover image
+                          </span>
+                          <span className="mt-1 block text-sm text-gray-500">
+                            PNG, JPG, GIF up to 10MB
+                          </span>
+                        </label>
+                        <input
+                          id="cover-upload"
+                          type="file"
+                          className="sr-only"
+                          accept="image/*"
+                          onChange={handleCoverImageChange}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-4"
+                        onClick={() => document.getElementById('cover-upload')?.click()}
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Choose Image
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Date Range */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -305,6 +400,44 @@ export default function CreateEvent() {
                         </button>
                       </Badge>
                     ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Collaborators */}
+              <div className="space-y-2">
+                <Label htmlFor="collaborators">Collaborators</Label>
+                <p className="text-sm text-[#6C757D]">Add email addresses of photographers who can upload photos to this event</p>
+                <div className="flex gap-2 mb-2">
+                  <Input
+                    id="collaborators"
+                    type="email"
+                    placeholder="Enter email address..."
+                    value={newCollaborator}
+                    onChange={(e) => setNewCollaborator(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCollaborator())}
+                  />
+                  <Button type="button" onClick={addCollaborator} size="sm">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                {formData.collaborators.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-[#2C3E50]">Added Collaborators:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {formData.collaborators.map((email) => (
+                        <Badge key={email} variant="outline" className="flex items-center gap-1">
+                          {email}
+                          <button
+                            type="button"
+                            onClick={() => removeCollaborator(email)}
+                            className="ml-1 text-xs hover:text-red-600"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
