@@ -325,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/events/:id", requireAuth, async (req, res) => {
+  app.patch("/api/events/:id", requireAuth, upload.single('coverImage'), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -338,13 +338,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      const event = await storage.updateEvent(id, req.body);
+      // Parse form data
+      const eventData: any = {
+        name: req.body.name,
+        description: req.body.description || null,
+        location: req.body.location || null,
+        isPublic: req.body.isPublic === 'true',
+        status: req.body.status || 'upcoming',
+      };
+
+      // Handle dates
+      if (req.body.startDate) {
+        eventData.startDate = new Date(req.body.startDate);
+      }
+      if (req.body.endDate) {
+        eventData.endDate = new Date(req.body.endDate);
+      }
+
+      // Handle tags
+      if (req.body.tags) {
+        try {
+          eventData.tags = JSON.parse(req.body.tags);
+        } catch {
+          eventData.tags = [];
+        }
+      }
+
+      // Handle cover image
+      if (req.file) {
+        eventData.coverImageUrl = `/uploads/${req.file.filename}`;
+      }
+
+      // Handle collaborators
+      if (req.body.collaborators) {
+        try {
+          const collaboratorEmails = JSON.parse(req.body.collaborators);
+          const collaboratorIds = [];
+          
+          for (const email of collaboratorEmails) {
+            const user = await storage.getUserByEmail(email);
+            if (user) {
+              collaboratorIds.push(user.id);
+            }
+          }
+          
+          eventData.collaboratorIds = collaboratorIds;
+        } catch {
+          eventData.collaboratorIds = [];
+        }
+      }
+
+      const event = await storage.updateEvent(id, eventData);
       if (!event) {
         return res.status(404).json({ error: "Event not found" });
       }
 
       res.json(event);
     } catch (error) {
+      console.error("Error updating event:", error);
       res.status(500).json({ error: "Failed to update event" });
     }
   });

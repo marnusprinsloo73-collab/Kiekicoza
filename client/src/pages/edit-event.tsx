@@ -490,6 +490,90 @@ export default function EditEvent() {
                 )}
               </div>
 
+              {/* Cover Image Upload */}
+              <div className="space-y-2">
+                <Label htmlFor="coverImage">Cover Image</Label>
+                <div className="space-y-4">
+                  {coverImagePreview && (
+                    <div className="relative">
+                      <img
+                        src={coverImagePreview}
+                        alt="Cover preview"
+                        className="w-full h-48 object-cover rounded-lg border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="absolute top-2 right-2"
+                        onClick={() => {
+                          setCoverImagePreview(null);
+                          setFormData({ ...formData, coverImage: null });
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                  <Input
+                    id="coverImage"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverImageChange}
+                    className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#F39C12] file:text-white hover:file:bg-[#F39C12]/90"
+                  />
+                </div>
+              </div>
+
+              {/* Event Status */}
+              <div className="space-y-2">
+                <Label htmlFor="status">Event Status</Label>
+                <select
+                  id="status"
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#F39C12] focus:border-transparent"
+                >
+                  <option value="upcoming">Upcoming</option>
+                  <option value="ongoing">Ongoing</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              {/* Collaborators */}
+              <div className="space-y-2">
+                <Label htmlFor="collaborators">Collaborators</Label>
+                <div className="flex gap-2 mb-2">
+                  <Input
+                    id="collaborators"
+                    placeholder="Add collaborator email..."
+                    value={newCollaborator}
+                    onChange={(e) => setNewCollaborator(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCollaborator())}
+                  />
+                  <Button type="button" onClick={addCollaborator} size="sm">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                {formData.collaborators.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {formData.collaborators.map((collaborator) => (
+                      <Badge key={collaborator} variant="outline" className="flex items-center gap-1">
+                        {collaborator}
+                        <button
+                          type="button"
+                          onClick={() => removeCollaborator(collaborator)}
+                          className="ml-1 text-xs hover:text-red-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Public/Private Toggle */}
               <div className="flex items-center space-x-2">
                 <Switch
