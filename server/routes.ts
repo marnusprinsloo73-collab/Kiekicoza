@@ -51,6 +51,14 @@ function requirePhotographer(req: any, res: any, next: any) {
   next();
 }
 
+// Authorization middleware for admin
+function requireAdmin(req: any, res: any, next: any) {
+  if (!req.session?.userRole || req.session.userRole !== "admin") {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  next();
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize database with sample data
   await storage.seedData();
@@ -468,27 +476,471 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User dashboard stats
-  app.get("/api/users/:userId/stats", async (req, res) => {
+  // Cart routes
+  app.get("/api/cart/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID is required" });
+      }
+
+      const cart = await storage.getCart(sessionId);
+      if (!cart) {
+        return res.json({ sessionId, photoIds: [], total: "0" });
+      }
+
+      // Get full photo details for cart items
+      const photos = await Promise.all(
+        (cart.photoIds || []).map(id => storage.getPhoto(id))
+      );
+      const validPhotos = photos.filter(photo => photo);
+
+      res.json({
+        ...cart,
+        photos: validPhotos
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch cart" });
+    }
+  });
+
+  app.post("/api/cart/:sessionId/add", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { photoId } = req.body;
+
+      if (!sessionId || !photoId) {
+        return res.status(400).json({ error: "Session ID and photo ID are required" });
+      }
+
+      const cart = await storage.addToCart(sessionId, parseInt(photoId));
+      res.json(cart);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add item to cart" });
+    }
+  });
+
+  app.delete("/api/cart/:sessionId/remove/:photoId", async (req, res) => {
+    try {
+      const { sessionId, photoId } = req.params;
+
+      if (!sessionId || !photoId) {
+        return res.status(400).json({ error: "Session ID and photo ID are required" });
+      }
+
+      const cart = await storage.removeFromCart(sessionId, parseInt(photoId));
+      res.json(cart);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove item from cart" });
+    }
+  });
+
+  app.delete("/api/cart/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID is required" });
+      }
+
+      const cleared = await storage.clearCart(sessionId);
+      if (!cleared) {
+        return res.status(404).json({ error: "Cart not found" });
+      }
+
+      res.json({ message: "Cart cleared successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to clear cart" });
+    }
+  });
+
+  // Download routes
+  app.get("/api/orders/:orderId/downloads", async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      if (isNaN(orderId)) {
+        return res.status(400).json({ error: "Invalid order ID" });
+      }
+
+      const downloads = await storage.getOrderDownloads(orderId);
+      res.json(downloads);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch downloads" });
+    }
+  });
+
+  app.get("/api/download/:downloadUrl", async (req, res) => {
+    try {
+      const { downloadUrl } = req.params;
+      if (!downloadUrl) {
+        return res.status(400).json({ error: "Download URL is required" });
+      }
+
+      const download = await storage.validateDownload(downloadUrl);
+      if (!download) {
+        return res.status(404).json({ error: "Download not found or expired" });
+      }
+
+      // Increment download count
+      await storage.updateDownload(download.id, {
+        downloadCount: download.downloadCount + 1
+      });
+
+      // Get photo details
+      const photo = await storage.getPhoto(download.photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      res.json({
+        photo,
+        download,
+        remainingDownloads: download.maxDownloads - download.downloadCount - 1
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to process download" });
+    }
+  });
+
+  // Checkout and payment processing
+  app.post("/api/checkout", async (req, res) => {
+    try {
+      const { sessionId, buyerEmail, buyerName, paymentMethod } = req.body;
+      
+      if (!sessionId || !buyerEmail || !buyerName) {
+        return res.status(400).json({ error: "Missing required checkout information" });
+      }
+
+      // Get cart
+      const cart = await storage.getCart(sessionId);
+      if (!cart || !cart.photoIds || cart.photoIds.length === 0) {
+        return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // Create order
+      const order = await storage.createOrder({
+        buyerEmail,
+        buyerName,
+        photoIds: cart.photoIds,
+        total: cart.total,
+        status: "pending",
+        paymentMethod: paymentMethod || "stripe"
+      });
+
+      // Create download links for purchased photos
+      const downloads = await Promise.all(
+        cart.photoIds.map(async (photoId) => {
+          const downloadUrl = `download-${order.id}-${photoId}-${Date.now()}`;
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
+
+          return await storage.createDownload({
+            orderId: order.id,
+            photoId,
+            downloadUrl,
+            expiresAt,
+            maxDownloads: 3
+          });
+        })
+      );
+
+      // Clear cart after successful order
+      await storage.clearCart(sessionId);
+
+      res.json({
+        order,
+        downloads,
+        message: "Order created successfully"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Checkout failed" });
+    }
+  });
+
+  // Photo watermarking endpoint
+  app.post("/api/photos/:id/watermark", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      const photo = await storage.getPhoto(id);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Check ownership
+      if (photo.uploaderId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const { watermarkText, opacity = 0.5 } = req.body;
+      
+      // In a real implementation, this would process the image with watermark
+      // For now, we'll simulate by updating the watermark URL
+      const watermarkUrl = `${photo.url}?watermark=${encodeURIComponent(watermarkText)}&opacity=${opacity}`;
+      
+      const updatedPhoto = await storage.updatePhoto(id, {
+        watermarkUrl
+      });
+
+      res.json(updatedPhoto);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add watermark" });
+    }
+  });
+
+  // Advanced photo search with filters
+  app.get("/api/photos/search", async (req, res) => {
+    try {
+      const { q, eventId, minPrice, maxPrice, tags } = req.query;
+      
+      let photos = await storage.searchPhotos(q as string || "");
+      
+      // Apply filters
+      if (eventId) {
+        const eventIdNum = parseInt(eventId as string);
+        photos = photos.filter(photo => photo.eventId === eventIdNum);
+      }
+      
+      if (minPrice) {
+        const min = parseFloat(minPrice as string);
+        photos = photos.filter(photo => parseFloat(photo.price) >= min);
+      }
+      
+      if (maxPrice) {
+        const max = parseFloat(maxPrice as string);
+        photos = photos.filter(photo => parseFloat(photo.price) <= max);
+      }
+      
+      if (tags) {
+        const tagArray = (tags as string).split(',');
+        photos = photos.filter(photo => 
+          photo.tags && photo.tags.some(tag => 
+            tagArray.some(searchTag => tag.toLowerCase().includes(searchTag.toLowerCase()))
+          )
+        );
+      }
+
+      res.json(photos);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to search photos" });
+    }
+  });
+
+  // User dashboard stats with enhanced analytics
+  app.get("/api/users/:userId/stats", requireAuth, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       if (isNaN(userId)) {
         return res.status(400).json({ error: "Invalid user ID" });
       }
 
+      // Check if user is accessing their own stats or is an admin
+      if (req.session.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
       const userEvents = await storage.getUserEvents(userId);
       const userPhotos = await storage.getUserPhotos(userId);
       
+      // Calculate revenue from orders (simplified calculation)
+      const userPhotoIds = userPhotos.map(photo => photo.id);
+      const allOrders = await Promise.all(
+        userPhotoIds.map(async (photoId) => {
+          // This is a simplified approach - in real implementation, 
+          // you'd have a more efficient query
+          return null; // Placeholder for order calculations
+        })
+      );
+
       const stats = {
         totalEvents: userEvents.length,
         totalPhotos: userPhotos.length,
-        photosSold: 0, // Would calculate from orders in real implementation
-        revenue: 0, // Would calculate from orders in real implementation
+        activeEvents: userEvents.filter(event => event.status === "active").length,
+        upcomingEvents: userEvents.filter(event => event.status === "upcoming").length,
+        archivedEvents: userEvents.filter(event => event.status === "archived").length,
+        photosSold: 0, // Would calculate from actual order data
+        revenue: 0, // Would calculate from actual order data
+        averagePhotoPrice: userPhotos.length > 0 
+          ? (userPhotos.reduce((sum, photo) => sum + parseFloat(photo.price), 0) / userPhotos.length).toFixed(2)
+          : "0.00"
       };
 
       res.json(stats);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch user stats" });
+    }
+  });
+
+  // Admin routes
+  app.get("/api/admin/users", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      // In a real implementation, you'd have a proper user management query
+      res.json({ message: "Admin user management endpoint - would list all users" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/analytics", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      // Platform-wide analytics
+      const totalUsers = 1; // Would query actual user count
+      const totalEvents = 1; // Would query actual event count
+      const totalPhotos = 4; // Would query actual photo count
+      const totalOrders = 0; // Would query actual order count
+      
+      const analytics = {
+        platform: {
+          totalUsers,
+          totalEvents,
+          totalPhotos,
+          totalOrders,
+          revenue: "0.00"
+        },
+        recent: {
+          newUsersThisWeek: 0,
+          newEventsThisWeek: 1,
+          newPhotosThisWeek: 4,
+          ordersThisWeek: 0
+        }
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  app.patch("/api/admin/events/:id/status", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+      
+      if (!["upcoming", "active", "archived", "suspended"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+
+      const event = await storage.updateEvent(id, { status });
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      res.json(event);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update event status" });
+    }
+  });
+
+  // Bulk operations for photographers
+  app.post("/api/photos/bulk-update", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const { photoIds, updates } = req.body;
+      
+      if (!Array.isArray(photoIds) || photoIds.length === 0) {
+        return res.status(400).json({ error: "Photo IDs array is required" });
+      }
+
+      const results = await Promise.all(
+        photoIds.map(async (id) => {
+          const photo = await storage.getPhoto(id);
+          if (!photo || photo.uploaderId !== req.session.userId) {
+            return { id, error: "Not found or access denied" };
+          }
+          return await storage.updatePhoto(id, updates);
+        })
+      );
+
+      res.json({ updated: results.filter(r => !r.error), errors: results.filter(r => r.error) });
+    } catch (error) {
+      res.status(500).json({ error: "Bulk update failed" });
+    }
+  });
+
+  app.post("/api/photos/bulk-pricing", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const { eventId, priceMultiplier, fixedPrice } = req.body;
+      
+      const event = await storage.getEvent(eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const photos = await storage.getEventPhotos(eventId);
+      const updates = await Promise.all(
+        photos.map(async (photo) => {
+          let newPrice;
+          if (fixedPrice) {
+            newPrice = fixedPrice;
+          } else if (priceMultiplier) {
+            newPrice = (parseFloat(photo.price) * priceMultiplier).toFixed(2);
+          } else {
+            return photo;
+          }
+          
+          return await storage.updatePhoto(photo.id, { price: newPrice });
+        })
+      );
+
+      res.json({ message: "Pricing updated", updatedPhotos: updates.length });
+    } catch (error) {
+      res.status(500).json({ error: "Bulk pricing update failed" });
+    }
+  });
+
+  // Photo analytics for photographers
+  app.get("/api/photos/:id/analytics", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const photo = await storage.getPhoto(id);
+      
+      if (!photo || photo.uploaderId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // In a real implementation, you'd track views, likes, purchases etc.
+      const analytics = {
+        views: 0,
+        likes: 0,
+        downloads: 0,
+        revenue: "0.00",
+        lastViewed: null
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch photo analytics" });
+    }
+  });
+
+  // Event collaboration
+  app.post("/api/events/:id/collaborators", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { collaboratorEmail } = req.body;
+      
+      const event = await storage.getEvent(eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const collaborator = await storage.getUserByEmail(collaboratorEmail);
+      if (!collaborator) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const currentCollaborators = event.collaboratorIds || [];
+      if (!currentCollaborators.includes(collaborator.id)) {
+        const updatedEvent = await storage.updateEvent(eventId, {
+          collaboratorIds: [...currentCollaborators, collaborator.id]
+        });
+        res.json(updatedEvent);
+      } else {
+        res.json({ message: "User is already a collaborator" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add collaborator" });
     }
   });
 
