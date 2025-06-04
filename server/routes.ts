@@ -928,7 +928,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
 
-      res.json({ updated: results.filter(r => !r.error), errors: results.filter(r => r.error) });
+      res.json({ updated: results.filter(r => r && !('error' in r)), errors: results.filter(r => r && 'error' in r) });
     } catch (error) {
       res.status(500).json({ error: "Bulk update failed" });
     }
@@ -1017,6 +1017,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       res.status(500).json({ error: "Failed to add collaborator" });
+    }
+  });
+
+  // Search routes
+  app.get("/api/photos/search", async (req, res) => {
+    try {
+      const { q, eventId, minPrice, maxPrice, tags } = req.query;
+      
+      if (!q && !eventId && !tags) {
+        return res.json([]);
+      }
+
+      let photos = await storage.searchPhotos(q as string || "");
+      
+      // Apply filters
+      if (eventId) {
+        photos = photos.filter(photo => photo.eventId === parseInt(eventId as string));
+      }
+      
+      if (minPrice) {
+        photos = photos.filter(photo => parseFloat(photo.price) >= parseFloat(minPrice as string));
+      }
+      
+      if (maxPrice) {
+        photos = photos.filter(photo => parseFloat(photo.price) <= parseFloat(maxPrice as string));
+      }
+      
+      if (tags) {
+        const tagArray = (tags as string).split(',').map(t => t.trim().toLowerCase());
+        photos = photos.filter(photo => 
+          photo.tags && photo.tags.some(tag => 
+            tagArray.some(searchTag => tag.toLowerCase().includes(searchTag))
+          )
+        );
+      }
+
+      res.json(photos);
+    } catch (error) {
+      res.status(500).json({ error: "Search failed" });
+    }
+  });
+
+  app.get("/api/events/search", async (req, res) => {
+    try {
+      const { q } = req.query;
+      
+      if (!q) {
+        return res.json([]);
+      }
+
+      const events = await storage.getEvents(true);
+      const searchTerm = (q as string).toLowerCase();
+      
+      const filteredEvents = events.filter(event => 
+        event.name.toLowerCase().includes(searchTerm) ||
+        (event.location && event.location.toLowerCase().includes(searchTerm)) ||
+        (event.description && event.description.toLowerCase().includes(searchTerm))
+      );
+
+      res.json(filteredEvents);
+    } catch (error) {
+      res.status(500).json({ error: "Event search failed" });
+    }
+  });
+
+  // Checkout route
+  app.post("/api/checkout", async (req, res) => {
+    try {
+      const { sessionId, buyerName, buyerEmail, phone, paymentMethod, photoIds, total } = req.body;
+      
+      if (!buyerName || !buyerEmail || !photoIds || photoIds.length === 0) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // Create order
+      const order = await storage.createOrder({
+        buyerName,
+        buyerEmail,
+        phone: phone || "",
+        paymentMethod: paymentMethod || "stripe",
+        total,
+        status: "pending",
+        paymentUrl: `https://payment.example.com/pay/${Date.now()}`,
+        sessionId
+      });
+
+      // Create download records for each photo
+      const downloads = await Promise.all(
+        photoIds.map(async (photoId: number) => {
+          return await storage.createDownload({
+            orderId: order.id,
+            photoId,
+            downloadUrl: `https://secure-downloads.example.com/${order.id}/${photoId}`,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
+          });
+        })
+      );
+
+      res.json({ order, downloads });
+    } catch (error) {
+      res.status(500).json({ error: "Checkout failed" });
+    }
+  });
+
+  // Analytics routes
+  app.get("/api/users/:userId/analytics", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (req.session.userId !== userId && req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Get user's events and photos
+      const events = await storage.getUserEvents(userId);
+      const photos = await storage.getUserPhotos(userId);
+      const orders = await storage.getUserOrders(""); // This would need to be modified to get orders by photographer
+
+      // Calculate analytics
+      const totalRevenue = orders.reduce((sum, order) => sum + parseFloat(order.total), 0);
+      const totalSales = orders.length;
+      const totalViews = photos.length * 25; // Mock data - would need view tracking
+      const totalDownloads = orders.length * 2; // Mock data
+      const averageOrderValue = totalSales > 0 ? totalRevenue / totalSales : 0;
+
+      // Top performing events (by number of photos)
+      const topPerformingEvents = events
+        .sort((a, b) => {
+          const aPhotos = photos.filter(p => p.eventId === a.id).length;
+          const bPhotos = photos.filter(p => p.eventId === b.id).length;
+          return bPhotos - aPhotos;
+        })
+        .slice(0, 5);
+
+      // Top selling photos (mock data - would need sales tracking)
+      const topSellingPhotos = photos.slice(0, 5);
+
+      // Recent orders
+      const recentOrders = orders.slice(0, 10);
+
+      // Sales by month (mock data)
+      const salesByMonth = [
+        { month: "Jan", revenue: totalRevenue * 0.1, sales: Math.floor(totalSales * 0.1) },
+        { month: "Feb", revenue: totalRevenue * 0.15, sales: Math.floor(totalSales * 0.15) },
+        { month: "Mar", revenue: totalRevenue * 0.2, sales: Math.floor(totalSales * 0.2) }
+      ];
+
+      // Popular tags
+      const allTags = photos.flatMap(photo => photo.tags || []);
+      const tagCounts = allTags.reduce((acc, tag) => {
+        acc[tag] = (acc[tag] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+      
+      const popularTags = Object.entries(tagCounts)
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      res.json({
+        totalRevenue,
+        totalSales,
+        totalViews,
+        totalDownloads,
+        averageOrderValue,
+        topPerformingEvents,
+        topSellingPhotos,
+        recentOrders,
+        salesByMonth,
+        popularTags
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 

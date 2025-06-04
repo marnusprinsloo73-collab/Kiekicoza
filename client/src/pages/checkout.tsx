@@ -35,20 +35,17 @@ export default function Checkout() {
 
   const checkoutMutation = useMutation({
     mutationFn: async (orderData: any) => {
-      const response = await apiRequest('/api/checkout', {
-        method: 'POST',
-        body: JSON.stringify(orderData)
-      });
+      const response = await apiRequest('/api/checkout', 'POST', orderData);
       return response;
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       toast({
         title: "Order Created Successfully",
         description: "Check your email for download links",
         variant: "success"
       });
       clearCart();
-      setLocation('/orders/' + data.order.id);
+      setLocation('/dashboard');
     },
     onError: (error) => {
       toast({
