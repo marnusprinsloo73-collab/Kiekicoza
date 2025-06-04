@@ -1,0 +1,194 @@
+Multivendor Photo Ecommerce PWA Plan
+Overview
+This plan outlines the development of a Progressive Web App (PWA) for a multivendor photo ecommerce platform using Replit Agent. The app enables event organizers and photographers to create events, upload photos, set prices, manage folders, and collaborate, while buyers can browse public events and purchase photos via Payfast. The app is mobile-first, installable, supports offline browsing, and includes push notifications.
+Tech Stack
+
+Frontend: React (JSX), Tailwind CSS, Vite for builds.
+Backend: Node.js with Express for APIs, hosted on Replit.
+Database: Firebase Firestore for users, events, photos, and folders.
+Storage: Firebase Storage for photos with CDN and watermarking.
+Authentication: Firebase Authentication (email/password).
+Search: Algolia for full-text search with filters.
+Payments: Payfast for checkout and automatic payouts.
+PWA: Workbox for service workers, manifest.json for installability.
+Deployment: Replit hosting, with option to migrate to Vercel.
+
+Architecture
+
+Frontend:
+React components for event creation, photo upload, folder management, search, and checkout.
+Tailwind CSS for responsive, mobile-first UI.
+Service worker for offline caching of UI and recent photos.
+PWA manifest for app installation with custom icon/splash screen.
+Push notifications via Firebase Cloud Messaging (FCM).
+
+
+Backend:
+Express API for CRUD operations on events, photos, folders, and collaborators.
+Firebase Authentication for user management.
+Firebase Storage for photo uploads (JPEG/PNG, max 15MB) with metadata.
+Algolia for indexing photo/event metadata for full-text search.
+Payfast for payments, supporting multiple currencies and tax calculations.
+
+
+Database Schema (Firestore):
+users: { userId, email, role (organizer/photographer/collaborator), profile }
+events: { eventId, name, startDate, endDate, location, description, tags, isPublic, status (upcoming/active/archived), organizerId, collaboratorIds }
+photos: { photoId, eventId, folderId, url, thumbnailUrl, watermarkUrl, price, tags, metadata }
+folders: { folderId, eventId, parentFolderId, name (e.g., team name), isPublic }
+orders: { orderId, buyerInfo, photoIds, total, currency, tax, status }
+
+
+Storage:
+Photos stored in Firebase Storage: /events/{eventId}/{folderId}/{photoId}.
+Thumbnails and watermarked previews generated via Firebase Functions.
+
+
+
+Features and Implementation
+
+User Roles and Permissions:
+
+Event Organizers: Create/edit events, invite collaborators, manage folder/photo permissions.
+Photographers: Upload photos, set prices, manage folders in assigned events.
+Collaborators: Upload folders/photos to events they’re invited to.
+Buyers: Browse public events anonymously, purchase via Payfast (collects name/email at checkout).
+API: POST /users, PATCH /events/{eventId}/collaborators, GET /users/{userId}/permissions.
+UI: Role-based dashboards (organizer/photographer) and public buyer view.
+
+
+Event Creation:
+
+Form fields: name, start/end dates, location, description, tags, public/private toggle.
+Status calculated based on start/end dates (upcoming if future, active if current, archived if past).
+API: POST /events, PATCH /events/{eventId}.
+UI: React form with Tailwind, date picker, and tag input.
+
+
+Photo Upload and Management:
+
+Support JPEG/PNG (max 15MB), bulk upload via drag-and-drop.
+Optional metadata (tags, location) stored in Firestore.
+Watermarking via Firebase Functions (add text/logo to previews).
+API: POST /photos (multipart), PATCH /photos/{photoId}/metadata.
+UI: Upload component with progress bar, metadata form.
+
+
+Pricing:
+
+Default price set during upload; editable via photo management dashboard.
+Photographers control pricing per photo.
+API: POST /photos (include price), PATCH /photos/{photoId}/price.
+UI: Pricing input in upload/edit forms.
+
+
+Folders and Organization:
+
+Hierarchical folders: Events > Folders > Subfolders (e.g., Event > Team A > Game 1).
+Public events/folders visible to buyers; private ones restricted to collaborators.
+API: POST /folders, GET /events/{eventId}/folders.
+UI: Tree-like folder view with team-based filtering.
+
+
+Search:
+
+Algolia for full-text search on photo name, event name, team name, location, date, tags.
+Filter by date range; sort by newest/price.
+API: GET /search?query={query}&dateRange={start,end}.
+UI: Search bar with autocomplete, date range picker, and filters.
+
+
+PWA Features:
+
+Offline access: Cache UI and recent photos via Workbox service worker.
+Push notifications: New photos, order updates via FCM.
+Installable: Manifest.json with custom icon and splash screen.
+API: POST /notifications/subscribe for push setup.
+UI: Install prompt and notification opt-in.
+
+
+Payments:
+
+Payfast for checkout, collecting buyer info (name/email) at purchase.
+Automatic payouts to photographers (if Payfast supports; otherwise, manual via dashboard).
+Support multiple currencies (e.g., ZAR, USD) and tax calculations.
+API: POST /checkout, POST /payouts.
+UI: Payfast checkout form, order confirmation page.
+
+
+Security:
+
+Firebase Authentication with email/password.
+Public events/photos accessible to all; private ones restricted via Firestore rules.
+GDPR compliance: Consent for buyer data at checkout.
+
+
+Scalability and Performance:
+
+Start simple with Firebase’s free tier; scale with paid plans if needed.
+Image optimization: Thumbnails (200x200px) and compressed photos via Firebase Storage.
+Vendor analytics: Sales and photo views via Firebase Analytics.
+API: GET /analytics/{userId}.
+UI: Analytics dashboard for vendors.
+
+
+
+Development Steps with Replit Agent
+
+Setup Replit Project:
+
+Create Replit project with Node.js and Vite + React template.
+Install dependencies: react, tailwindcss, firebase, algolia, workbox, Payfast SDK.
+Use Replit Agent to scaffold frontend (React) and backend (Express).
+
+
+Implement Backend:
+
+Express routes for users, events, photos, folders, search, and payments.
+Firebase Admin SDK for Firestore/Storage; Payfast for payments; Algolia for search.
+Replit Agent to generate API boilerplate and test endpoints.
+
+
+Implement Frontend:
+
+React components: Event creation, photo upload, folder view, search, checkout.
+Tailwind CSS for mobile-first UI.
+Workbox for service worker; manifest.json for PWA.
+Replit Agent to generate components and Tailwind setup.
+
+
+Integrate Authentication and Payments:
+
+Firebase Authentication for email/password sign-up.
+Payfast for checkout and payouts, supporting multiple currencies.
+
+
+Test and Deploy:
+
+Test locally on Replit’s preview.
+Use Replit Agent for automated API/UI tests.
+Deploy via Replit hosting; add custom domain later.
+
+
+Optimize and Iterate:
+
+Optimize images with Firebase Functions (thumbnails, watermarks).
+Add analytics dashboard for vendors.
+Scale based on user feedback and Replit Agent updates.
+
+
+
+Assumptions
+
+Payfast supports automatic payouts; if not, a manual payout dashboard will be added.
+Free tiers of Firebase and Algolia suffice for initial development.
+Basic GDPR compliance via consent at checkout; expand if needed.
+Custom icon/splash screen placeholders (update with your branding later).
+
+Next Steps
+
+Start Replit project and use Replit Agent to scaffold the app.
+Develop event creation and photo upload first, then add search and payments.
+Provide branding assets (logo, colors) for PWA manifest and UI.
+Test Payfast integration early to confirm payout support.
+
