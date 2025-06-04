@@ -11,7 +11,9 @@ export default function Home() {
   });
 
   const featuredEvents = events.slice(0, 3);
-  const heroEvents = events.filter(event => event.coverImageUrl).slice(0, 4);
+  // Get events with cover images, or use all events if we need fallback
+  const eventsWithCovers = events.filter(event => event.coverImageUrl);
+  const heroEvents = eventsWithCovers.length >= 4 ? eventsWithCovers.slice(0, 4) : events.slice(0, 4);
 
   return (
     <div className="space-y-16">
@@ -38,29 +40,53 @@ export default function Home() {
             </div>
             <div className="relative">
               <div className="grid grid-cols-2 gap-4">
-                {heroEvents.length >= 4 ? (
-                  heroEvents.map((event, index) => (
-                    <Link 
-                      key={event.id} 
-                      href={`/events/${event.id}`}
-                      className={`relative group rounded-lg shadow-lg overflow-hidden transition-transform hover:scale-105 ${
-                        index === 1 ? 'mt-8' : index === 2 ? '-mt-8' : ''
-                      }`}
-                    >
-                      <img
-                        src={event.coverImageUrl!}
-                        alt={event.name}
-                        className="w-full h-48 object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                        <p className="text-white font-semibold text-center px-4">
-                          {event.name}
-                        </p>
+                {heroEvents.length > 0 ? (
+                  // Fill grid with available events, mixing real events with fallback images if needed
+                  Array.from({ length: 4 }, (_, index) => {
+                    const event = heroEvents[index];
+                    const fallbackImages = [
+                      "https://images.unsplash.com/photo-1606216794074-735e91aa2c92?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300",
+                      "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400",
+                      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400",
+                      "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"
+                    ];
+                    
+                    return event ? (
+                      <Link 
+                        key={event.id} 
+                        href={`/events/${event.id}`}
+                        className={`relative group rounded-lg shadow-lg overflow-hidden transition-transform hover:scale-105 ${
+                          index === 1 ? 'mt-8' : index === 2 ? '-mt-8' : ''
+                        }`}
+                      >
+                        <img
+                          src={event.coverImageUrl || fallbackImages[index]}
+                          alt={event.name}
+                          className="w-full h-48 object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                          <p className="text-white font-semibold text-center px-4">
+                            {event.name}
+                          </p>
+                        </div>
+                      </Link>
+                    ) : (
+                      <div
+                        key={`fallback-${index}`}
+                        className={`relative rounded-lg shadow-lg overflow-hidden ${
+                          index === 1 ? 'mt-8' : index === 2 ? '-mt-8' : ''
+                        }`}
+                      >
+                        <img
+                          src={fallbackImages[index]}
+                          alt="Event photography showcase"
+                          className="w-full h-48 object-cover"
+                        />
                       </div>
-                    </Link>
-                  ))
+                    );
+                  })
                 ) : (
-                  // Fallback to default images if not enough events with cover images
+                  // Complete fallback if no events exist
                   <>
                     <img
                       src="https://images.unsplash.com/photo-1606216794074-735e91aa2c92?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"
