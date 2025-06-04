@@ -1,12 +1,112 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema } from "@shared/schema";
+import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
+import "./types";
+
+// Authentication middleware
+function requireAuth(req: any, res: any, next: any) {
+  if (!req.session?.userId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+}
+
+// Authorization middleware for photographers
+function requirePhotographer(req: any, res: any, next: any) {
+  if (!req.session?.userRole || req.session.userRole !== "photographer") {
+    return res.status(403).json({ message: "Photographer access required" });
+  }
+  next();
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize database with sample data
   await storage.seedData();
+
+  // Authentication routes
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(userData.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists" });
+      }
+
+      // Create user (password will be hashed in the storage layer)
+      const user = await storage.createUser(userData);
+      
+      // Set session
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        firstName: user.firstName,
+        lastName: user.lastName
+      });
+    } catch (error) {
+      res.status(400).json({ error: "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user || user.password !== password) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // Set session
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        firstName: user.firstName,
+        lastName: user.lastName
+      });
+    } catch (error) {
+      res.status(400).json({ error: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err: any) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/me", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        firstName: user.firstName,
+        lastName: user.lastName
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
+  });
   // Events routes
   app.get("/api/events", async (req, res) => {
     try {
@@ -36,9 +136,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/events", async (req, res) => {
+  app.post("/api/events", requireAuth, requirePhotographer, async (req, res) => {
     try {
-      const eventData = insertEventSchema.parse(req.body);
+      const eventData = insertEventSchema.parse({
+        ...req.body,
+        organizerId: req.session.userId
+      });
       const event = await storage.createEvent(eventData);
       res.status(201).json(event);
     } catch (error) {
@@ -49,11 +152,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/events/:id", async (req, res) => {
+  app.patch("/api/events/:id", requireAuth, requirePhotographer, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      // Check if user owns the event
+      const existingEvent = await storage.getEvent(id);
+      if (!existingEvent || existingEvent.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
       }
 
       const event = await storage.updateEvent(id, req.body);
@@ -67,11 +176,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/events/:id", async (req, res) => {
+  app.delete("/api/events/:id", requireAuth, requirePhotographer, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      // Check if user owns the event
+      const existingEvent = await storage.getEvent(id);
+      if (!existingEvent || existingEvent.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
       }
 
       const deleted = await storage.deleteEvent(id);
@@ -100,9 +215,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/folders", async (req, res) => {
+  app.post("/api/folders", requireAuth, requirePhotographer, async (req, res) => {
     try {
       const folderData = insertFolderSchema.parse(req.body);
+      
+      // Verify user owns the event
+      const event = await storage.getEvent(folderData.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
       const folder = await storage.createFolder(folderData);
       res.status(201).json(folder);
     } catch (error) {
