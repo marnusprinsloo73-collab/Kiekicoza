@@ -147,7 +147,7 @@ export default function PhotoUpload() {
     const files = Array.from(e.target.files || []);
     const validFiles = files.filter(file => {
       const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type);
-      const isValidSize = file.size <= 15 * 1024 * 1024; // 15MB
+      const isValidSize = file.size <= 25 * 1024 * 1024; // 25MB
       
       if (!isValidType) {
         toast({
@@ -161,7 +161,7 @@ export default function PhotoUpload() {
       if (!isValidSize) {
         toast({
           title: "File Too Large",
-          description: `${file.name} exceeds the 15MB limit.`,
+          description: `${file.name} exceeds the 25MB limit.`,
           variant: "destructive"
         });
         return false;
@@ -347,7 +347,7 @@ export default function PhotoUpload() {
                       <ImageIcon className="w-12 h-12 mx-auto text-gray-400 mb-4" />
                       <p className="text-lg font-medium mb-2">Upload your photos</p>
                       <p className="text-sm text-gray-500 mb-4">
-                        Drag and drop or click to select (JPEG, PNG, WebP, max 15MB each)
+                        Drag and drop or click to select (JPEG, PNG, WebP, max 25MB each)
                       </p>
                       <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
                         <Upload className="w-4 h-4 mr-2" />
