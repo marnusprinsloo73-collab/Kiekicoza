@@ -249,10 +249,7 @@ export default function EditEvent() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateEventMutation.mutate(formData);
-  };
+
 
   if (!isAuthenticated) {
     return (
@@ -359,11 +356,11 @@ export default function EditEvent() {
       tags: formData.tags.length > 0 ? formData.tags : null,
     };
 
-    await updateEventMutation.mutateAsync(eventData);
+    updateEventMutation.mutate(eventData);
   };
 
   const handleDelete = async () => {
-    await deleteEventMutation.mutateAsync();
+    deleteEventMutation.mutate();
   };
 
   return (
@@ -419,7 +416,7 @@ export default function EditEvent() {
             <CardTitle className="text-xl text-[#2C3E50]">Event Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={validateAndSubmit} className="space-y-6">
               {/* Event Name */}
               <div className="space-y-2">
                 <Label htmlFor="name">Event Name *</Label>
@@ -548,6 +545,105 @@ export default function EditEvent() {
                   </div>
                 )}
               </div>
+
+              {/* Cover Image Upload */}
+              <div className="space-y-2">
+                <Label>Cover Image</Label>
+                <div className="space-y-4">
+                  {previewUrl && (
+                    <div className="relative w-full h-48 rounded-lg overflow-hidden border">
+                      <img 
+                        src={previewUrl} 
+                        alt="Cover preview" 
+                        className="w-full h-full object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="absolute top-2 right-2"
+                        onClick={() => {
+                          setPreviewUrl("");
+                          setCoverImageFile(null);
+                          setFormData(prev => ({ ...prev, coverImage: "" }));
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCoverImageChange}
+                      className="hidden"
+                      id="cover-image"
+                    />
+                    <Label 
+                      htmlFor="cover-image" 
+                      className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-md cursor-pointer hover:bg-gray-50"
+                    >
+                      <Camera className="w-4 h-4" />
+                      {previewUrl ? "Change Cover Image" : "Upload Cover Image"}
+                    </Label>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Collaborators Management */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-[#F39C12]" />
+                  <Label className="text-base font-medium">Collaborators</Label>
+                </div>
+                
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter collaborator email..."
+                    value={newCollaboratorEmail}
+                    onChange={(e) => setNewCollaboratorEmail(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddCollaborator())}
+                  />
+                  <Button 
+                    type="button" 
+                    onClick={handleAddCollaborator}
+                    disabled={!newCollaboratorEmail.trim() || addCollaboratorMutation.isPending}
+                    size="sm"
+                  >
+                    {addCollaboratorMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Plus className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+
+                {collaborators.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-[#6C757D]">Current Collaborators:</p>
+                    <div className="space-y-2">
+                      {collaborators.map((collaborator) => (
+                        <div key={collaborator.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-md">
+                          <span className="text-sm">{collaborator.email}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemoveCollaborator(collaborator.id)}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Separator />
 
               {/* Public/Private Toggle */}
               <div className="flex items-center space-x-2">
