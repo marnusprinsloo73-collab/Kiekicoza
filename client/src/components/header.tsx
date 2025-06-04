@@ -127,12 +127,40 @@ export function Header() {
                         {item.name}
                       </Link>
                     ))}
+                    
+                    {/* Show Upload link only for authenticated users in mobile menu */}
+                    {isAuthenticated && (
+                      <Link
+                        href="/upload"
+                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                          isActive("/upload")
+                            ? "bg-[#F39C12]/10 text-[#2C3E50]"
+                            : "text-[#6C757D] hover:text-[#2C3E50] hover:bg-[#F8F9FA]"
+                        }`}
+                      >
+                        Upload
+                      </Link>
+                    )}
                   </nav>
 
                   <div className="pt-4 border-t">
-                    <Button className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-                      Sign In
-                    </Button>
+                    {isAuthenticated ? (
+                      <div className="space-y-2">
+                        <div className="text-sm text-[#6C757D] px-3">
+                          Signed in as {user?.firstName || user?.email}
+                        </div>
+                        <Button 
+                          className="w-full bg-red-600 hover:bg-red-700"
+                          onClick={() => logout()}
+                        >
+                          Sign Out
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+                        Sign In
+                      </Button>
+                    )}
                   </div>
                 </div>
               </SheetContent>
