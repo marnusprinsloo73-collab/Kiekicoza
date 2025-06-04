@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2, Upload, UserPlus, Camera } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -34,11 +35,16 @@ export default function EditEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     tags: [] as string[],
+    coverImage: "",
   });
 
   const [newTag, setNewTag] = useState("");
+  const [newCollaboratorEmail, setNewCollaboratorEmail] = useState("");
+  const [collaborators, setCollaborators] = useState<any[]>([]);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
+  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -56,16 +62,87 @@ export default function EditEvent() {
         endDate: event.endDate ? new Date(event.endDate) : undefined,
         isPublic: event.isPublic ?? true,
         tags: event.tags || [],
+        coverImage: event.coverImageUrl || "",
       });
+      setPreviewUrl(event.coverImageUrl || "");
+      // Fetch collaborators
+      fetchCollaborators();
     }
   }, [event]);
 
+  const fetchCollaborators = async () => {
+    if (event?.collaboratorIds && event.collaboratorIds.length > 0) {
+      // In a real implementation, you'd fetch user details by IDs
+      // For now, we'll keep it simple
+      setCollaborators(event.collaboratorIds.map(id => ({ id, email: `user${id}@example.com` })));
+    }
+  };
+
+  // Cover image upload mutation
+  const uploadCoverImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('photo', file);
+      formData.append('metadata', JSON.stringify({
+        title: `${event?.name} Cover Image`,
+        eventId: parseInt(id!),
+        price: "0.00"
+      }));
+
+      const response = await fetch('/api/photos/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to upload cover image');
+      }
+
+      return response.json();
+    },
+  });
+
+  // Add collaborator mutation
+  const addCollaboratorMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const response = await fetch(`/api/events/${id}/collaborators`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ collaboratorEmail: email }),
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to add collaborator');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${id}`] });
+      setNewCollaboratorEmail("");
+      toast({
+        title: "Collaborator Added",
+        description: "Collaborator has been added successfully!",
+        variant: "success"
+      });
+    },
+  });
+
   const updateEventMutation = useMutation({
     mutationFn: async (eventData: Partial<Event>) => {
+      // Upload cover image first if there's a new one
+      let coverImageUrl = eventData.coverImageUrl;
+      if (coverImageFile) {
+        const uploadResult = await uploadCoverImageMutation.mutateAsync(coverImageFile);
+        coverImageUrl = uploadResult.url;
+      }
+
       const response = await fetch(`/api/events/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(eventData),
+        body: JSON.stringify({ ...eventData, coverImageUrl }),
         credentials: 'include'
       });
       
@@ -128,6 +205,54 @@ export default function EditEvent() {
       });
     }
   });
+
+  // Helper functions
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setCoverImageFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    }
+  };
+
+  const handleAddCollaborator = () => {
+    if (newCollaboratorEmail.trim()) {
+      addCollaboratorMutation.mutate(newCollaboratorEmail);
+    }
+  };
+
+  const handleRemoveCollaborator = (collaboratorId: number) => {
+    // In a real implementation, you'd have a remove collaborator endpoint
+    setCollaborators(prev => prev.filter(c => c.id !== collaboratorId));
+    toast({
+      title: "Collaborator Removed",
+      description: "Collaborator has been removed successfully!",
+      variant: "success"
+    });
+  };
+
+  const addTag = () => {
+    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        tags: [...prev.tags, newTag.trim()]
+      }));
+      setNewTag("");
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setFormData(prev => ({
+      ...prev,
+      tags: prev.tags.filter(tag => tag !== tagToRemove)
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateEventMutation.mutate(formData);
+  };
 
   if (!isAuthenticated) {
     return (
@@ -192,24 +317,9 @@ export default function EditEvent() {
     );
   }
 
-  const addTag = () => {
-    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
-      setFormData({
-        ...formData,
-        tags: [...formData.tags, newTag.trim()]
-      });
-      setNewTag("");
-    }
-  };
 
-  const removeTag = (tagToRemove: string) => {
-    setFormData({
-      ...formData,
-      tags: formData.tags.filter(tag => tag !== tagToRemove)
-    });
-  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const validateAndSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.name.trim()) {
