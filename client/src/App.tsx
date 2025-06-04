@@ -9,6 +9,7 @@ import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { NotificationToast } from "@/components/notification-toast";
+import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
@@ -28,6 +29,7 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <div className="min-h-screen flex flex-col">
+      <ScrollToTop />
       <Header />
       <main className="flex-1">
         <Switch>
