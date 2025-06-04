@@ -34,11 +34,16 @@ export default function EditEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     tags: [] as string[],
+    coverImage: null as File | null,
+    collaborators: [] as string[],
+    status: "upcoming" as string,
   });
 
   const [newTag, setNewTag] = useState("");
+  const [newCollaborator, setNewCollaborator] = useState("");
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
+  const [coverImagePreview, setCoverImagePreview] = useState<string | null>(null);
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -56,7 +61,15 @@ export default function EditEvent() {
         endDate: event.endDate ? new Date(event.endDate) : undefined,
         isPublic: event.isPublic ?? true,
         tags: event.tags || [],
+        coverImage: null,
+        collaborators: [], // Will be populated with email addresses
+        status: event.status || "upcoming",
       });
+      
+      // Set cover image preview if exists
+      if (event.coverImage) {
+        setCoverImagePreview(event.coverImage);
+      }
     }
   }, [event]);
 
