@@ -147,6 +147,7 @@ export default function CreateEvent() {
       isPublic: formData.isPublic,
       tags: formData.tags.length > 0 ? formData.tags : null,
       organizerId: user?.id || 0,
+      collaboratorIds: [],
     };
 
     await createEventMutation.mutateAsync(eventData);
