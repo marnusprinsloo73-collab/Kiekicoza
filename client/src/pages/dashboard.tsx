@@ -172,8 +172,8 @@ export default function Dashboard() {
                 <p className="text-[#6C757D] mb-4">
                   Create your first event to start uploading and selling photos.
                 </p>
-                <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-                  Create Event
+                <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                  <Link href="/create-event">Create Event</Link>
                 </Button>
               </div>
             ) : (

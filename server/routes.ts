@@ -781,6 +781,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User events route
+  app.get("/api/users/:userId/events", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: "Invalid user ID" });
+      }
+
+      // Check if user is accessing their own events
+      if (req.session.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      console.log(`Fetching events for user ${userId}`);
+      const userEvents = await storage.getUserEvents(userId);
+      console.log(`Found ${userEvents.length} events for user ${userId}`);
+      res.json(userEvents);
+    } catch (error) {
+      console.error("Error fetching user events:", error);
+      res.status(500).json({ error: "Failed to fetch user events" });
+    }
+  });
+
   // User dashboard stats with enhanced analytics
   app.get("/api/users/:userId/stats", requireAuth, async (req, res) => {
     try {

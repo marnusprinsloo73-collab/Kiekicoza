@@ -5,8 +5,9 @@ import { PhotoGallery } from "@/components/photo-gallery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, MapPin, Image, Share2, ArrowLeft } from "lucide-react";
+import { Calendar, MapPin, Image, Share2, ArrowLeft, Upload } from "lucide-react";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import type { Event, Photo, Folder } from "@shared/schema";
@@ -14,6 +15,7 @@ import type { Event, Photo, Folder } from "@shared/schema";
 export default function EventDetail() {
   const { id } = useParams();
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const { user, isAuthenticated } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
 
@@ -174,6 +176,14 @@ export default function EventDetail() {
             </div>
 
             <div className="flex items-center gap-3">
+              {isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)) && (
+                <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                  <Link href={`/events/${id}/upload`}>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Photos
+                  </Link>
+                </Button>
+              )}
               <Button variant="outline" className="border-[#6C757D]">
                 <Share2 className="w-4 h-4 mr-2" />
                 Share
