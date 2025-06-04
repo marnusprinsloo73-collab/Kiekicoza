@@ -93,7 +93,8 @@ export const insertUserSchema = createInsertSchema(users).omit({
 export const insertEventSchema = createInsertSchema(events).omit({
   id: true,
   createdAt: true,
-  status: true,
+}).extend({
+  status: z.string().optional(),
 });
 
 export const insertFolderSchema = createInsertSchema(folders).omit({

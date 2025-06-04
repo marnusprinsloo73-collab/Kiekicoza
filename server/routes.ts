@@ -186,15 +186,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const eventData = insertEventSchema.parse({
         ...req.body,
-        organizerId: req.session.userId
+        organizerId: req.session.userId,
+        status: req.body.status || 'upcoming'
       });
       
-      // Add default status for new events
-      const eventWithStatus = {
-        ...eventData,
-        status: 'upcoming'
-      };
-      const event = await storage.createEvent(eventWithStatus);
+      const event = await storage.createEvent(eventData);
       res.status(201).json(event);
     } catch (error) {
       if (error instanceof z.ZodError) {
