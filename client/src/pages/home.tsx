@@ -15,22 +15,22 @@ export default function Home() {
   return (
     <div className="space-y-16">
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#2C3E50] to-[#2C3E50]/80 text-white py-16 lg:py-24">
+      <section className="bg-gradient-to-br from-[#2C3E50] to-[#2C3E50]/80 text-white py-12 sm:py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h1 className="text-4xl lg:text-6xl font-bold mb-6">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            <div className="text-center lg:text-left">
+              <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold mb-4 sm:mb-6">
                 Capture. Share. <span className="text-[#F39C12]">Sell.</span>
               </h1>
-              <p className="text-xl mb-8 text-gray-200">
+              <p className="text-lg sm:text-xl mb-6 sm:mb-8 text-gray-200">
                 The ultimate platform for event photographers to showcase and sell their work. 
                 Browse thousands of event photos or create your own marketplace.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Button asChild size="lg" className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-sm sm:max-w-none mx-auto lg:mx-0">
+                <Button asChild size="lg" className="bg-[#F39C12] hover:bg-[#F39C12]/90 w-full sm:w-auto touch-manipulation">
                   <Link href="/events">Browse Events</Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="border-2 border-white text-white bg-transparent hover:bg-white hover:text-[#2C3E50] transition-colors">
+                <Button asChild variant="outline" size="lg" className="border-2 border-white text-white bg-transparent hover:bg-white hover:text-[#2C3E50] transition-colors w-full sm:w-auto touch-manipulation">
                   <Link href="/dashboard">Start Selling</Link>
                 </Button>
               </div>

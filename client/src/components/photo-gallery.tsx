@@ -65,18 +65,18 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
 
   return (
     <>
-      <div className="masonry-grid">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
         {photos.map((photo) => (
           <div
             key={photo.id}
-            className="masonry-item group cursor-pointer"
+            className="group cursor-pointer touch-manipulation"
             onClick={() => handlePhotoClick(photo)}
           >
-            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow aspect-square">
               <img
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
-                className="w-full transition-transform group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform group-hover:scale-105"
               />
               
               {/* Hover Overlay */}
