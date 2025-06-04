@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, ShoppingCart, Check, Heart, Share2, Download } from "lucide-react";
+import { useCurrency } from "@/hooks/use-currency";
 import type { Photo } from "@shared/schema";
 
 interface PhotoModalProps {
@@ -22,6 +23,7 @@ export function PhotoModal({
   isInCart,
 }: PhotoModalProps) {
   const metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
+  const { formatPrice } = useCurrency();
 
   const handleCartAction = () => {
     if (isInCart) {
@@ -127,7 +129,7 @@ export function PhotoModal({
                 ) : (
                   <>
                     <ShoppingCart className="w-4 h-4 mr-2" />
-                    Add to Cart - ${photo.price}
+                    Add to Cart - {formatPrice(parseFloat(photo.price))}
                   </>
                 )}
               </Button>

@@ -3,6 +3,7 @@ import { PhotoModal } from "@/components/photo-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Plus, Check } from "lucide-react";
+import { useCurrency } from "@/hooks/use-currency";
 import type { Photo } from "@shared/schema";
 
 interface PhotoGalleryProps {
@@ -14,6 +15,7 @@ interface PhotoGalleryProps {
 
 export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const { formatPrice } = useCurrency();
 
   const isInCart = (photoId: number) => {
     return cart.some(item => item.id === photoId);
@@ -71,7 +73,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: Ph
               <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity text-center">
                   <Badge className="bg-[#F39C12] text-white px-3 py-1 rounded-full text-sm font-semibold mb-3">
-                    ${photo.price}
+                    {formatPrice(parseFloat(photo.price))}
                   </Badge>
                   <div>
                     {isInCart(photo.id) ? (
@@ -103,7 +105,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: Ph
               {/* Price Badge */}
               <div className="absolute top-2 left-2">
                 <Badge className="bg-white text-[#2C3E50] shadow-sm">
-                  ${photo.price}
+                  {formatPrice(parseFloat(photo.price))}
                 </Badge>
               </div>
 
