@@ -1,12 +1,13 @@
 import { 
-  users, events, folders, photos, orders, carts, downloads,
+  users, events, folders, photos, orders, carts, downloads, notifications,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
   type Photo, type InsertPhoto,
   type Order, type InsertOrder,
   type Cart, type InsertCart,
-  type Download, type InsertDownload
+  type Download, type InsertDownload,
+  type Notification, type InsertNotification
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc } from "drizzle-orm";
@@ -62,6 +63,12 @@ export interface IStorage {
   createDownload(download: InsertDownload): Promise<Download>;
   updateDownload(id: number, download: Partial<Download>): Promise<Download | undefined>;
   validateDownload(downloadUrl: string): Promise<Download | undefined>;
+  
+  // Notification operations
+  getNotifications(userId: number): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationRead(id: number): Promise<Notification | undefined>;
+  markAllNotificationsRead(userId: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
