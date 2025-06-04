@@ -1,0 +1,175 @@
+import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { X, ShoppingCart, Check, Heart, Share2, Download } from "lucide-react";
+import type { Photo } from "@shared/schema";
+
+interface PhotoModalProps {
+  photo: Photo;
+  isOpen: boolean;
+  onClose: () => void;
+  onAddToCart: (photo: Photo) => void;
+  onRemoveFromCart: (photoId: number) => void;
+  isInCart: boolean;
+}
+
+export function PhotoModal({
+  photo,
+  isOpen,
+  onClose,
+  onAddToCart,
+  onRemoveFromCart,
+  isInCart,
+}: PhotoModalProps) {
+  const metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
+
+  const handleCartAction = () => {
+    if (isInCart) {
+      onRemoveFromCart(photo.id);
+    } else {
+      onAddToCart(photo);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0 gap-0">
+        <div className="flex flex-col lg:flex-row h-full">
+          {/* Photo Display */}
+          <div className="lg:flex-1 flex items-center justify-center bg-black relative p-6">
+            <img
+              src={photo.url}
+              alt={photo.title || 'Event photo'}
+              className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
+            />
+            
+            {/* Watermark Overlay */}
+            <div className="absolute inset-6 flex items-center justify-center pointer-events-none">
+              <span className="text-white text-2xl font-bold bg-black/30 px-6 py-3 rounded-lg">
+                KIEKI PREVIEW
+              </span>
+            </div>
+
+            {/* Close Button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="absolute top-4 right-4 text-white hover:bg-white/20"
+            >
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+
+          {/* Photo Details */}
+          <div className="lg:w-96 p-6 flex flex-col bg-white">
+            <DialogHeader className="pb-4">
+              <h2 className="text-xl font-bold text-[#2C3E50]">
+                {photo.title || 'Event Photo'}
+              </h2>
+            </DialogHeader>
+
+            {/* Photo Info */}
+            <div className="space-y-4 mb-6 flex-1">
+              <div className="flex justify-between items-center">
+                <span className="text-[#6C757D] font-medium">Price:</span>
+                <span className="text-2xl font-bold text-[#2C3E50]">
+                  ${photo.price}
+                </span>
+              </div>
+
+              {metadata.resolution && (
+                <div className="flex justify-between">
+                  <span className="text-[#6C757D]">Resolution:</span>
+                  <span className="text-[#2C3E50]">{metadata.resolution}</span>
+                </div>
+              )}
+
+              {metadata.fileSize && (
+                <div className="flex justify-between">
+                  <span className="text-[#6C757D]">File Size:</span>
+                  <span className="text-[#2C3E50]">{metadata.fileSize}</span>
+                </div>
+              )}
+
+              {photo.tags && photo.tags.length > 0 && (
+                <div>
+                  <span className="text-[#6C757D] block mb-2">Tags:</span>
+                  <div className="flex flex-wrap gap-1">
+                    {photo.tags.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Purchase Options */}
+            <div className="space-y-4">
+              <Button
+                onClick={handleCartAction}
+                className={`w-full ${
+                  isInCart
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-[#F39C12] hover:bg-[#F39C12]/90'
+                }`}
+              >
+                {isInCart ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Added to Cart
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-4 h-4 mr-2" />
+                    Add to Cart - ${photo.price}
+                  </>
+                )}
+              </Button>
+
+              <Button
+                variant="outline"
+                className="w-full border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Buy Now
+              </Button>
+
+              <div className="flex space-x-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                >
+                  <Heart className="w-4 h-4 mr-2" />
+                  Save
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                >
+                  <Share2 className="w-4 h-4 mr-2" />
+                  Share
+                </Button>
+              </div>
+            </div>
+
+            {/* Photographer Info */}
+            <div className="border-t pt-4 mt-6">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-[#2C3E50] rounded-full flex items-center justify-center">
+                  <span className="text-white font-semibold text-sm">JS</span>
+                </div>
+                <div>
+                  <p className="font-medium text-[#2C3E50]">John Smith Photography</p>
+                  <p className="text-sm text-[#6C757D]">Professional Event Photographer</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

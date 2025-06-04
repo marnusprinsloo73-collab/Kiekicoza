@@ -1,0 +1,230 @@
+import { useState } from "react";
+import { useParams } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { PhotoGallery } from "@/components/photo-gallery";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Calendar, MapPin, Image, Share2, ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
+import type { Event, Photo, Folder } from "@shared/schema";
+
+export default function EventDetail() {
+  const { id } = useParams();
+  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const [cart, setCart] = useState<Photo[]>([]);
+
+  const { data: event, isLoading: eventLoading } = useQuery<Event>({
+    queryKey: [`/api/events/${id}`],
+    enabled: !!id,
+  });
+
+  const { data: photos = [], isLoading: photosLoading } = useQuery<Photo[]>({
+    queryKey: [`/api/events/${id}/photos`, selectedFolderId],
+    enabled: !!id,
+  });
+
+  const { data: folders = [] } = useQuery<Folder[]>({
+    queryKey: [`/api/events/${id}/folders`],
+    enabled: !!id,
+  });
+
+  if (eventLoading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
+            <div className="h-32 bg-gray-200 rounded mb-8"></div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-40 bg-gray-200 rounded"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-[#2C3E50] mb-2">Event not found</h2>
+          <p className="text-[#6C757D] mb-4">The event you're looking for doesn't exist.</p>
+          <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+            <Link href="/events">Back to Events</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'bg-green-100 text-green-800';
+      case 'upcoming':
+        return 'bg-blue-100 text-blue-800';
+      case 'archived':
+        return 'bg-gray-100 text-gray-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const addToCart = (photo: Photo) => {
+    if (!cart.find(item => item.id === photo.id)) {
+      setCart([...cart, photo]);
+    }
+  };
+
+  const removeFromCart = (photoId: number) => {
+    setCart(cart.filter(item => item.id !== photoId));
+  };
+
+  const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
+
+  return (
+    <div className="min-h-screen bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <Button asChild variant="ghost" className="mb-6">
+          <Link href="/events">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Events
+          </Link>
+        </Button>
+
+        {/* Event Header */}
+        <div className="bg-white rounded-xl shadow-sm border p-6 mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+            <div className="mb-4 lg:mb-0">
+              <div className="flex items-center gap-3 mb-3">
+                <h1 className="text-2xl md:text-3xl font-bold text-[#2C3E50]">
+                  {event.name}
+                </h1>
+                <Badge className={getStatusColor(event.status)}>
+                  {event.status}
+                </Badge>
+              </div>
+              
+              <div className="flex flex-wrap items-center gap-4 text-sm text-[#6C757D] mb-4">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4" />
+                  <span>
+                    {new Date(event.startDate).toLocaleDateString()}
+                  </span>
+                </div>
+                {event.location && (
+                  <div className="flex items-center gap-1">
+                    <MapPin className="w-4 h-4" />
+                    <span>{event.location}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1">
+                  <Image className="w-4 h-4" />
+                  <span>{photos.length} photos</span>
+                </div>
+              </div>
+
+              {event.description && (
+                <p className="text-[#6C757D] mb-4 max-w-2xl">
+                  {event.description}
+                </p>
+              )}
+
+              {event.tags && event.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {event.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="text-xs">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button variant="outline" className="border-[#6C757D]">
+                <Share2 className="w-4 h-4 mr-2" />
+                Share
+              </Button>
+              {cart.length > 0 && (
+                <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                  Cart ({cart.length}) - ${cartTotal.toFixed(2)}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Folder Navigation */}
+        {folders.length > 0 && (
+          <div className="mb-6">
+            <Tabs value={selectedFolderId?.toString() || "all"} onValueChange={(value) => 
+              setSelectedFolderId(value === "all" ? null : parseInt(value))
+            }>
+              <TabsList className="w-full justify-start overflow-x-auto">
+                <TabsTrigger value="all" className="whitespace-nowrap">
+                  All Photos ({photos.length})
+                </TabsTrigger>
+                {folders.map((folder) => (
+                  <TabsTrigger key={folder.id} value={folder.id.toString()} className="whitespace-nowrap">
+                    {folder.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
+
+        {/* Photo Gallery */}
+        {photosLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse"></div>
+            ))}
+          </div>
+        ) : photos.length === 0 ? (
+          <div className="text-center py-12">
+            <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+              No photos available
+            </h3>
+            <p className="text-[#6C757D]">
+              Photos will be available once they are uploaded by the photographer.
+            </p>
+          </div>
+        ) : (
+          <PhotoGallery
+            photos={photos}
+            onAddToCart={addToCart}
+            onRemoveFromCart={removeFromCart}
+            cart={cart}
+          />
+        )}
+      </div>
+
+      {/* Fixed Cart Summary */}
+      {cart.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 bg-[#2C3E50] text-white p-4 shadow-lg">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="font-semibold">
+                Cart: {cart.length} items
+              </span>
+              <span className="text-[#F39C12] font-bold">
+                ${cartTotal.toFixed(2)}
+              </span>
+            </div>
+            <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+              Checkout
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Search, Menu, User } from "lucide-react";
+
+export function Header() {
+  const [location] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const navigation = [
+    { name: "Home", href: "/" },
+    { name: "Browse Events", href: "/events" },
+    { name: "Dashboard", href: "/dashboard" },
+    { name: "Upload", href: "/upload" },
+  ];
+
+  const isActive = (href: string) => {
+    if (href === "/") return location === "/";
+    return location.startsWith(href);
+  };
+
+  return (
+    <header className="bg-white shadow-sm border-b sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          {/* Logo */}
+          <Link href="/" className="flex items-center">
+            <div className="text-2xl font-bold text-[#2C3E50] relative">
+              k<span className="relative">i<span className="absolute -top-1 -right-1 w-2 h-2 bg-[#F39C12] rounded-full"></span></span>eki
+            </div>
+          </Link>
+
+          {/* Desktop Search */}
+          <div className="hidden md:flex flex-1 max-w-lg mx-8">
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] w-4 h-4" />
+              <Input
+                type="text"
+                placeholder="Search events, photos, or teams..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center space-x-6">
+            {navigation.slice(1, 3).map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={`text-sm font-medium transition-colors hover:text-[#2C3E50] ${
+                  isActive(item.href) ? "text-[#2C3E50]" : "text-[#6C757D]"
+                }`}
+              >
+                {item.name}
+              </Link>
+            ))}
+            
+            <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+              <Link href="/upload">Upload</Link>
+            </Button>
+            
+            <Button variant="ghost" size="sm" className="p-2">
+              <User className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {/* Mobile Menu */}
+          <div className="md:hidden">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="sm" className="p-2">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-80">
+                <div className="flex flex-col space-y-4 mt-6">
+                  {/* Mobile Search */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] w-4 h-4" />
+                    <Input
+                      type="text"
+                      placeholder="Search..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+
+                  {/* Mobile Navigation */}
+                  <nav className="flex flex-col space-y-2">
+                    {navigation.map((item) => (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                          isActive(item.href)
+                            ? "bg-[#F39C12]/10 text-[#2C3E50]"
+                            : "text-[#6C757D] hover:text-[#2C3E50] hover:bg-[#F8F9FA]"
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                  </nav>
+
+                  <div className="pt-4 border-t">
+                    <Button className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+                      Sign In
+                    </Button>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+
+        {/* Mobile Search */}
+        <div className="md:hidden pb-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] w-4 h-4" />
+            <Input
+              type="text"
+              placeholder="Search events, photos, or teams..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

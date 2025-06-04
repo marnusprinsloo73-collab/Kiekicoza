@@ -1,0 +1,218 @@
+import { useCallback, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { CloudUpload, X, FileImage } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface UploadZoneProps {
+  onFilesSelected: (files: File[]) => void;
+  selectedFiles: File[];
+  uploadProgress: Record<string, number>;
+  maxFiles?: number;
+  maxSizePerFile?: number; // in bytes
+  acceptedFileTypes?: string[];
+}
+
+export function UploadZone({
+  onFilesSelected,
+  selectedFiles,
+  uploadProgress,
+  maxFiles = 50,
+  maxSizePerFile = 15 * 1024 * 1024, // 15MB
+  acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp'],
+}: UploadZoneProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [error, setError] = useState<string>("");
+
+  const validateFiles = (files: File[]) => {
+    const errors: string[] = [];
+
+    if (files.length + selectedFiles.length > maxFiles) {
+      errors.push(`Maximum ${maxFiles} files allowed`);
+    }
+
+    files.forEach((file) => {
+      if (!acceptedFileTypes.includes(file.type)) {
+        errors.push(`${file.name}: Unsupported file type`);
+      }
+      if (file.size > maxSizePerFile) {
+        errors.push(`${file.name}: File too large (max ${Math.round(maxSizePerFile / 1024 / 1024)}MB)`);
+      }
+    });
+
+    return errors;
+  };
+
+  const handleFilesChange = useCallback((files: File[]) => {
+    setError("");
+    const validationErrors = validateFiles(files);
+    
+    if (validationErrors.length > 0) {
+      setError(validationErrors.join(', '));
+      return;
+    }
+
+    const validFiles = files.filter(file => 
+      acceptedFileTypes.includes(file.type) && 
+      file.size <= maxSizePerFile
+    );
+
+    if (validFiles.length > 0) {
+      onFilesSelected([...selectedFiles, ...validFiles]);
+    }
+  }, [selectedFiles, onFilesSelected, acceptedFileTypes, maxSizePerFile]);
+
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    handleFilesChange(files);
+  }, [handleFilesChange]);
+
+  const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    handleFilesChange(files);
+    // Reset input
+    e.target.value = '';
+  }, [handleFilesChange]);
+
+  const removeFile = (index: number) => {
+    const newFiles = selectedFiles.filter((_, i) => i !== index);
+    onFilesSelected(newFiles);
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Upload Zone */}
+      <div
+        className={cn(
+          "upload-zone bg-white border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer",
+          isDragOver ? "border-[#2C3E50] bg-[#F8F9FA]" : "border-[#F39C12]",
+          error && "border-red-300 bg-red-50"
+        )}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        onClick={() => document.getElementById('file-input')?.click()}
+      >
+        <input
+          type="file"
+          id="file-input"
+          multiple
+          accept={acceptedFileTypes.join(',')}
+          onChange={handleFileInputChange}
+          className="hidden"
+        />
+        
+        <div className="max-w-sm mx-auto">
+          <CloudUpload className="w-16 h-16 text-[#F39C12] mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+            Drag and drop your photos here
+          </h3>
+          <p className="text-[#6C757D] mb-4">
+            or click to browse and select files
+          </p>
+          <Button
+            type="button"
+            className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+          >
+            Choose Files
+          </Button>
+          <p className="text-sm text-[#6C757D] mt-2">
+            Supports JPEG, PNG, WebP up to {Math.round(maxSizePerFile / 1024 / 1024)}MB each
+          </p>
+        </div>
+      </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+          <p className="text-red-800 text-sm">{error}</p>
+        </div>
+      )}
+
+      {/* Selected Files */}
+      {selectedFiles.length > 0 && (
+        <div className="space-y-3">
+          <h4 className="font-medium text-[#2C3E50]">
+            Selected Files ({selectedFiles.length})
+          </h4>
+          
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {selectedFiles.map((file, index) => (
+              <div
+                key={`${file.name}-${index}`}
+                className="flex items-center gap-4 p-3 bg-white rounded-lg border"
+              >
+                <div className="w-10 h-10 bg-[#F8F9FA] rounded-lg flex items-center justify-center flex-shrink-0">
+                  <FileImage className="w-5 h-5 text-[#6C757D]" />
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-[#2C3E50] truncate">
+                      {file.name}
+                    </span>
+                    <span className="text-sm text-[#6C757D] ml-2">
+                      {formatFileSize(file.size)}
+                    </span>
+                  </div>
+                  
+                  {uploadProgress[file.name] !== undefined && (
+                    <div className="space-y-1">
+                      <Progress 
+                        value={uploadProgress[file.name]} 
+                        className="h-2"
+                      />
+                      <div className="flex justify-between text-xs text-[#6C757D]">
+                        <span>Uploading...</span>
+                        <span>{uploadProgress[file.name]}%</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => removeFile(index)}
+                  className="text-[#6C757D] hover:text-red-600 flex-shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

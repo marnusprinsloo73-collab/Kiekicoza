@@ -1,0 +1,318 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { UploadZone } from "@/components/upload-zone";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Plus, Upload as UploadIcon } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
+
+export default function Upload() {
+  const [selectedEventId, setSelectedEventId] = useState<string>("");
+  const [selectedFolderId, setSelectedFolderId] = useState<string>("");
+  const [defaultPrice, setDefaultPrice] = useState("25.00");
+  const [defaultTags, setDefaultTags] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [newFolderName, setNewFolderName] = useState("");
+  const [showNewFolder, setShowNewFolder] = useState(false);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Mock user ID for demo
+  const userId = 1;
+
+  const { data: events = [] } = useQuery<Event[]>({
+    queryKey: [`/api/users/${userId}/events`],
+  });
+
+  const { data: folders = [] } = useQuery<Folder[]>({
+    queryKey: [`/api/events/${selectedEventId}/folders`],
+    enabled: !!selectedEventId,
+  });
+
+  const createFolderMutation = useMutation({
+    mutationFn: async (folderData: InsertFolder) => {
+      const response = await apiRequest("POST", "/api/folders", folderData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
+      setNewFolderName("");
+      setShowNewFolder(false);
+      toast({
+        title: "Success",
+        description: "Folder created successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create folder",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const uploadPhotosMutation = useMutation({
+    mutationFn: async (photoData: InsertPhoto) => {
+      const response = await apiRequest("POST", "/api/photos", photoData);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Photos uploaded successfully",
+      });
+      setFiles([]);
+      setUploadProgress({});
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to upload photos",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newFolderName.trim() || !selectedEventId) return;
+
+    createFolderMutation.mutate({
+      name: newFolderName.trim(),
+      eventId: parseInt(selectedEventId),
+      parentFolderId: null,
+      isPublic: true,
+    });
+  };
+
+  const handleFilesSelected = (selectedFiles: File[]) => {
+    setFiles(selectedFiles);
+  };
+
+  const simulateUpload = async (file: File): Promise<string> => {
+    // Simulate upload progress
+    const fileName = file.name;
+    for (let progress = 0; progress <= 100; progress += 10) {
+      setUploadProgress(prev => ({ ...prev, [fileName]: progress }));
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    
+    // Return mock URL for demonstration
+    return `https://images.unsplash.com/photo-1606800052052-a08af7148866?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800`;
+  };
+
+  const handleUpload = async () => {
+    if (!selectedEventId || files.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please select an event and add files to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      for (const file of files) {
+        // Simulate file upload
+        const url = await simulateUpload(file);
+        
+        // Create photo record
+        const photoData: InsertPhoto = {
+          title: file.name.replace(/\.[^/.]+$/, ""), // Remove file extension
+          url,
+          thumbnailUrl: url,
+          watermarkUrl: url,
+          price: defaultPrice,
+          eventId: parseInt(selectedEventId),
+          folderId: selectedFolderId ? parseInt(selectedFolderId) : null,
+          tags: defaultTags ? defaultTags.split(',').map(tag => tag.trim()) : [],
+          metadata: JSON.stringify({
+            originalName: file.name,
+            size: file.size,
+            type: file.type,
+          }),
+          uploaderId: userId,
+        };
+
+        await uploadPhotosMutation.mutateAsync(photoData);
+      }
+    } catch (error) {
+      console.error('Upload failed:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8F9FA]">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-[#2C3E50] mb-4">
+            Upload Photos
+          </h1>
+          <p className="text-xl text-[#6C757D]">
+            Share your event photography with the world
+          </p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-[#2C3E50]">Upload Details</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Event Selection */}
+            <div className="space-y-2">
+              <Label htmlFor="event">Select Event</Label>
+              <Select value={selectedEventId} onValueChange={setSelectedEventId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an event" />
+                </SelectTrigger>
+                <SelectContent>
+                  {events.map((event) => (
+                    <SelectItem key={event.id} value={event.id.toString()}>
+                      {event.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Folder Selection */}
+            {selectedEventId && (
+              <div className="space-y-2">
+                <Label htmlFor="folder">Upload to Folder</Label>
+                <div className="flex gap-2">
+                  <Select value={selectedFolderId} onValueChange={setSelectedFolderId}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Choose a folder (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {folders.map((folder) => (
+                        <SelectItem key={folder.id} value={folder.id.toString()}>
+                          {folder.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowNewFolder(true)}
+                    className="px-3"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                {/* New Folder Form */}
+                {showNewFolder && (
+                  <form onSubmit={handleCreateFolder} className="flex gap-2">
+                    <Input
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      placeholder="Folder name"
+                      className="flex-1"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={createFolderMutation.isPending}
+                      className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                    >
+                      Create
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setShowNewFolder(false);
+                        setNewFolderName("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {/* File Upload */}
+            <div className="space-y-2">
+              <Label>Select Photos</Label>
+              <UploadZone
+                onFilesSelected={handleFilesSelected}
+                selectedFiles={files}
+                uploadProgress={uploadProgress}
+              />
+            </div>
+
+            {/* Batch Settings */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="price">Default Price (per photo)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D]">
+                    $
+                  </span>
+                  <Input
+                    id="price"
+                    type="number"
+                    value={defaultPrice}
+                    onChange={(e) => setDefaultPrice(e.target.value)}
+                    className="pl-8"
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="tags">Tags (comma separated)</Label>
+                <Input
+                  id="tags"
+                  value={defaultTags}
+                  onChange={(e) => setDefaultTags(e.target.value)}
+                  placeholder="wedding, portrait, outdoor"
+                />
+              </div>
+            </div>
+
+            {/* Upload Actions */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-end pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setFiles([]);
+                  setUploadProgress({});
+                }}
+                disabled={files.length === 0}
+              >
+                Clear
+              </Button>
+              <Button
+                onClick={handleUpload}
+                disabled={
+                  !selectedEventId || 
+                  files.length === 0 || 
+                  uploadPhotosMutation.isPending
+                }
+                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+              >
+                <UploadIcon className="w-4 h-4 mr-2" />
+                {uploadPhotosMutation.isPending ? "Uploading..." : "Upload Photos"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
