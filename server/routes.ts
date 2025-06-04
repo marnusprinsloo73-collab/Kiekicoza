@@ -190,6 +190,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const eventData = insertEventSchema.parse({
         ...req.body,
+        startDate: new Date(req.body.startDate),
+        endDate: new Date(req.body.endDate),
         organizerId: req.session.userId,
         status: req.body.status || 'upcoming'
       });
