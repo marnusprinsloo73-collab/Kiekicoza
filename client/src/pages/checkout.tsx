@@ -114,6 +114,23 @@ export default function Checkout() {
     setProcessing(true);
     
     try {
+      console.log('Checkout submission:', { 
+        sessionId, 
+        cart, 
+        cartLength: cart.length, 
+        photoIds: cart.map(photo => photo.id),
+        formData 
+      });
+      
+      if (cart.length === 0) {
+        toast({
+          title: "Cart is empty",
+          description: "Please add photos to your cart before checkout",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       await checkoutMutation.mutateAsync({
         sessionId: sessionId,
         ...formData,

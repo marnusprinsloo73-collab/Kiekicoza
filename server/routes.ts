@@ -1164,8 +1164,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { sessionId, buyerName, buyerEmail, photoIds, total, currency = 'ZAR' } = req.body;
       
-      if (!buyerName || !buyerEmail || !photoIds || photoIds.length === 0) {
-        return res.status(400).json({ error: "Missing required fields" });
+      console.log('Checkout request data:', { sessionId, buyerName, buyerEmail, photoIds, total, currency });
+      
+      if (!buyerName || !buyerEmail || !photoIds || !Array.isArray(photoIds) || photoIds.length === 0) {
+        console.log('Validation failed:', { buyerName: !!buyerName, buyerEmail: !!buyerEmail, photoIds, isArray: Array.isArray(photoIds) });
+        return res.status(400).json({ error: "Missing required fields or invalid photo selection" });
       }
 
       // Get photos to create order description
