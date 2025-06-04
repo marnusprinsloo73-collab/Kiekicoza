@@ -18,7 +18,7 @@ export default function Upload() {
   const { user, isAuthenticated } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
-  const [defaultPrice, setDefaultPrice] = useState("25.00");
+  const [defaultPrice, setDefaultPrice] = useState("250.00");
   const [defaultTags, setDefaultTags] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
@@ -283,7 +283,7 @@ export default function Upload() {
                 <Label htmlFor="price">Default Price (per photo)</Label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D]">
-                    $
+                    R
                   </span>
                   <Input
                     id="price"

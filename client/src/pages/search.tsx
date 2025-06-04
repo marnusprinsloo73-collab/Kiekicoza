@@ -22,7 +22,7 @@ export default function SearchPage() {
   const [filters, setFilters] = useState({
     eventId: "",
     minPrice: [0],
-    maxPrice: [100],
+    maxPrice: [1000],
     tags: "",
     dateRange: ""
   });
@@ -188,8 +188,8 @@ export default function SearchPage() {
                       <Slider
                         value={filters.minPrice}
                         onValueChange={(value) => setFilters({...filters, minPrice: value})}
-                        max={100}
-                        step={1}
+                        max={1000}
+                        step={50}
                         className="w-full"
                       />
                     </div>
@@ -199,8 +199,8 @@ export default function SearchPage() {
                       <Slider
                         value={filters.maxPrice}
                         onValueChange={(value) => setFilters({...filters, maxPrice: value})}
-                        max={100}
-                        step={1}
+                        max={1000}
+                        step={50}
                         className="w-full"
                       />
                     </div>

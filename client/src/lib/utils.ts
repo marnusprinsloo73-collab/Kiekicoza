@@ -25,9 +25,9 @@ export function formatDateTime(date: Date | string): string {
   });
 }
 
-export function formatCurrency(amount: number | string, currency: string = "USD"): string {
+export function formatCurrency(amount: number | string, currency: string = "ZAR"): string {
   const num = typeof amount === "string" ? parseFloat(amount) : amount;
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-ZA", {
     style: "currency",
     currency,
   }).format(num);
