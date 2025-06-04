@@ -53,6 +53,13 @@ export class PayfastService {
     this.merchantKey = process.env.PAYFAST_MERCHANT_KEY!;
     this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
     this.testMode = process.env.NODE_ENV !== 'production';
+    
+    console.log('PayFast Service initialized:', {
+      merchantId: this.merchantId ? `${this.merchantId.substring(0, 4)}...` : 'MISSING',
+      merchantKey: this.merchantKey ? `${this.merchantKey.substring(0, 4)}...` : 'MISSING',
+      passphrase: this.passphrase ? 'SET' : 'EMPTY',
+      testMode: this.testMode
+    });
   }
 
   getPaymentUrl(): string {
