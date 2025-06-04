@@ -39,7 +39,7 @@ export default function EventDetail() {
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
     mutationFn: async (photoId: number) => {
-      await apiRequest(`/api/photos/${photoId}`, 'DELETE');
+      await apiRequest('DELETE', `/api/photos/${photoId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/events/${id}/photos`] });
@@ -59,10 +59,10 @@ export default function EventDetail() {
   });
 
   // Check if user is event organizer or can manage photos
-  const canManagePhotos = isPhotographer && user && event && (
+  const canManagePhotos = Boolean(isPhotographer && user && event && (
     event.organizerId === user.id || 
     photos.some(photo => photo.uploaderId === user.id)
-  );
+  ));
 
   if (eventLoading) {
     return (
