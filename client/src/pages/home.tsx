@@ -30,7 +30,7 @@ export default function Home() {
                 <Button asChild size="lg" className="bg-[#F39C12] hover:bg-[#F39C12]/90">
                   <Link href="/events">Browse Events</Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="border-white text-white hover:bg-white hover:text-[#2C3E50]">
+                <Button asChild variant="outline" size="lg" className="border-2 border-white text-white bg-transparent hover:bg-white hover:text-[#2C3E50] transition-colors">
                   <Link href="/dashboard">Start Selling</Link>
                 </Button>
               </div>
