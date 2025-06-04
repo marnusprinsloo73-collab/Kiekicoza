@@ -32,8 +32,14 @@ export function UploadZone({
     }
 
     files.forEach((file) => {
-      if (!acceptedFileTypes.includes(file.type)) {
-        errors.push(`${file.name}: Unsupported file type`);
+      // Enhanced file type validation for mobile uploads
+      const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                              file.type.startsWith('image/') ||
+                              file.name.toLowerCase().endsWith('.heic') ||
+                              file.name.toLowerCase().endsWith('.heif');
+      
+      if (!isValidImageType) {
+        errors.push(`${file.name}: Unsupported file type (${file.type})`);
       }
       if (file.size > maxSizePerFile) {
         errors.push(`${file.name}: File too large (max ${Math.round(maxSizePerFile / 1024 / 1024)}MB)`);
@@ -52,10 +58,13 @@ export function UploadZone({
       return;
     }
 
-    const validFiles = files.filter(file => 
-      acceptedFileTypes.includes(file.type) && 
-      file.size <= maxSizePerFile
-    );
+    const validFiles = files.filter(file => {
+      const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                              file.type.startsWith('image/') ||
+                              file.name.toLowerCase().endsWith('.heic') ||
+                              file.name.toLowerCase().endsWith('.heif');
+      return isValidImageType && file.size <= maxSizePerFile;
+    });
 
     if (validFiles.length > 0) {
       onFilesSelected([...selectedFiles, ...validFiles]);
@@ -147,7 +156,7 @@ export function UploadZone({
             Choose Files
           </Button>
           <p className="text-sm text-[#6C757D] mt-2">
-            Supports JPEG, PNG, WebP up to {Math.round(maxSizePerFile / 1024 / 1024)}MB each
+            Supports JPEG, PNG, WebP, HEIC (iPhone) up to {Math.round(maxSizePerFile / 1024 / 1024)}MB each
           </p>
         </div>
       </div>
