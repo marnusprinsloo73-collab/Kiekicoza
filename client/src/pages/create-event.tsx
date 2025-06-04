@@ -44,13 +44,13 @@ export default function CreateEvent() {
   const [coverImagePreview, setCoverImagePreview] = useState<string | null>(null);
 
   const createEventMutation = useMutation({
-    mutationFn: async (eventData: InsertEvent) => {
+    mutationFn: async (eventData: FormData | InsertEvent) => {
       console.log('Creating event with data:', eventData);
       
       const response = await fetch('/api/events', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(eventData),
+        body: eventData instanceof FormData ? eventData : JSON.stringify(eventData),
+        headers: eventData instanceof FormData ? {} : { 'Content-Type': 'application/json' },
         credentials: 'include'
       });
       
@@ -182,19 +182,29 @@ export default function CreateEvent() {
       return;
     }
 
-    const eventData: InsertEvent = {
-      name: formData.name.trim(),
-      description: formData.description.trim() || null,
-      location: formData.location.trim() || null,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
-      isPublic: formData.isPublic,
-      tags: formData.tags.length > 0 ? formData.tags : null,
-      organizerId: user?.id || 0,
-      collaboratorIds: [],
-    };
+    // Create FormData for file upload
+    const formDataToSend = new FormData();
+    formDataToSend.append('name', formData.name.trim());
+    if (formData.description.trim()) {
+      formDataToSend.append('description', formData.description.trim());
+    }
+    if (formData.location.trim()) {
+      formDataToSend.append('location', formData.location.trim());
+    }
+    formDataToSend.append('startDate', formData.startDate.toISOString());
+    formDataToSend.append('endDate', formData.endDate.toISOString());
+    formDataToSend.append('isPublic', formData.isPublic.toString());
+    if (formData.tags.length > 0) {
+      formDataToSend.append('tags', JSON.stringify(formData.tags));
+    }
+    if (formData.collaborators.length > 0) {
+      formDataToSend.append('collaboratorIds', JSON.stringify([])); // Will be processed server-side
+    }
+    if (formData.coverImage) {
+      formDataToSend.append('coverImage', formData.coverImage);
+    }
 
-    await createEventMutation.mutateAsync(eventData);
+    await createEventMutation.mutateAsync(formDataToSend);
   };
 
   return (

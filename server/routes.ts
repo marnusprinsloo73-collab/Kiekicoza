@@ -158,7 +158,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { isPublic } = req.query;
       const events = await storage.getEvents(isPublic === "true" ? true : undefined);
-      res.json(events);
+      
+      // Add photo counts to each event
+      const eventsWithCounts = await Promise.all(
+        events.map(async (event) => {
+          const photos = await storage.getEventPhotos(event.id);
+          return {
+            ...event,
+            photoCount: photos.length
+          };
+        })
+      );
+      
+      res.json(eventsWithCounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch events" });
     }
@@ -195,11 +207,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         coverImageUrl = `/uploads/${req.file.filename}`;
       }
       
+      // Parse tags if they're a JSON string
+      let tags = null;
+      if (req.body.tags) {
+        try {
+          tags = JSON.parse(req.body.tags);
+        } catch {
+          tags = req.body.tags;
+        }
+      }
+
       const eventData = insertEventSchema.parse({
         ...req.body,
         startDate: new Date(req.body.startDate),
         endDate: new Date(req.body.endDate),
         coverImageUrl,
+        tags,
         organizerId: req.session.userId,
         status: req.body.status || 'upcoming'
       });
