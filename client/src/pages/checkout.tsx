@@ -115,7 +115,7 @@ export default function Checkout() {
     
     try {
       await checkoutMutation.mutateAsync({
-        sessionId: `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        sessionId: sessionId,
         ...formData,
         photoIds: cart.map(photo => photo.id),
         total: total.toFixed(2)
