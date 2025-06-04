@@ -70,6 +70,7 @@ export default function CreateEvent() {
       });
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/events`] });
       queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/events?isPublic=true'] });
       setLocation('/dashboard');
     },
     onError: (error) => {
