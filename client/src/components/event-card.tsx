@@ -5,7 +5,7 @@ import { Calendar, MapPin, Image } from "lucide-react";
 import type { Event } from "@shared/schema";
 
 interface EventCardProps {
-  event: Event;
+  event: Event & { photoCount?: number };
 }
 
 export function EventCard({ event }: EventCardProps) {
@@ -22,35 +22,37 @@ export function EventCard({ event }: EventCardProps) {
     }
   };
 
-  // Use first image from event's description or fallback to stock photo
+  // Use cover image if available
   const getEventImage = () => {
-    // For demo purposes, use event name to determine image
-    if (event.name.toLowerCase().includes('wedding')) {
-      return 'https://images.unsplash.com/photo-1519741497674-611481863552?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300';
-    } else if (event.name.toLowerCase().includes('soccer') || event.name.toLowerCase().includes('championship')) {
-      return 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300';
-    } else if (event.name.toLowerCase().includes('tech') || event.name.toLowerCase().includes('summit')) {
-      return 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300';
+    if (event.coverImageUrl) {
+      return event.coverImageUrl;
     }
-    // Default fallback
-    return 'https://images.unsplash.com/photo-1519741497674-611481863552?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300';
+    // Return undefined to show placeholder
+    return undefined;
   };
+
+  const eventImage = getEventImage();
 
   return (
     <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
-      <img
-        src={getEventImage()}
-        alt={event.name}
-        className="w-full h-48 object-cover"
-      />
+      {eventImage ? (
+        <img
+          src={eventImage}
+          alt={event.name}
+          className="w-full h-48 object-cover"
+        />
+      ) : (
+        <div className="w-full h-48 bg-gradient-to-br from-[#F39C12] to-[#E67E22] flex items-center justify-center">
+          <Image className="w-16 h-16 text-white/80" />
+        </div>
+      )}
       <div className="p-6">
         <div className="flex items-center justify-between mb-2">
           <Badge className={getStatusColor(event.status)}>
             {event.status}
           </Badge>
           <span className="text-[#6C757D] text-sm">
-            {/* TODO: Get actual photo count */}
-            152 photos
+            {event.photoCount || 0} photos
           </span>
         </div>
         
