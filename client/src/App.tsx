@@ -20,6 +20,8 @@ import Analytics from "@/pages/analytics";
 import Auth from "@/pages/auth";
 import CreateEvent from "@/pages/create-event";
 import EditEvent from "@/pages/edit-event";
+import CheckoutSuccess from "@/pages/checkout-success";
+import CheckoutCancel from "@/pages/checkout-cancel";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,6 +36,8 @@ function Router() {
           <Route path="/events/:eventId/upload" component={PhotoUpload} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
+          <Route path="/checkout/success" component={CheckoutSuccess} />
+          <Route path="/checkout/cancel" component={CheckoutCancel} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />

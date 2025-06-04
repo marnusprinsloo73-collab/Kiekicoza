@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, CreditCard, Shield, Download, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { useCart } from "@/hooks/use-cart";
@@ -37,17 +37,27 @@ export default function Checkout() {
 
   const checkoutMutation = useMutation({
     mutationFn: async (orderData: any) => {
-      const response = await apiRequest('/api/checkout', 'POST', orderData);
-      return response;
+      const response = await apiRequest('POST', '/api/checkout', orderData);
+      return response.json();
     },
     onSuccess: (data: any) => {
-      toast({
-        title: "Order Created Successfully",
-        description: "Check your email for download links",
-        variant: "success"
+      // Create Payfast form and submit it
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = data.paymentUrl;
+      form.style.display = 'none';
+      
+      // Add all payment data as hidden inputs
+      Object.entries(data.paymentData).forEach(([key, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = String(value);
+        form.appendChild(input);
       });
-      clearCart();
-      setLocation('/dashboard');
+      
+      document.body.appendChild(form);
+      form.submit();
     },
     onError: (error) => {
       toast({
