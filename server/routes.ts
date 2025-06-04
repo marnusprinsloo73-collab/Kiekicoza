@@ -1201,7 +1201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : 'http://localhost:5000';
 
       const itemName = `${validPhotos.length} Photo${validPhotos.length > 1 ? 's' : ''}`;
-      const itemDescription = validPhotos.map(p => p.title).join(', ');
+      const itemDescription = validPhotos.map(p => p?.title || 'Photo').join(', ');
 
       const paymentData = payfastService.createPaymentData({
         orderId: order.id.toString(),
@@ -1220,9 +1220,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
 
-      // Update order with payment URL
+      // Update order with payment intent ID
       await storage.updateOrder(order.id, {
-        paymentUrl: payfastService.getPaymentUrl(),
         paymentIntentId: order.id.toString()
       });
 
