@@ -22,7 +22,7 @@ export default function Events() {
       event.location?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       event.description?.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesCategory = categoryFilter === "" || 
+    const matchesCategory = categoryFilter === "" || categoryFilter === "all" || 
       event.tags?.some(tag => tag.toLowerCase().includes(categoryFilter.toLowerCase()));
 
     return matchesSearch && matchesCategory;
@@ -62,7 +62,7 @@ export default function Events() {
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="sports">Sports</SelectItem>
                   <SelectItem value="wedding">Weddings</SelectItem>
                   <SelectItem value="corporate">Corporate</SelectItem>
@@ -75,7 +75,7 @@ export default function Events() {
                   <SelectValue placeholder="All Time" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Time</SelectItem>
+                  <SelectItem value="all">All Time</SelectItem>
                   <SelectItem value="this-month">This Month</SelectItem>
                   <SelectItem value="last-month">Last Month</SelectItem>
                   <SelectItem value="this-year">This Year</SelectItem>
@@ -112,8 +112,8 @@ export default function Events() {
               <Button 
                 onClick={() => {
                   setSearchQuery("");
-                  setCategoryFilter("");
-                  setTimeFilter("");
+                  setCategoryFilter("all");
+                  setTimeFilter("all");
                 }}
                 className="bg-[#F39C12] hover:bg-[#F39C12]/90"
               >
