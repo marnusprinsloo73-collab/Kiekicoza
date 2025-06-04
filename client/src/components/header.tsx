@@ -12,6 +12,7 @@ import { CurrencySelector } from "@/components/currency-selector";
 export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const { totalItems } = useCart();
 
@@ -113,7 +114,7 @@ export function Header() {
 
           {/* Mobile Menu */}
           <div className="md:hidden">
-            <Sheet>
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="sm" className="p-2">
                   <Menu className="w-5 h-5" />
@@ -139,6 +140,7 @@ export function Header() {
                       <Link
                         key={item.name}
                         href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
                         className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                           isActive(item.href)
                             ? "bg-[#F39C12]/10 text-[#2C3E50]"
@@ -153,6 +155,7 @@ export function Header() {
                     {isAuthenticated && (
                       <Link
                         href="/upload"
+                        onClick={() => setIsMobileMenuOpen(false)}
                         className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                           isActive("/upload")
                             ? "bg-[#F39C12]/10 text-[#2C3E50]"
@@ -166,6 +169,7 @@ export function Header() {
                     {/* Mobile Cart Link */}
                     <Link
                       href="/checkout"
+                      onClick={() => setIsMobileMenuOpen(false)}
                       className={`px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-between ${
                         isActive("/checkout")
                           ? "bg-[#F39C12]/10 text-[#2C3E50]"
@@ -192,14 +196,17 @@ export function Header() {
                         </div>
                         <Button 
                           className="w-full bg-red-600 hover:bg-red-700"
-                          onClick={() => logout()}
+                          onClick={() => {
+                            logout();
+                            setIsMobileMenuOpen(false);
+                          }}
                         >
                           Sign Out
                         </Button>
                       </div>
                     ) : (
                       <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-                        <Link href="/auth">Sign In</Link>
+                        <Link href="/auth" onClick={() => setIsMobileMenuOpen(false)}>Sign In</Link>
                       </Button>
                     )}
                   </div>
