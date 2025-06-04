@@ -102,28 +102,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     }).format(convertedPrice);
   };
 
-  // Auto-detect user's currency based on location
-  useEffect(() => {
-    if (currentCurrency === 'ZAR') {
-      try {
-        const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const userLocale = navigator.language;
-        
-        // Auto-detect common currencies based on locale/timezone
-        if (userLocale.startsWith('en-US') || userTimezone.includes('America')) {
-          setCurrency('USD');
-        } else if (userLocale.startsWith('en-GB') || userTimezone.includes('London')) {
-          setCurrency('GBP');
-        } else if (userTimezone.includes('Europe')) {
-          setCurrency('EUR');
-        } else if (userTimezone.includes('Australia')) {
-          setCurrency('AUD');
-        }
-      } catch (error) {
-        // Keep ZAR as default if detection fails
-      }
-    }
-  }, []);
+  // ZAR is the default currency for this South African platform
 
   return (
     <CurrencyContext.Provider
