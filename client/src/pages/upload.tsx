@@ -85,6 +85,11 @@ export default function Upload() {
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate related queries to refresh the UI
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/photos`] });
+      
       toast({
         title: "Success",
         description: "Photos uploaded successfully",
