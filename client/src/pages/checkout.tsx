@@ -14,6 +14,7 @@ import { ArrowLeft, CreditCard, Shield, Download, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrency } from "@/hooks/use-currency";
 import { formatCurrency } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -21,6 +22,7 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
   const { cart, clearCart } = useCart();
   const { toast } = useToast();
+  const { formatPrice } = useCurrency();
 
   const [formData, setFormData] = useState({
     buyerName: "",

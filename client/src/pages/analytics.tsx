@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar, TrendingUp, DollarSign, Eye, Download, Users, Camera, Star } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useCurrency } from "@/hooks/use-currency";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Event, Photo, Order } from "@shared/schema";
 
@@ -24,6 +25,7 @@ interface AnalyticsData {
 
 export default function Analytics() {
   const { user, isAuthenticated } = useAuth();
+  const { formatPrice } = useCurrency();
 
   const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: [`/api/users/${user?.id}/analytics`],
@@ -182,7 +184,7 @@ export default function Analytics() {
                           />
                           <div>
                             <p className="font-medium text-[#2C3E50]">{photo.title || `Photo ${photo.id}`}</p>
-                            <p className="text-sm text-[#6C757D]">{formatCurrency(parseFloat(photo.price))}</p>
+                            <p className="text-sm text-[#6C757D]">{formatPrice(parseFloat(photo.price))}</p>
                           </div>
                         </div>
                         <Badge variant="secondary">#{index + 1}</Badge>
