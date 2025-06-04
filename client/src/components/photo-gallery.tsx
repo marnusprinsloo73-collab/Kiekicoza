@@ -79,33 +79,30 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
                 className="w-full h-full object-cover transition-transform group-hover:scale-105"
               />
               
-              {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity text-center">
-                  <Badge className="bg-[#F39C12] text-white px-3 py-1 rounded-full text-sm font-semibold mb-3">
-                    {formatPrice(parseFloat(photo.price))}
-                  </Badge>
-                  <div>
-                    {isInCart(photo.id) ? (
-                      <Button
-                        onClick={(e) => handleRemoveFromCart(e, photo.id)}
-                        className="bg-green-600 hover:bg-green-700 text-white"
-                      >
-                        <Check className="w-4 h-4 mr-2" />
-                        Added
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={(e) => handleAddToCart(e, photo)}
-                        className="bg-white text-[#2C3E50] hover:bg-gray-100"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add to Cart
-                      </Button>
-                    )}
-                  </div>
+              {/* Mobile-friendly action button */}
+              {!isPhotographerView && (
+                <div className="absolute bottom-2 left-2 z-10">
+                  {isInCart(photo.id) ? (
+                    <Button
+                      size="sm"
+                      onClick={(e) => handleRemoveFromCart(e, photo.id)}
+                      className="bg-green-600 hover:bg-green-700 text-white h-8 px-3 touch-manipulation"
+                    >
+                      <Check className="w-3 h-3 mr-1" />
+                      <span className="hidden sm:inline">Added</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={(e) => handleAddToCart(e, photo)}
+                      className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white h-8 px-3 touch-manipulation"
+                    >
+                      <Plus className="w-3 h-3 mr-1" />
+                      <span className="hidden sm:inline">Cart</span>
+                    </Button>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Watermark */}
               <div className="absolute bottom-2 right-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
@@ -130,14 +127,14 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
 
               {/* Photographer Controls */}
               {isPhotographerView && (
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-2 right-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <div className="flex gap-1">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button
                           size="sm"
                           variant="destructive"
-                          className="h-8 w-8 p-0"
+                          className="h-8 w-8 p-0 touch-manipulation"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Trash2 className="w-4 h-4" />

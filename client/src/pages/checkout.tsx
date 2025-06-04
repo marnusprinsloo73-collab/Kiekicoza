@@ -75,7 +75,7 @@ export default function Checkout() {
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center px-4">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>Cart Empty</CardTitle>
@@ -149,17 +149,17 @@ export default function Checkout() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* Header */}
-        <div className="flex items-center mb-8">
-          <Button asChild variant="ghost" className="mr-4">
+        <div className="flex flex-col sm:flex-row sm:items-center mb-6 sm:mb-8 gap-4">
+          <Button asChild variant="ghost" className="self-start">
             <Link href="/events">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Continue Shopping
             </Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-[#2C3E50]">Checkout</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#2C3E50]">Checkout</h1>
             <p className="text-[#6C757D] mt-1">Complete your photo purchase</p>
           </div>
         </div>
