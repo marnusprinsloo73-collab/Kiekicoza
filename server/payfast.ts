@@ -100,6 +100,14 @@ export class PayfastService {
     notifyUrl: string;
     customData?: Record<string, string>;
   }): PayfastPaymentData & { signature: string } {
+    console.log('Creating PayFast payment with merchant credentials:', {
+      merchantId: this.merchantId,
+      merchantIdLength: this.merchantId.length,
+      merchantKey: this.merchantKey.substring(0, 4) + '...',
+      orderId: orderData.orderId,
+      amount: orderData.amount
+    });
+    
     const [firstName, ...lastNameParts] = orderData.customerName.split(' ');
     const lastName = lastNameParts.join(' ') || '';
 
@@ -124,6 +132,17 @@ export class PayfastService {
     };
 
     const signature = this.generateSignature(paymentData);
+
+    console.log('Final PayFast payment data being sent:', {
+      merchant_id: paymentData.merchant_id,
+      merchant_key: paymentData.merchant_key.substring(0, 4) + '...',
+      amount: paymentData.amount,
+      item_name: paymentData.item_name,
+      signature: signature.substring(0, 8) + '...',
+      return_url: paymentData.return_url,
+      cancel_url: paymentData.cancel_url,
+      notify_url: paymentData.notify_url
+    });
 
     return {
       ...paymentData,
