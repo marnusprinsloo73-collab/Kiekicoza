@@ -3,13 +3,16 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Search, Menu, User, LogOut } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Search, Menu, User, LogOut, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/hooks/use-cart";
 
 export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
+  const { totalItems } = useCart();
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -68,6 +71,16 @@ export function Header() {
               </Button>
             )}
             
+            {/* Cart indicator */}
+            <Button variant="ghost" size="sm" className="relative p-2">
+              <ShoppingCart className="w-4 h-4" />
+              {totalItems > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-[#F39C12] hover:bg-[#F39C12] text-xs p-0 flex items-center justify-center">
+                  {totalItems}
+                </Badge>
+              )}
+            </Button>
+
             {/* Authentication buttons */}
             {isAuthenticated ? (
               <div className="flex items-center space-x-2">

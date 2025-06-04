@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,9 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, Upload as UploadIcon } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 
 export default function Upload() {
+  const { user, isAuthenticated } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
   const [defaultPrice, setDefaultPrice] = useState("25.00");
@@ -25,12 +28,28 @@ export default function Upload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Mock user ID for demo
-  const userId = 1;
-
   const { data: events = [] } = useQuery<Event[]>({
-    queryKey: [`/api/users/${userId}/events`],
+    queryKey: [`/api/users/${user?.id}/events`],
+    enabled: !!user?.id,
   });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Access Denied</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-[#6C757D] mb-4">Please sign in to upload photos.</p>
+            <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+              <Link href="/auth">Sign In</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const { data: folders = [] } = useQuery<Folder[]>({
     queryKey: [`/api/events/${selectedEventId}/folders`],
@@ -140,7 +159,7 @@ export default function Upload() {
             size: file.size,
             type: file.type,
           }),
-          uploaderId: userId,
+          uploaderId: user?.id || 0,
         };
 
         await uploadPhotosMutation.mutateAsync(photoData);

@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, MapPin, Image, Share2, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import { useCart } from "@/hooks/use-cart";
+import { useToast } from "@/hooks/use-toast";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
