@@ -59,6 +59,29 @@ export const orders = pgTable("orders", {
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
   currency: text("currency").default("USD"),
   status: text("status").notNull(), // "pending", "completed", "failed"
+  paymentMethod: text("payment_method"), // "stripe", "paypal", etc.
+  paymentIntentId: text("payment_intent_id"),
+  shippingAddress: text("shipping_address"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const carts = pgTable("carts", {
+  id: serial("id").primaryKey(),
+  sessionId: text("session_id").notNull().unique(),
+  photoIds: integer("photo_ids").array().notNull().default([]),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull().default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const downloads = pgTable("downloads", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  photoId: integer("photo_id").notNull(),
+  downloadUrl: text("download_url").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  downloadCount: integer("download_count").notNull().default(0),
+  maxDownloads: integer("max_downloads").notNull().default(3),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -88,6 +111,17 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   createdAt: true,
 });
 
+export const insertCartSchema = createInsertSchema(carts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDownloadSchema = createInsertSchema(downloads).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Event = typeof events.$inferSelect;
@@ -98,3 +132,7 @@ export type Photo = typeof photos.$inferSelect;
 export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Cart = typeof carts.$inferSelect;
+export type InsertCart = z.infer<typeof insertCartSchema>;
+export type Download = typeof downloads.$inferSelect;
+export type InsertDownload = z.infer<typeof insertDownloadSchema>;

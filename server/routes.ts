@@ -4,7 +4,7 @@ import express from "express";
 import multer from "multer";
 import path from "path";
 import { storage } from "./storage";
-import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema } from "@shared/schema";
+import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema, insertCartSchema, insertDownloadSchema } from "@shared/schema";
 import { z } from "zod";
 import "./types";
 

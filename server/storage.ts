@@ -1,10 +1,12 @@
 import { 
-  users, events, folders, photos, orders,
+  users, events, folders, photos, orders, carts, downloads,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
   type Photo, type InsertPhoto,
-  type Order, type InsertOrder
+  type Order, type InsertOrder,
+  type Cart, type InsertCart,
+  type Download, type InsertDownload
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc } from "drizzle-orm";
@@ -45,6 +47,21 @@ export interface IStorage {
   getUserOrders(email: string): Promise<Order[]>;
   createOrder(order: InsertOrder): Promise<Order>;
   updateOrder(id: number, order: Partial<Order>): Promise<Order | undefined>;
+  
+  // Cart operations
+  getCart(sessionId: string): Promise<Cart | undefined>;
+  createCart(cart: InsertCart): Promise<Cart>;
+  updateCart(sessionId: string, cart: Partial<Cart>): Promise<Cart | undefined>;
+  addToCart(sessionId: string, photoId: number): Promise<Cart>;
+  removeFromCart(sessionId: string, photoId: number): Promise<Cart>;
+  clearCart(sessionId: string): Promise<boolean>;
+  
+  // Download operations
+  getDownload(id: number): Promise<Download | undefined>;
+  getOrderDownloads(orderId: number): Promise<Download[]>;
+  createDownload(download: InsertDownload): Promise<Download>;
+  updateDownload(id: number, download: Partial<Download>): Promise<Download | undefined>;
+  validateDownload(downloadUrl: string): Promise<Download | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -321,6 +338,125 @@ export class DatabaseStorage implements IStorage {
       .where(eq(orders.id, id))
       .returning();
     return updatedOrder || undefined;
+  }
+
+  // Cart operations
+  async getCart(sessionId: string): Promise<Cart | undefined> {
+    const [cart] = await db.select().from(carts).where(eq(carts.sessionId, sessionId));
+    return cart || undefined;
+  }
+
+  async createCart(insertCart: InsertCart): Promise<Cart> {
+    const [cart] = await db
+      .insert(carts)
+      .values(insertCart)
+      .returning();
+    return cart;
+  }
+
+  async updateCart(sessionId: string, cartUpdate: Partial<Cart>): Promise<Cart | undefined> {
+    const [updatedCart] = await db
+      .update(carts)
+      .set({ ...cartUpdate, updatedAt: new Date() })
+      .where(eq(carts.sessionId, sessionId))
+      .returning();
+    return updatedCart || undefined;
+  }
+
+  async addToCart(sessionId: string, photoId: number): Promise<Cart> {
+    let cart = await this.getCart(sessionId);
+    
+    if (!cart) {
+      // Create new cart
+      cart = await this.createCart({
+        sessionId,
+        photoIds: [photoId],
+        total: "0"
+      });
+    } else {
+      // Update existing cart
+      const currentPhotoIds = cart.photoIds || [];
+      if (!currentPhotoIds.includes(photoId)) {
+        const updatedPhotoIds = [...currentPhotoIds, photoId];
+        cart = await this.updateCart(sessionId, {
+          photoIds: updatedPhotoIds
+        }) as Cart;
+      }
+    }
+
+    // Calculate total
+    const photos = await Promise.all(
+      (cart.photoIds || []).map(id => this.getPhoto(id))
+    );
+    const total = photos
+      .filter(photo => photo)
+      .reduce((sum, photo) => sum + parseFloat(photo!.price), 0)
+      .toFixed(2);
+
+    return await this.updateCart(sessionId, { total }) as Cart;
+  }
+
+  async removeFromCart(sessionId: string, photoId: number): Promise<Cart> {
+    const cart = await this.getCart(sessionId);
+    if (!cart) {
+      throw new Error("Cart not found");
+    }
+
+    const updatedPhotoIds = (cart.photoIds || []).filter(id => id !== photoId);
+    
+    // Calculate new total
+    const photos = await Promise.all(
+      updatedPhotoIds.map(id => this.getPhoto(id))
+    );
+    const total = photos
+      .filter(photo => photo)
+      .reduce((sum, photo) => sum + parseFloat(photo!.price), 0)
+      .toFixed(2);
+
+    return await this.updateCart(sessionId, {
+      photoIds: updatedPhotoIds,
+      total
+    }) as Cart;
+  }
+
+  async clearCart(sessionId: string): Promise<boolean> {
+    const result = await db.delete(carts).where(eq(carts.sessionId, sessionId));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Download operations
+  async getDownload(id: number): Promise<Download | undefined> {
+    const [download] = await db.select().from(downloads).where(eq(downloads.id, id));
+    return download || undefined;
+  }
+
+  async getOrderDownloads(orderId: number): Promise<Download[]> {
+    return await db.select().from(downloads).where(eq(downloads.orderId, orderId));
+  }
+
+  async createDownload(insertDownload: InsertDownload): Promise<Download> {
+    const [download] = await db
+      .insert(downloads)
+      .values(insertDownload)
+      .returning();
+    return download;
+  }
+
+  async updateDownload(id: number, downloadUpdate: Partial<Download>): Promise<Download | undefined> {
+    const [updatedDownload] = await db
+      .update(downloads)
+      .set(downloadUpdate)
+      .where(eq(downloads.id, id))
+      .returning();
+    return updatedDownload || undefined;
+  }
+
+  async validateDownload(downloadUrl: string): Promise<Download | undefined> {
+    const [download] = await db.select().from(downloads).where(eq(downloads.downloadUrl, downloadUrl));
+    if (!download || new Date() > download.expiresAt || download.downloadCount >= download.maxDownloads) {
+      return undefined;
+    }
+    return download;
   }
 }
 
