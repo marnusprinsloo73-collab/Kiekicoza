@@ -49,6 +49,7 @@ function Router() {
         </Switch>
       </main>
       <Footer />
+      <NotificationToast />
     </div>
   );
 }
