@@ -187,6 +187,8 @@ export class MemStorage implements IStorage {
     const user: User = {
       ...insertUser,
       id: this.currentUserId++,
+      firstName: insertUser.firstName || null,
+      lastName: insertUser.lastName || null,
       createdAt: new Date(),
     };
     this.users.set(user.id, user);
@@ -206,7 +208,7 @@ export class MemStorage implements IStorage {
 
   async getUserEvents(userId: number): Promise<Event[]> {
     return Array.from(this.events.values()).filter(
-      event => event.organizerId === userId || event.collaboratorIds.includes(userId)
+      event => event.organizerId === userId || (event.collaboratorIds || []).includes(userId)
     );
   }
 
@@ -225,6 +227,11 @@ export class MemStorage implements IStorage {
       ...insertEvent,
       id: this.currentEventId++,
       status,
+      description: insertEvent.description || null,
+      location: insertEvent.location || null,
+      isPublic: insertEvent.isPublic ?? true,
+      tags: insertEvent.tags || null,
+      collaboratorIds: insertEvent.collaboratorIds || null,
       createdAt: new Date(),
     };
     this.events.set(event.id, event);
@@ -257,6 +264,8 @@ export class MemStorage implements IStorage {
     const folder: Folder = {
       ...insertFolder,
       id: this.currentFolderId++,
+      isPublic: insertFolder.isPublic ?? true,
+      parentFolderId: insertFolder.parentFolderId || null,
       createdAt: new Date(),
     };
     this.folders.set(folder.id, folder);
@@ -301,6 +310,12 @@ export class MemStorage implements IStorage {
     const photo: Photo = {
       ...insertPhoto,
       id: this.currentPhotoId++,
+      title: insertPhoto.title || null,
+      thumbnailUrl: insertPhoto.thumbnailUrl || null,
+      watermarkUrl: insertPhoto.watermarkUrl || null,
+      folderId: insertPhoto.folderId || null,
+      tags: insertPhoto.tags || null,
+      metadata: insertPhoto.metadata || null,
       createdAt: new Date(),
     };
     this.photos.set(photo.id, photo);
