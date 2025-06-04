@@ -3,17 +3,18 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Search, Menu, User } from "lucide-react";
+import { Search, Menu, User, LogOut } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const { user, logout, isAuthenticated, isPhotographer } = useAuth();
 
   const navigation = [
     { name: "Home", href: "/" },
     { name: "Browse Events", href: "/events" },
-    { name: "Dashboard", href: "/dashboard" },
-    { name: "Upload", href: "/upload" },
+    ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
   ];
 
   const isActive = (href: string) => {
@@ -48,7 +49,7 @@ export function Header() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
-            {navigation.slice(1, 3).map((item) => (
+            {navigation.slice(1).map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
@@ -60,13 +61,33 @@ export function Header() {
               </Link>
             ))}
             
-            <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-              <Link href="/upload">Upload</Link>
-            </Button>
+            {/* Show Upload button only for authenticated users */}
+            {isAuthenticated && (
+              <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                <Link href="/upload">Upload</Link>
+              </Button>
+            )}
             
-            <Button variant="ghost" size="sm" className="p-2">
-              <User className="w-4 h-4" />
-            </Button>
+            {/* Authentication buttons */}
+            {isAuthenticated ? (
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-[#6C757D]">
+                  {user?.firstName || user?.email}
+                </span>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-2"
+                  onClick={() => logout()}
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" size="sm" className="p-2">
+                <User className="w-4 h-4" />
+              </Button>
+            )}
           </div>
 
           {/* Mobile Menu */}
