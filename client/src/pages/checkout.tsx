@@ -259,7 +259,7 @@ export default function Checkout() {
                     className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
                   >
                     {(processing || checkoutMutation.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Complete Purchase - {formatCurrency(total)}
+                    Complete Purchase - {formatPrice(total)}
                   </Button>
                 </form>
               </CardContent>
@@ -291,7 +291,7 @@ export default function Checkout() {
                         </p>
                       </div>
                       <span className="text-sm font-medium">
-                        {formatCurrency(parseFloat(photo.price))}
+                        {formatPrice(parseFloat(photo.price))}
                       </span>
                     </div>
                   ))}
