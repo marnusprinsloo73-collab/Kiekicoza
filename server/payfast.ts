@@ -52,7 +52,7 @@ export class PayfastService {
     this.merchantId = process.env.PAYFAST_MERCHANT_ID!;
     this.merchantKey = process.env.PAYFAST_MERCHANT_KEY!;
     this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
-    this.testMode = process.env.NODE_ENV !== 'production';
+    this.testMode = false; // Using production credentials
     
     console.log('PayFast Service initialized:', {
       merchantId: this.merchantId ? `${this.merchantId.substring(0, 4)}...` : 'MISSING',
