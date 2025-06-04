@@ -184,19 +184,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/events", requireAuth, async (req, res) => {
     try {
+      console.log("Event creation request received:");
+      console.log("Session userId:", req.session.userId);
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
+      
       const eventData = insertEventSchema.parse({
         ...req.body,
         organizerId: req.session.userId,
         status: req.body.status || 'upcoming'
       });
       
+      console.log("Parsed event data:", JSON.stringify(eventData, null, 2));
+      
       const event = await storage.createEvent(eventData);
+      console.log("Event created successfully:", event.id);
       res.status(201).json(event);
     } catch (error) {
+      console.error("Event creation error:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid event data", details: error.errors });
+        console.error("Zod validation errors:", JSON.stringify(error.errors, null, 2));
+        return res.status(400).json({ 
+          error: "Invalid event data", 
+          details: error.errors,
+          requestBody: req.body,
+          sessionInfo: { userId: req.session.userId, userRole: req.session.userRole }
+        });
       }
-      res.status(500).json({ error: "Failed to create event" });
+      console.error("Storage error:", error);
+      res.status(500).json({ error: "Failed to create event", details: error instanceof Error ? error.message : String(error) });
     }
   });
 

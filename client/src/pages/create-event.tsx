@@ -41,6 +41,8 @@ export default function CreateEvent() {
 
   const createEventMutation = useMutation({
     mutationFn: async (eventData: InsertEvent) => {
+      console.log('Creating event with data:', eventData);
+      
       const response = await fetch('/api/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -49,7 +51,9 @@ export default function CreateEvent() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to create event');
+        const errorData = await response.json();
+        console.error('Event creation failed:', errorData);
+        throw new Error(errorData.error || 'Failed to create event');
       }
       
       return response.json();
