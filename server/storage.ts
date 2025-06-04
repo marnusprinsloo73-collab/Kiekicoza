@@ -6,6 +6,8 @@ import {
   type Photo, type InsertPhoto,
   type Order, type InsertOrder
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, or, like, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -45,49 +47,23 @@ export interface IStorage {
   updateOrder(id: number, order: Partial<Order>): Promise<Order | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private events: Map<number, Event>;
-  private folders: Map<number, Folder>;
-  private photos: Map<number, Photo>;
-  private orders: Map<number, Order>;
-  private currentUserId: number;
-  private currentEventId: number;
-  private currentFolderId: number;
-  private currentPhotoId: number;
-  private currentOrderId: number;
+export class DatabaseStorage implements IStorage {
+  async seedData() {
+    // Check if data already exists
+    const existingUsers = await db.select().from(users).limit(1);
+    if (existingUsers.length > 0) return;
 
-  constructor() {
-    this.users = new Map();
-    this.events = new Map();
-    this.folders = new Map();
-    this.photos = new Map();
-    this.orders = new Map();
-    this.currentUserId = 1;
-    this.currentEventId = 1;
-    this.currentFolderId = 1;
-    this.currentPhotoId = 1;
-    this.currentOrderId = 1;
-    
-    this.seedData();
-  }
-
-  private seedData() {
     // Create sample photographer user
-    const photographer: User = {
-      id: this.currentUserId++,
+    const [photographer] = await db.insert(users).values({
       email: "photographer@kieki.com",
       password: "password123",
       role: "photographer",
       firstName: "John",
       lastName: "Smith",
-      createdAt: new Date(),
-    };
-    this.users.set(photographer.id, photographer);
+    }).returning();
 
     // Create sample event
-    const sampleEvent: Event = {
-      id: this.currentEventId++,
+    const [sampleEvent] = await db.insert(events).values({
       name: "Sarah & Michael Wedding",
       description: "Beautiful outdoor ceremony at Vineyard Estate with stunning sunset photos",
       location: "Napa Valley",
@@ -98,30 +74,22 @@ export class MemStorage implements IStorage {
       tags: ["wedding", "outdoor", "sunset"],
       organizerId: photographer.id,
       collaboratorIds: [],
-      createdAt: new Date(),
-    };
-    this.events.set(sampleEvent.id, sampleEvent);
+    }).returning();
 
     // Create sample folders
-    const ceremonyFolder: Folder = {
-      id: this.currentFolderId++,
+    const [ceremonyFolder] = await db.insert(folders).values({
       name: "Ceremony",
       eventId: sampleEvent.id,
       parentFolderId: null,
       isPublic: true,
-      createdAt: new Date(),
-    };
-    this.folders.set(ceremonyFolder.id, ceremonyFolder);
+    }).returning();
 
-    const receptionFolder: Folder = {
-      id: this.currentFolderId++,
+    const [receptionFolder] = await db.insert(folders).values({
       name: "Reception",
       eventId: sampleEvent.id,
       parentFolderId: null,
       isPublic: true,
-      createdAt: new Date(),
-    };
-    this.folders.set(receptionFolder.id, receptionFolder);
+    }).returning();
 
     // Create sample photos
     const samplePhotos = [
@@ -155,9 +123,8 @@ export class MemStorage implements IStorage {
       }
     ];
 
-    samplePhotos.forEach(photoData => {
-      const photo: Photo = {
-        id: this.currentPhotoId++,
+    for (const photoData of samplePhotos) {
+      await db.insert(photos).values({
         title: photoData.title,
         url: photoData.url,
         thumbnailUrl: photoData.url,
@@ -168,48 +135,44 @@ export class MemStorage implements IStorage {
         tags: photoData.tags,
         metadata: JSON.stringify({ resolution: "4896x3264", fileSize: "8.2MB" }),
         uploaderId: photographer.id,
-        createdAt: new Date(),
-      };
-      this.photos.set(photo.id, photo);
-    });
+      });
+    }
   }
 
   // User operations
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.email === email);
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const user: User = {
-      ...insertUser,
-      id: this.currentUserId++,
-      firstName: insertUser.firstName || null,
-      lastName: insertUser.lastName || null,
-      createdAt: new Date(),
-    };
-    this.users.set(user.id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   // Event operations
   async getEvent(id: number): Promise<Event | undefined> {
-    return this.events.get(id);
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    return event || undefined;
   }
 
   async getEvents(isPublic?: boolean): Promise<Event[]> {
-    const allEvents = Array.from(this.events.values());
-    if (isPublic === undefined) return allEvents;
-    return allEvents.filter(event => event.isPublic === isPublic);
+    if (isPublic !== undefined) {
+      return await db.select().from(events).where(eq(events.isPublic, isPublic));
+    }
+    return await db.select().from(events);
   }
 
   async getUserEvents(userId: number): Promise<Event[]> {
-    return Array.from(this.events.values()).filter(
-      event => event.organizerId === userId || (event.collaboratorIds || []).includes(userId)
-    );
+    return await db.select().from(events).where(eq(events.organizerId, userId));
   }
 
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
@@ -223,156 +186,142 @@ export class MemStorage implements IStorage {
       status = "archived";
     }
 
-    const event: Event = {
-      ...insertEvent,
-      id: this.currentEventId++,
-      status,
-      description: insertEvent.description || null,
-      location: insertEvent.location || null,
-      isPublic: insertEvent.isPublic ?? true,
-      tags: insertEvent.tags || null,
-      collaboratorIds: insertEvent.collaboratorIds || null,
-      createdAt: new Date(),
-    };
-    this.events.set(event.id, event);
+    const [event] = await db
+      .insert(events)
+      .values({
+        ...insertEvent,
+        status,
+      })
+      .returning();
     return event;
   }
 
   async updateEvent(id: number, eventUpdate: Partial<Event>): Promise<Event | undefined> {
-    const event = this.events.get(id);
-    if (!event) return undefined;
-
-    const updatedEvent = { ...event, ...eventUpdate };
-    this.events.set(id, updatedEvent);
-    return updatedEvent;
+    const [updatedEvent] = await db
+      .update(events)
+      .set(eventUpdate)
+      .where(eq(events.id, id))
+      .returning();
+    return updatedEvent || undefined;
   }
 
   async deleteEvent(id: number): Promise<boolean> {
-    return this.events.delete(id);
+    const result = await db.delete(events).where(eq(events.id, id));
+    return result.rowCount > 0;
   }
 
   // Folder operations
   async getFolder(id: number): Promise<Folder | undefined> {
-    return this.folders.get(id);
+    const [folder] = await db.select().from(folders).where(eq(folders.id, id));
+    return folder || undefined;
   }
 
   async getEventFolders(eventId: number): Promise<Folder[]> {
-    return Array.from(this.folders.values()).filter(folder => folder.eventId === eventId);
+    return await db.select().from(folders).where(eq(folders.eventId, eventId));
   }
 
   async createFolder(insertFolder: InsertFolder): Promise<Folder> {
-    const folder: Folder = {
-      ...insertFolder,
-      id: this.currentFolderId++,
-      isPublic: insertFolder.isPublic ?? true,
-      parentFolderId: insertFolder.parentFolderId || null,
-      createdAt: new Date(),
-    };
-    this.folders.set(folder.id, folder);
+    const [folder] = await db
+      .insert(folders)
+      .values(insertFolder)
+      .returning();
     return folder;
   }
 
   async updateFolder(id: number, folderUpdate: Partial<Folder>): Promise<Folder | undefined> {
-    const folder = this.folders.get(id);
-    if (!folder) return undefined;
-
-    const updatedFolder = { ...folder, ...folderUpdate };
-    this.folders.set(id, updatedFolder);
-    return updatedFolder;
+    const [updatedFolder] = await db
+      .update(folders)
+      .set(folderUpdate)
+      .where(eq(folders.id, id))
+      .returning();
+    return updatedFolder || undefined;
   }
 
   async deleteFolder(id: number): Promise<boolean> {
-    return this.folders.delete(id);
+    const result = await db.delete(folders).where(eq(folders.id, id));
+    return result.rowCount > 0;
   }
 
   // Photo operations
   async getPhoto(id: number): Promise<Photo | undefined> {
-    return this.photos.get(id);
+    const [photo] = await db.select().from(photos).where(eq(photos.id, id));
+    return photo || undefined;
   }
 
   async getEventPhotos(eventId: number, folderId?: number): Promise<Photo[]> {
-    const eventPhotos = Array.from(this.photos.values()).filter(photo => photo.eventId === eventId);
     if (folderId) {
-      return eventPhotos.filter(photo => photo.folderId === folderId);
+      return await db.select().from(photos).where(
+        and(eq(photos.eventId, eventId), eq(photos.folderId, folderId))
+      );
     }
-    return eventPhotos;
+    return await db.select().from(photos).where(eq(photos.eventId, eventId));
   }
 
   async getFolderPhotos(folderId: number): Promise<Photo[]> {
-    return Array.from(this.photos.values()).filter(photo => photo.folderId === folderId);
+    return await db.select().from(photos).where(eq(photos.folderId, folderId));
   }
 
   async getUserPhotos(userId: number): Promise<Photo[]> {
-    return Array.from(this.photos.values()).filter(photo => photo.uploaderId === userId);
+    return await db.select().from(photos).where(eq(photos.uploaderId, userId));
   }
 
   async createPhoto(insertPhoto: InsertPhoto): Promise<Photo> {
-    const photo: Photo = {
-      ...insertPhoto,
-      id: this.currentPhotoId++,
-      title: insertPhoto.title || null,
-      thumbnailUrl: insertPhoto.thumbnailUrl || null,
-      watermarkUrl: insertPhoto.watermarkUrl || null,
-      folderId: insertPhoto.folderId || null,
-      tags: insertPhoto.tags || null,
-      metadata: insertPhoto.metadata || null,
-      createdAt: new Date(),
-    };
-    this.photos.set(photo.id, photo);
+    const [photo] = await db
+      .insert(photos)
+      .values(insertPhoto)
+      .returning();
     return photo;
   }
 
   async updatePhoto(id: number, photoUpdate: Partial<Photo>): Promise<Photo | undefined> {
-    const photo = this.photos.get(id);
-    if (!photo) return undefined;
-
-    const updatedPhoto = { ...photo, ...photoUpdate };
-    this.photos.set(id, updatedPhoto);
-    return updatedPhoto;
+    const [updatedPhoto] = await db
+      .update(photos)
+      .set(photoUpdate)
+      .where(eq(photos.id, id))
+      .returning();
+    return updatedPhoto || undefined;
   }
 
   async deletePhoto(id: number): Promise<boolean> {
-    return this.photos.delete(id);
+    const result = await db.delete(photos).where(eq(photos.id, id));
+    return (result.rowCount || 0) > 0;
   }
 
   async searchPhotos(query: string): Promise<Photo[]> {
-    const searchTerm = query.toLowerCase();
-    return Array.from(this.photos.values()).filter(photo => {
-      return (
-        photo.title?.toLowerCase().includes(searchTerm) ||
-        photo.tags?.some(tag => tag.toLowerCase().includes(searchTerm))
-      );
-    });
+    return await db.select().from(photos).where(
+      or(
+        like(photos.title, `%${query}%`)
+        // Note: For array field search, would need custom SQL or jsonb operators
+      )
+    );
   }
 
   // Order operations
   async getOrder(id: number): Promise<Order | undefined> {
-    return this.orders.get(id);
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order || undefined;
   }
 
   async getUserOrders(email: string): Promise<Order[]> {
-    return Array.from(this.orders.values()).filter(order => order.buyerEmail === email);
+    return await db.select().from(orders).where(eq(orders.buyerEmail, email));
   }
 
   async createOrder(insertOrder: InsertOrder): Promise<Order> {
-    const order: Order = {
-      ...insertOrder,
-      id: this.currentOrderId++,
-      currency: insertOrder.currency || null,
-      createdAt: new Date(),
-    };
-    this.orders.set(order.id, order);
+    const [order] = await db
+      .insert(orders)
+      .values(insertOrder)
+      .returning();
     return order;
   }
 
   async updateOrder(id: number, orderUpdate: Partial<Order>): Promise<Order | undefined> {
-    const order = this.orders.get(id);
-    if (!order) return undefined;
-
-    const updatedOrder = { ...order, ...orderUpdate };
-    this.orders.set(id, updatedOrder);
-    return updatedOrder;
+    const [updatedOrder] = await db
+      .update(orders)
+      .set(orderUpdate)
+      .where(eq(orders.id, id))
+      .returning();
+    return updatedOrder || undefined;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

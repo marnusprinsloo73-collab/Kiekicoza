@@ -5,6 +5,8 @@ import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSc
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize database with sample data
+  await storage.seedData();
   // Events routes
   app.get("/api/events", async (req, res) => {
     try {
