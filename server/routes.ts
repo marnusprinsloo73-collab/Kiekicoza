@@ -464,11 +464,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/photos/:id", async (req, res) => {
+  app.delete("/api/photos/:id", requireAuth, requirePhotographer, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      // Get photo to verify ownership
+      const photo = await storage.getPhoto(id);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Get event to check if user is organizer or uploader
+      const event = await storage.getEvent(photo.eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Check if user is the photo uploader or event organizer
+      if (photo.uploaderId !== req.session.userId && event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "You can only delete your own photos or photos from events you organize" });
       }
 
       const deleted = await storage.deletePhoto(id);

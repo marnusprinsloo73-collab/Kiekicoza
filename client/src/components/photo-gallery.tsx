@@ -2,7 +2,8 @@ import { useState } from "react";
 import { PhotoModal } from "@/components/photo-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Check } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ShoppingCart, Plus, Check, Trash2, Edit } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
 import type { Photo } from "@shared/schema";
 
@@ -11,9 +12,11 @@ interface PhotoGalleryProps {
   onAddToCart: (photo: Photo) => void;
   onRemoveFromCart: (photoId: number) => void;
   cart: Photo[];
+  isPhotographerView?: boolean;
+  onDeletePhoto?: (photoId: number) => void;
 }
 
-export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPhotographerView, onDeletePhoto }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const { formatPrice } = useCurrency();
 
@@ -33,6 +36,13 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: Ph
   const handleRemoveFromCart = (e: React.MouseEvent, photoId: number) => {
     e.stopPropagation();
     onRemoveFromCart(photoId);
+  };
+
+  const handleDeletePhoto = (e: React.MouseEvent, photoId: number) => {
+    e.stopPropagation();
+    if (onDeletePhoto) {
+      onDeletePhoto(photoId);
+    }
   };
 
   if (photos.length === 0) {
@@ -110,10 +120,47 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart }: Ph
               </div>
 
               {/* Cart indicator */}
-              {isInCart(photo.id) && (
+              {isInCart(photo.id) && !isPhotographerView && (
                 <div className="absolute top-2 right-2">
                   <div className="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center">
                     <Check className="w-3 h-3" />
+                  </div>
+                </div>
+              )}
+
+              {/* Photographer Controls */}
+              {isPhotographerView && (
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1">
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="h-8 w-8 p-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete Photo</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete this photo? This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={(e) => handleDeletePhoto(e, photo.id)}
+                            className="bg-red-600 hover:bg-red-700"
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </div>
               )}
