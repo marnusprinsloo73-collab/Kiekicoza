@@ -16,9 +16,10 @@ import type { Event, Photo, Folder } from "@shared/schema";
 export default function EventDetail() {
   const { id } = useParams();
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -34,6 +35,34 @@ export default function EventDetail() {
     queryKey: [`/api/events/${id}/folders`],
     enabled: !!id,
   });
+
+  // Photo deletion mutation
+  const deletePhotoMutation = useMutation({
+    mutationFn: async (photoId: number) => {
+      await apiRequest(`/api/photos/${photoId}`, 'DELETE');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${id}/photos`] });
+      toast({
+        title: "Success",
+        description: "Photo deleted successfully",
+        variant: "success"
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete photo",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Check if user is event organizer or can manage photos
+  const canManagePhotos = isPhotographer && user && event && (
+    event.organizerId === user.id || 
+    photos.some(photo => photo.uploaderId === user.id)
+  );
 
   if (eventLoading) {
     return (
@@ -78,6 +107,10 @@ export default function EventDetail() {
       default:
         return 'bg-gray-100 text-gray-800';
     }
+  };
+
+  const handleDeletePhoto = async (photoId: number) => {
+    deletePhotoMutation.mutate(photoId);
   };
 
   const handleAddToCart = async (photo: Photo) => {
@@ -241,6 +274,8 @@ export default function EventDetail() {
             onAddToCart={handleAddToCart}
             onRemoveFromCart={handleRemoveFromCart}
             cart={cart}
+            isPhotographerView={canManagePhotos}
+            onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}
           />
         )}
       </div>
