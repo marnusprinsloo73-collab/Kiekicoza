@@ -1,9 +1,39 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import express from "express";
+import multer from "multer";
+import path from "path";
 import { storage } from "./storage";
 import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import "./types";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    }
+  }),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -24,6 +54,9 @@ function requirePhotographer(req: any, res: any, next: any) {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize database with sample data
   await storage.seedData();
+
+  // Serve uploaded files statically
+  app.use('/uploads', express.static('uploads'));
 
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
@@ -91,7 +124,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId);
+      const userId = req.session.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -270,9 +308,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/photos", async (req, res) => {
+  // File upload endpoint
+  app.post("/api/upload", requireAuth, requirePhotographer, upload.array('photos', 10), async (req, res) => {
     try {
-      const photoData = insertPhotoSchema.parse(req.body);
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No files uploaded" });
+      }
+
+      const uploadedFiles = files.map(file => ({
+        filename: file.filename,
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+        url: `/uploads/${file.filename}`
+      }));
+
+      res.json({ files: uploadedFiles });
+    } catch (error) {
+      res.status(500).json({ error: "File upload failed" });
+    }
+  });
+
+  app.post("/api/photos", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const photoData = insertPhotoSchema.parse({
+        ...req.body,
+        uploaderId: req.session.userId
+      });
+      
+      // Verify user owns the event
+      const event = await storage.getEvent(photoData.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
       const photo = await storage.createPhoto(photoData);
       res.status(201).json(photo);
     } catch (error) {
@@ -363,6 +433,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(order);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  app.get("/api/orders/user/:email", async (req, res) => {
+    try {
+      const { email } = req.params;
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      const orders = await storage.getUserOrders(email);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user orders" });
+    }
+  });
+
+  app.patch("/api/orders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid order ID" });
+      }
+
+      const order = await storage.updateOrder(id, req.body);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update order" });
     }
   });
 
