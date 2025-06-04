@@ -69,23 +69,34 @@ export class PayfastService {
   }
 
   generateSignature(data: Partial<PayfastPaymentData>): string {
-    // Remove signature and empty values
+    // Remove signature and empty values, including passphrase from data object
     const filteredData = Object.entries(data)
-      .filter(([key, value]) => key !== 'signature' && value !== '' && value !== null && value !== undefined)
+      .filter(([key, value]) => 
+        key !== 'signature' && 
+        key !== 'passphrase' && 
+        value !== '' && 
+        value !== null && 
+        value !== undefined
+      )
       .sort(([a], [b]) => a.localeCompare(b));
 
-    // Create parameter string
+    // Create parameter string without URL encoding (PayFast requirement)
     let paramString = filteredData
-      .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
+      .map(([key, value]) => `${key}=${String(value)}`)
       .join('&');
 
     // Add passphrase if provided
     if (this.passphrase) {
-      paramString += `&passphrase=${encodeURIComponent(this.passphrase)}`;
+      paramString += `&passphrase=${this.passphrase}`;
     }
 
+    console.log('PayFast signature string:', paramString);
+
     // Generate MD5 hash
-    return crypto.createHash('md5').update(paramString).digest('hex');
+    const signature = crypto.createHash('md5').update(paramString).digest('hex');
+    console.log('Generated signature:', signature);
+    
+    return signature;
   }
 
   createPaymentData(orderData: {
