@@ -122,16 +122,33 @@ export default function Upload() {
     setFiles(selectedFiles);
   };
 
-  const simulateUpload = async (file: File): Promise<string> => {
-    // Simulate upload progress
+  const uploadFile = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('photo', file);
+    formData.append('metadata', JSON.stringify({
+      title: file.name.replace(/\.[^/.]+$/, ""), // Remove file extension
+      eventId: parseInt(selectedEventId),
+      folderId: selectedFolderId ? parseInt(selectedFolderId) : null,
+      price: defaultPrice,
+      tags: defaultTags.split(',').map(tag => tag.trim()).filter(Boolean),
+    }));
+
     const fileName = file.name;
-    for (let progress = 0; progress <= 100; progress += 10) {
-      setUploadProgress(prev => ({ ...prev, [fileName]: progress }));
-      await new Promise(resolve => setTimeout(resolve, 100));
+    setUploadProgress(prev => ({ ...prev, [fileName]: 0 }));
+
+    const response = await fetch('/api/photos/upload', {
+      method: 'POST',
+      body: formData,
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error(`Upload failed: ${response.statusText}`);
     }
-    
-    // Return mock URL for demonstration
-    return `https://images.unsplash.com/photo-1606800052052-a08af7148866?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800`;
+
+    const result = await response.json();
+    setUploadProgress(prev => ({ ...prev, [fileName]: 100 }));
+    return result.url;
   };
 
   const handleUpload = async () => {
@@ -146,31 +163,32 @@ export default function Upload() {
 
     try {
       for (const file of files) {
-        // Simulate file upload
-        const url = await simulateUpload(file);
-        
-        // Create photo record
-        const photoData: InsertPhoto = {
-          title: file.name.replace(/\.[^/.]+$/, ""), // Remove file extension
-          url,
-          thumbnailUrl: url,
-          watermarkUrl: url,
-          price: defaultPrice,
-          eventId: parseInt(selectedEventId),
-          folderId: selectedFolderId ? parseInt(selectedFolderId) : null,
-          tags: defaultTags ? defaultTags.split(',').map(tag => tag.trim()) : [],
-          metadata: JSON.stringify({
-            originalName: file.name,
-            size: file.size,
-            type: file.type,
-          }),
-          uploaderId: user?.id || 0,
-        };
-
-        await uploadPhotosMutation.mutateAsync(photoData);
+        // Upload actual file using the real upload endpoint
+        await uploadFile(file);
+      }
+      
+      // Clear files after successful upload
+      setFiles([]);
+      setUploadProgress({});
+      
+      toast({
+        title: "Success",
+        description: "Photos uploaded successfully!",
+        variant: "success",
+      });
+      
+      // Refresh the events data
+      queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      if (selectedEventId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
       }
     } catch (error) {
       console.error('Upload failed:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload photos. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
