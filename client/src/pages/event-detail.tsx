@@ -14,7 +14,8 @@ import type { Event, Photo, Folder } from "@shared/schema";
 export default function EventDetail() {
   const { id } = useParams();
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
-  const [cart, setCart] = useState<Photo[]>([]);
+  const { cart, addToCart, removeFromCart } = useCart();
+  const { toast } = useToast();
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -76,14 +77,38 @@ export default function EventDetail() {
     }
   };
 
-  const addToCart = (photo: Photo) => {
-    if (!cart.find(item => item.id === photo.id)) {
-      setCart([...cart, photo]);
+  const handleAddToCart = async (photo: Photo) => {
+    try {
+      await addToCart(photo);
+      toast({
+        title: "Added to cart",
+        description: `${photo.title || 'Photo'} added to your cart`,
+        variant: "success"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add photo to cart",
+        variant: "destructive"
+      });
     }
   };
 
-  const removeFromCart = (photoId: number) => {
-    setCart(cart.filter(item => item.id !== photoId));
+  const handleRemoveFromCart = async (photoId: number) => {
+    try {
+      await removeFromCart(photoId);
+      toast({
+        title: "Removed from cart",
+        description: "Photo removed from your cart",
+        variant: "success"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to remove photo from cart",
+        variant: "destructive"
+      });
+    }
   };
 
   const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
@@ -202,8 +227,8 @@ export default function EventDetail() {
         ) : (
           <PhotoGallery
             photos={photos}
-            onAddToCart={addToCart}
-            onRemoveFromCart={removeFromCart}
+            onAddToCart={handleAddToCart}
+            onRemoveFromCart={handleRemoveFromCart}
             cart={cart}
           />
         )}
