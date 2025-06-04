@@ -221,6 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         startDate: new Date(req.body.startDate),
         endDate: new Date(req.body.endDate),
+        isPublic: req.body.isPublic === 'true' || req.body.isPublic === true,
         coverImageUrl,
         tags,
         organizerId: req.session.userId,
