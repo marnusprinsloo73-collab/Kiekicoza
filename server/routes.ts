@@ -346,10 +346,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid event ID" });
       }
 
-      const folders = await storage.getEventFolders(eventId);
+      const folders = await storage.getFolderHierarchy(eventId);
       res.json(folders);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch folders" });
+    }
+  });
+
+  app.get("/api/folders/:folderId/subfolders", async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.folderId);
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      const subfolders = await storage.getSubfolders(folderId);
+      res.json(subfolders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch subfolders" });
     }
   });
 
