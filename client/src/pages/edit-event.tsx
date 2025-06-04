@@ -114,7 +114,9 @@ export default function EditEvent() {
         description: "Event has been deleted successfully.",
         variant: "success"
       });
+      // Invalidate all related queries to refresh the dashboard
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/events`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/stats`] });
       queryClient.invalidateQueries({ queryKey: ['/api/events'] });
       setLocation('/dashboard');
     },

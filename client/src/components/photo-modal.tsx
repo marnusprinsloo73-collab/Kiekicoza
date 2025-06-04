@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, ShoppingCart, Check, Heart, Share2, Download } from "lucide-react";
@@ -34,6 +34,9 @@ export function PhotoModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0 gap-0">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{photo.title || 'Photo Details'}</DialogTitle>
+        </DialogHeader>
         <div className="flex flex-col lg:flex-row h-full">
           {/* Photo Display */}
           <div className="lg:flex-1 flex items-center justify-center bg-black relative p-6">
