@@ -156,7 +156,7 @@ export function FolderTree({ eventId, onFolderSelect, selectedFolderId, canCreat
         </div>
         {isExpanded && hasChildren && (
           <div>
-            {folder.children.map(child => renderFolder(child, depth + 1))}
+            {folder.children.map(child => renderFolder(child as Folder & { children: Folder[] }, depth + 1))}
           </div>
         )}
       </div>
@@ -260,7 +260,7 @@ export function FolderTree({ eventId, onFolderSelect, selectedFolderId, canCreat
           <span className="text-sm font-medium">All Photos</span>
         </div>
         
-        {folderTree.map(folder => renderFolder(folder))}
+        {folderTree.map(folder => renderFolder(folder as Folder & { children: Folder[] }))}
       </div>
     </div>
   );

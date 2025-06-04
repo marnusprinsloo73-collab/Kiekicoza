@@ -29,6 +29,12 @@ export default function EventDetail() {
 
   const { data: photos = [], isLoading: photosLoading } = useQuery<Photo[]>({
     queryKey: [`/api/events/${id}/photos`, selectedFolderId],
+    queryFn: () => {
+      const url = selectedFolderId 
+        ? `/api/events/${id}/photos?folderId=${selectedFolderId}`
+        : `/api/events/${id}/photos`;
+      return fetch(url).then(res => res.json());
+    },
     enabled: !!id,
   });
 
@@ -240,7 +246,7 @@ export default function EventDetail() {
               eventId={parseInt(id!)}
               onFolderSelect={setSelectedFolderId}
               selectedFolderId={selectedFolderId}
-              canCreateFolders={!!(isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)))}
+              canCreateFolders={!!(isAuthenticated && user && event && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)))}
             />
           </div>
 
