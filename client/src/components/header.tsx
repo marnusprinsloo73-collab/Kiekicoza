@@ -8,6 +8,7 @@ import { Search, Menu, User, LogOut, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
+import { NotificationBell } from "@/components/notification-bell";
 
 export function Header() {
   const [location] = useLocation();

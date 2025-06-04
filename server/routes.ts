@@ -4,7 +4,7 @@ import express from "express";
 import multer from "multer";
 import path from "path";
 import { storage } from "./storage";
-import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema, insertCartSchema, insertDownloadSchema } from "@shared/schema";
+import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema, insertCartSchema, insertDownloadSchema, insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
 import "./types";
 import { payfastService } from "./payfast";
@@ -1048,6 +1048,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const updatedEvent = await storage.updateEvent(eventId, {
           collaboratorIds: [...currentCollaborators, collaborator.id]
         });
+
+        // Create notification for the collaborator
+        await storage.createNotification({
+          userId: collaborator.id,
+          type: "collaborator_invite",
+          title: "Event Collaboration Invitation",
+          message: `You've been invited to collaborate on "${event.name}"`,
+          eventId: eventId
+        });
+
         res.json(updatedEvent);
       } else {
         res.json({ message: "User is already a collaborator" });
@@ -1328,6 +1338,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  // Notification routes
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const notifications = await storage.getNotifications(userId);
+      res.json(notifications);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch notifications" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid notification ID" });
+      }
+
+      const notification = await storage.markNotificationRead(id);
+      if (!notification) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+
+      res.json(notification);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark notification as read" });
+    }
+  });
+
+  app.patch("/api/notifications/read-all", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      await storage.markAllNotificationsRead(userId);
+      res.json({ message: "All notifications marked as read" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to mark all notifications as read" });
     }
   });
 
