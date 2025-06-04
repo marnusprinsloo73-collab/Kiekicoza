@@ -20,7 +20,7 @@ const upload = multer({
     }
   }),
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    fileSize: 25 * 1024 * 1024, // 25MB limit
   },
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
@@ -182,16 +182,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/events", requireAuth, async (req, res) => {
+  app.post("/api/events", requireAuth, upload.single('coverImage'), async (req, res) => {
     try {
       console.log("Event creation request received:");
       console.log("Session userId:", req.session.userId);
       console.log("Request body:", JSON.stringify(req.body, null, 2));
+      console.log("Uploaded file:", req.file);
+      
+      // Handle cover image upload
+      let coverImageUrl = null;
+      if (req.file) {
+        coverImageUrl = `/uploads/${req.file.filename}`;
+      }
       
       const eventData = insertEventSchema.parse({
         ...req.body,
         startDate: new Date(req.body.startDate),
         endDate: new Date(req.body.endDate),
+        coverImageUrl,
         organizerId: req.session.userId,
         status: req.body.status || 'upcoming'
       });

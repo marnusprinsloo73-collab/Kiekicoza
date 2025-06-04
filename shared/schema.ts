@@ -22,6 +22,7 @@ export const events = pgTable("events", {
   isPublic: boolean("is_public").default(true),
   status: text("status").notNull(), // "upcoming", "active", "archived"
   tags: text("tags").array(),
+  coverImageUrl: text("cover_image_url"),
   organizerId: integer("organizer_id").notNull(),
   collaboratorIds: integer("collaborator_ids").array().default([]),
   createdAt: timestamp("created_at").defaultNow(),

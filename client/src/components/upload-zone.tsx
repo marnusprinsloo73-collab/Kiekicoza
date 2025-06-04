@@ -18,7 +18,7 @@ export function UploadZone({
   selectedFiles,
   uploadProgress,
   maxFiles = 50,
-  maxSizePerFile = 15 * 1024 * 1024, // 15MB
+  maxSizePerFile = 25 * 1024 * 1024, // 25MB
   acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp'],
 }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
