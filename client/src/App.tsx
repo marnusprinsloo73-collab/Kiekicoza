@@ -12,6 +12,7 @@ import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
+import PhotoUpload from "@/pages/photo-upload";
 import Auth from "@/pages/auth";
 import CreateEvent from "@/pages/create-event";
 import EditEvent from "@/pages/edit-event";
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/events" component={Events} />
           <Route path="/events/:id" component={EventDetail} />
+          <Route path="/events/:eventId/upload" component={PhotoUpload} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
           <Route path="/auth" component={Auth} />

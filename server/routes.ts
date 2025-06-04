@@ -280,7 +280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/folders", requireAuth, requirePhotographer, async (req, res) => {
+  app.post("/api/folders", requireAuth, async (req, res) => {
     try {
       const folderData = insertFolderSchema.parse(req.body);
       
@@ -357,7 +357,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/photos", requireAuth, requirePhotographer, async (req, res) => {
+  // Photo upload with file and metadata
+  app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
+    try {
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ error: "No photo uploaded" });
+      }
+
+      const metadata = JSON.parse(req.body.metadata || '{}');
+      
+      const photoData = insertPhotoSchema.parse({
+        ...metadata,
+        url: `/uploads/${file.filename}`,
+        thumbnailUrl: `/uploads/${file.filename}`, // For now, use same file
+        uploaderId: req.session.userId
+      });
+      
+      // Verify user owns the event
+      const event = await storage.getEvent(photoData.eventId);
+      if (!event || (event.organizerId !== req.session.userId && !event.collaboratorIds?.includes(req.session.userId))) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const photo = await storage.createPhoto(photoData);
+      res.status(201).json(photo);
+    } catch (error) {
+      console.error("Photo upload error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid photo data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to upload photo", details: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  app.post("/api/photos", requireAuth, async (req, res) => {
     try {
       const photoData = insertPhotoSchema.parse({
         ...req.body,
@@ -366,7 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Verify user owns the event
       const event = await storage.getEvent(photoData.eventId);
-      if (!event || event.organizerId !== req.session.userId) {
+      if (!event || (event.organizerId !== req.session.userId && !event.collaboratorIds?.includes(req.session.userId))) {
         return res.status(403).json({ error: "Access denied" });
       }
       
