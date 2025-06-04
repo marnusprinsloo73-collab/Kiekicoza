@@ -48,13 +48,18 @@ export default function Checkout() {
       form.style.display = 'none';
       
       // Add all payment data as hidden inputs
-      Object.entries(data.paymentData).forEach(([key, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = key;
-        input.value = String(value);
-        form.appendChild(input);
-      });
+      if (data.paymentData && typeof data.paymentData === 'object') {
+        Object.entries(data.paymentData).forEach(([key, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = key;
+          input.value = String(value);
+          form.appendChild(input);
+        });
+      } else {
+        console.error('Invalid payment data:', data);
+        throw new Error('Invalid payment data received');
+      }
       
       document.body.appendChild(form);
       form.submit();
@@ -217,25 +222,16 @@ export default function Checkout() {
                   <div className="space-y-4">
                     <h3 className="font-medium text-[#2C3E50]">Payment Method</h3>
                     
-                    <Select value={formData.paymentMethod} onValueChange={(value) => setFormData({...formData, paymentMethod: value})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select payment method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="stripe">Credit/Debit Card (Stripe)</SelectItem>
-                        <SelectItem value="payfast">PayFast (South African)</SelectItem>
-                        <SelectItem value="paypal">PayPal</SelectItem>
-                      </SelectContent>
-                    </Select>
-
-                    {formData.paymentMethod === "payfast" && (
-                      <div className="bg-blue-50 p-4 rounded-lg">
-                        <p className="text-sm text-blue-800">
-                          You will be redirected to PayFast to complete your payment securely.
-                          PayFast supports EFT, credit cards, and mobile payments.
-                        </p>
+                    <div className="bg-blue-50 p-4 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CreditCard className="w-5 h-5 text-blue-600" />
+                        <span className="font-medium text-blue-800">PayFast - Secure Payment</span>
                       </div>
-                    )}
+                      <p className="text-sm text-blue-800">
+                        You will be redirected to PayFast to complete your payment securely.
+                        PayFast supports EFT, credit cards, and mobile payments.
+                      </p>
+                    </div>
                   </div>
 
                   <Separator />

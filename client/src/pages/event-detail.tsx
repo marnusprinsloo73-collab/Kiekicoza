@@ -292,9 +292,11 @@ export default function EventDetail() {
                 ${cartTotal.toFixed(2)}
               </span>
             </div>
-            <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-              Checkout
-            </Button>
+            <Link href="/checkout">
+              <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                Checkout
+              </Button>
+            </Link>
           </div>
         </div>
       )}

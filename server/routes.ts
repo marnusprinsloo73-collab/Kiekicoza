@@ -1162,7 +1162,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Checkout route - Initialize Payfast payment
   app.post("/api/checkout", async (req, res) => {
     try {
-      const { sessionId, buyerName, buyerEmail, photoIds, total, currency = 'ZAR' } = req.body;
+      const { sessionId, buyerName, buyerEmail, photoIds, total, currency = 'ZAR', shippingAddress } = req.body;
       
       console.log('Checkout request data:', { sessionId, buyerName, buyerEmail, photoIds, total, currency });
       
@@ -1190,7 +1190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         total,
         status: "pending",
         currency,
-        sessionId
+        photoIds,
+        paymentIntentId: orderId,
+        shippingAddress: shippingAddress || null
       });
 
       // Generate Payfast payment data
