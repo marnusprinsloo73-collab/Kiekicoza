@@ -7,6 +7,7 @@ import { storage } from "./storage";
 import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema, insertCartSchema, insertDownloadSchema } from "@shared/schema";
 import { z } from "zod";
 import "./types";
+import { payfastService } from "./payfast";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -1131,42 +1132,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Checkout route
+  // Checkout route - Initialize Payfast payment
   app.post("/api/checkout", async (req, res) => {
     try {
-      const { sessionId, buyerName, buyerEmail, phone, paymentMethod, photoIds, total } = req.body;
+      const { sessionId, buyerName, buyerEmail, photoIds, total, currency = 'ZAR' } = req.body;
       
       if (!buyerName || !buyerEmail || !photoIds || photoIds.length === 0) {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
-      // Create order
+      // Get photos to create order description
+      const photos = await Promise.all(
+        photoIds.map((id: number) => storage.getPhoto(id))
+      );
+      const validPhotos = photos.filter(Boolean);
+      
+      if (validPhotos.length === 0) {
+        return res.status(400).json({ error: "No valid photos found" });
+      }
+
+      // Create order in pending state
+      const orderId = `ORDER_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       const order = await storage.createOrder({
         buyerName,
         buyerEmail,
-        phone: phone || "",
-        paymentMethod: paymentMethod || "stripe",
+        paymentMethod: "payfast",
         total,
         status: "pending",
-        paymentUrl: `https://payment.example.com/pay/${Date.now()}`,
+        currency,
         sessionId
       });
 
-      // Create download records for each photo
-      const downloads = await Promise.all(
-        photoIds.map(async (photoId: number) => {
-          return await storage.createDownload({
-            orderId: order.id,
-            photoId,
-            downloadUrl: `https://secure-downloads.example.com/${order.id}/${photoId}`,
-            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
-          });
-        })
-      );
+      // Generate Payfast payment data
+      const baseUrl = process.env.NODE_ENV === 'production' 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN || 'localhost'}`
+        : 'http://localhost:5000';
 
-      res.json({ order, downloads });
+      const itemName = `${validPhotos.length} Photo${validPhotos.length > 1 ? 's' : ''}`;
+      const itemDescription = validPhotos.map(p => p.title).join(', ');
+
+      const paymentData = payfastService.createPaymentData({
+        orderId: order.id.toString(),
+        amount: parseFloat(total),
+        itemName,
+        itemDescription,
+        customerName: buyerName,
+        customerEmail: buyerEmail,
+        returnUrl: `${baseUrl}/checkout/success?orderId=${order.id}`,
+        cancelUrl: `${baseUrl}/checkout/cancel?orderId=${order.id}`,
+        notifyUrl: `${baseUrl}/api/payfast/notify`,
+        customData: {
+          str1: sessionId,
+          str2: photoIds.join(','),
+          str3: currency
+        }
+      });
+
+      // Update order with payment URL
+      await storage.updateOrder(order.id, {
+        paymentUrl: payfastService.getPaymentUrl(),
+        paymentIntentId: order.id.toString()
+      });
+
+      res.json({ 
+        order, 
+        paymentData,
+        paymentUrl: payfastService.getPaymentUrl()
+      });
     } catch (error) {
+      console.error('Checkout error:', error);
       res.status(500).json({ error: "Checkout failed" });
+    }
+  });
+
+  // Payfast ITN (Instant Transaction Notification) handler
+  app.post("/api/payfast/notify", express.raw({ type: 'application/x-www-form-urlencoded' }), async (req, res) => {
+    try {
+      const body = req.body.toString();
+      const params = new URLSearchParams(body);
+      const itnData = Object.fromEntries(params.entries());
+
+      console.log('Payfast ITN received:', itnData);
+
+      // Validate the payment
+      const isValid = await payfastService.validatePayment(itnData as any);
+      
+      if (!isValid) {
+        console.error('Invalid Payfast ITN');
+        return res.status(400).send('Invalid');
+      }
+
+      const orderId = parseInt(itnData.m_payment_id);
+      const paymentStatus = itnData.payment_status;
+
+      if (paymentStatus === 'COMPLETE') {
+        // Update order status
+        await storage.updateOrder(orderId, {
+          status: 'completed',
+          paymentIntentId: itnData.pf_payment_id
+        });
+
+        // Create download records for photos
+        const photoIds = itnData.custom_str2?.split(',').map(id => parseInt(id)) || [];
+        
+        await Promise.all(
+          photoIds.map(async (photoId: number) => {
+            const downloadUrl = `${process.env.NODE_ENV === 'production' 
+              ? `https://${process.env.REPLIT_DEV_DOMAIN || 'localhost'}`
+              : 'http://localhost:5000'}/api/downloads/${orderId}/${photoId}`;
+              
+            return await storage.createDownload({
+              orderId,
+              photoId,
+              downloadUrl,
+              expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
+            });
+          })
+        );
+
+        // Clear the cart
+        if (itnData.custom_str1) {
+          await storage.clearCart(itnData.custom_str1);
+        }
+      } else {
+        // Payment failed or cancelled
+        await storage.updateOrder(orderId, {
+          status: paymentStatus.toLowerCase()
+        });
+      }
+
+      res.status(200).send('OK');
+    } catch (error) {
+      console.error('Payfast ITN error:', error);
+      res.status(500).send('Error');
     }
   });
 
