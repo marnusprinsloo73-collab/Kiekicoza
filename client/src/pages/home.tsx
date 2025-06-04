@@ -11,7 +11,6 @@ export default function Home() {
   });
 
   const featuredEvents = events.slice(0, 3);
-  const heroEvents = events.slice(0, 4);
 
   return (
     <div className="space-y-16">
@@ -38,45 +37,26 @@ export default function Home() {
             </div>
             <div className="relative">
               <div className="grid grid-cols-2 gap-4">
-                {heroEvents.length > 0 ? (
-                  heroEvents.map((event, index) => (
-                    <Link 
-                      key={event.id} 
-                      href={`/events/${event.id}`}
-                      className={`relative group cursor-pointer rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 ${
-                        index === 1 ? 'mt-8' : index === 2 ? '-mt-8' : ''
-                      }`}
-                    >
-                      <div className="aspect-[4/3] overflow-hidden">
-                        <img
-                          src={event.coverImageUrl || "https://images.unsplash.com/photo-1606216794074-735e91aa2c92?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"}
-                          alt={`${event.name} event photos`}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                        />
-                      </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <div className="absolute bottom-0 left-0 right-0 p-4">
-                          <h3 className="text-white font-semibold text-lg truncate">
-                            {event.name}
-                          </h3>
-                          <p className="text-white/80 text-sm">
-                            {event.location && `${event.location} • `}View Gallery
-                          </p>
-                        </div>
-                      </div>
-                    </Link>
-                  ))
-                ) : (
-                  // Fallback skeleton loaders while events are loading
-                  [0, 1, 2, 3].map((index) => (
-                    <div 
-                      key={index}
-                      className={`bg-gray-200 rounded-lg animate-pulse ${
-                        index === 1 ? 'mt-8' : index === 2 ? '-mt-8' : ''
-                      } aspect-[4/3]`}
-                    />
-                  ))
-                )}
+                <img
+                  src="https://images.unsplash.com/photo-1606216794074-735e91aa2c92?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"
+                  alt="Professional photographer capturing wedding moments"
+                  className="rounded-lg shadow-lg"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1551698618-1dfe5d97d256?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400"
+                  alt="Sports photographer at stadium event"
+                  className="rounded-lg shadow-lg mt-8"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400"
+                  alt="Corporate event photography setup"
+                  className="rounded-lg shadow-lg -mt-8"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"
+                  alt="Concert photographer capturing live performance"
+                  className="rounded-lg shadow-lg"
+                />
               </div>
             </div>
           </div>

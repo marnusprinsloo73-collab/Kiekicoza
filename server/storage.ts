@@ -29,8 +29,6 @@ export interface IStorage {
   // Folder operations
   getFolder(id: number): Promise<Folder | undefined>;
   getEventFolders(eventId: number): Promise<Folder[]>;
-  getSubfolders(parentFolderId: number): Promise<Folder[]>;
-  getFolderHierarchy(eventId: number): Promise<Folder[]>;
   createFolder(folder: InsertFolder): Promise<Folder>;
   updateFolder(id: number, folder: Partial<Folder>): Promise<Folder | undefined>;
   deleteFolder(id: number): Promise<boolean>;
@@ -159,7 +157,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEvent(id: number): Promise<boolean> {
     const result = await db.delete(events).where(eq(events.id, id));
-    return (result.rowCount || 0) > 0;
+    return result.rowCount > 0;
   }
 
   // Folder operations
@@ -191,19 +189,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFolder(id: number): Promise<boolean> {
     const result = await db.delete(folders).where(eq(folders.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async getSubfolders(parentFolderId: number): Promise<Folder[]> {
-    return await db.select().from(folders)
-      .where(eq(folders.parentFolderId, parentFolderId))
-      .orderBy(folders.name);
-  }
-
-  async getFolderHierarchy(eventId: number): Promise<Folder[]> {
-    return await db.select().from(folders)
-      .where(eq(folders.eventId, eventId))
-      .orderBy(folders.parentFolderId, folders.name);
+    return result.rowCount > 0;
   }
 
   // Photo operations

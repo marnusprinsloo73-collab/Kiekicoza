@@ -10,8 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2, Upload, UserPlus, Camera } from "lucide-react";
+import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -35,16 +34,11 @@ export default function EditEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     tags: [] as string[],
-    coverImage: "",
   });
 
   const [newTag, setNewTag] = useState("");
-  const [newCollaboratorEmail, setNewCollaboratorEmail] = useState("");
-  const [collaborators, setCollaborators] = useState<any[]>([]);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>("");
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -62,87 +56,16 @@ export default function EditEvent() {
         endDate: event.endDate ? new Date(event.endDate) : undefined,
         isPublic: event.isPublic ?? true,
         tags: event.tags || [],
-        coverImage: event.coverImageUrl || "",
       });
-      setPreviewUrl(event.coverImageUrl || "");
-      // Fetch collaborators
-      fetchCollaborators();
     }
   }, [event]);
 
-  const fetchCollaborators = async () => {
-    if (event?.collaboratorIds && event.collaboratorIds.length > 0) {
-      // In a real implementation, you'd fetch user details by IDs
-      // For now, we'll keep it simple
-      setCollaborators(event.collaboratorIds.map(id => ({ id, email: `user${id}@example.com` })));
-    }
-  };
-
-  // Cover image upload mutation
-  const uploadCoverImageMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('photo', file);
-      formData.append('metadata', JSON.stringify({
-        title: `${event?.name} Cover Image`,
-        eventId: parseInt(id!),
-        price: "0.00"
-      }));
-
-      const response = await fetch('/api/photos/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to upload cover image');
-      }
-
-      return response.json();
-    },
-  });
-
-  // Add collaborator mutation
-  const addCollaboratorMutation = useMutation({
-    mutationFn: async (email: string) => {
-      const response = await fetch(`/api/events/${id}/collaborators`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ collaboratorEmail: email }),
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to add collaborator');
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/events/${id}`] });
-      setNewCollaboratorEmail("");
-      toast({
-        title: "Collaborator Added",
-        description: "Collaborator has been added successfully!",
-        variant: "success"
-      });
-    },
-  });
-
   const updateEventMutation = useMutation({
     mutationFn: async (eventData: Partial<Event>) => {
-      // Upload cover image first if there's a new one
-      let coverImageUrl = eventData.coverImageUrl;
-      if (coverImageFile) {
-        const uploadResult = await uploadCoverImageMutation.mutateAsync(coverImageFile);
-        coverImageUrl = uploadResult.url;
-      }
-
       const response = await fetch(`/api/events/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...eventData, coverImageUrl }),
+        body: JSON.stringify(eventData),
         credentials: 'include'
       });
       
@@ -205,51 +128,6 @@ export default function EditEvent() {
       });
     }
   });
-
-  // Helper functions
-  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCoverImageFile(file);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-    }
-  };
-
-  const handleAddCollaborator = () => {
-    if (newCollaboratorEmail.trim()) {
-      addCollaboratorMutation.mutate(newCollaboratorEmail);
-    }
-  };
-
-  const handleRemoveCollaborator = (collaboratorId: number) => {
-    // In a real implementation, you'd have a remove collaborator endpoint
-    setCollaborators(prev => prev.filter(c => c.id !== collaboratorId));
-    toast({
-      title: "Collaborator Removed",
-      description: "Collaborator has been removed successfully!",
-      variant: "success"
-    });
-  };
-
-  const addTag = () => {
-    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        tags: [...prev.tags, newTag.trim()]
-      }));
-      setNewTag("");
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    setFormData(prev => ({
-      ...prev,
-      tags: prev.tags.filter(tag => tag !== tagToRemove)
-    }));
-  };
-
-
 
   if (!isAuthenticated) {
     return (
@@ -314,9 +192,24 @@ export default function EditEvent() {
     );
   }
 
+  const addTag = () => {
+    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
+      setFormData({
+        ...formData,
+        tags: [...formData.tags, newTag.trim()]
+      });
+      setNewTag("");
+    }
+  };
 
+  const removeTag = (tagToRemove: string) => {
+    setFormData({
+      ...formData,
+      tags: formData.tags.filter(tag => tag !== tagToRemove)
+    });
+  };
 
-  const validateAndSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.name.trim()) {
@@ -356,11 +249,11 @@ export default function EditEvent() {
       tags: formData.tags.length > 0 ? formData.tags : null,
     };
 
-    updateEventMutation.mutate(eventData);
+    await updateEventMutation.mutateAsync(eventData);
   };
 
   const handleDelete = async () => {
-    deleteEventMutation.mutate();
+    await deleteEventMutation.mutateAsync();
   };
 
   return (
@@ -416,7 +309,7 @@ export default function EditEvent() {
             <CardTitle className="text-xl text-[#2C3E50]">Event Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={validateAndSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
               {/* Event Name */}
               <div className="space-y-2">
                 <Label htmlFor="name">Event Name *</Label>
@@ -545,105 +438,6 @@ export default function EditEvent() {
                   </div>
                 )}
               </div>
-
-              {/* Cover Image Upload */}
-              <div className="space-y-2">
-                <Label>Cover Image</Label>
-                <div className="space-y-4">
-                  {previewUrl && (
-                    <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-                      <img 
-                        src={previewUrl} 
-                        alt="Cover preview" 
-                        className="w-full h-full object-cover"
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        className="absolute top-2 right-2"
-                        onClick={() => {
-                          setPreviewUrl("");
-                          setCoverImageFile(null);
-                          setFormData(prev => ({ ...prev, coverImage: "" }));
-                        }}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleCoverImageChange}
-                      className="hidden"
-                      id="cover-image"
-                    />
-                    <Label 
-                      htmlFor="cover-image" 
-                      className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-md cursor-pointer hover:bg-gray-50"
-                    >
-                      <Camera className="w-4 h-4" />
-                      {previewUrl ? "Change Cover Image" : "Upload Cover Image"}
-                    </Label>
-                  </div>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Collaborators Management */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-[#F39C12]" />
-                  <Label className="text-base font-medium">Collaborators</Label>
-                </div>
-                
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter collaborator email..."
-                    value={newCollaboratorEmail}
-                    onChange={(e) => setNewCollaboratorEmail(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddCollaborator())}
-                  />
-                  <Button 
-                    type="button" 
-                    onClick={handleAddCollaborator}
-                    disabled={!newCollaboratorEmail.trim() || addCollaboratorMutation.isPending}
-                    size="sm"
-                  >
-                    {addCollaboratorMutation.isPending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Plus className="w-4 h-4" />
-                    )}
-                  </Button>
-                </div>
-
-                {collaborators.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-sm text-[#6C757D]">Current Collaborators:</p>
-                    <div className="space-y-2">
-                      {collaborators.map((collaborator) => (
-                        <div key={collaborator.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-md">
-                          <span className="text-sm">{collaborator.email}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveCollaborator(collaborator.id)}
-                          >
-                            <X className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <Separator />
 
               {/* Public/Private Toggle */}
               <div className="flex items-center space-x-2">
