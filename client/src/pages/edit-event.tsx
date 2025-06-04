@@ -67,18 +67,17 @@ export default function EditEvent() {
       });
       
       // Set cover image preview if exists
-      if (event.coverImage) {
-        setCoverImagePreview(event.coverImage);
+      if (event.coverImageUrl) {
+        setCoverImagePreview(event.coverImageUrl);
       }
     }
   }, [event]);
 
   const updateEventMutation = useMutation({
-    mutationFn: async (eventData: Partial<Event>) => {
+    mutationFn: async (eventData: FormData) => {
       const response = await fetch(`/api/events/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(eventData),
+        body: eventData,
         credentials: 'include'
       });
       
@@ -222,6 +221,40 @@ export default function EditEvent() {
     });
   };
 
+  const addCollaborator = () => {
+    if (newCollaborator.trim() && !formData.collaborators.includes(newCollaborator.trim())) {
+      setFormData({
+        ...formData,
+        collaborators: [...formData.collaborators, newCollaborator.trim()]
+      });
+      setNewCollaborator("");
+    }
+  };
+
+  const removeCollaborator = (collaboratorToRemove: string) => {
+    setFormData({
+      ...formData,
+      collaborators: formData.collaborators.filter(collab => collab !== collaboratorToRemove)
+    });
+  };
+
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFormData({
+        ...formData,
+        coverImage: file
+      });
+      
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = () => {
+        setCoverImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -252,17 +285,22 @@ export default function EditEvent() {
       return;
     }
 
-    const eventData = {
-      name: formData.name.trim(),
-      description: formData.description.trim() || null,
-      location: formData.location.trim() || null,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
-      isPublic: formData.isPublic,
-      tags: formData.tags.length > 0 ? formData.tags : null,
-    };
+    const formDataToSend = new FormData();
+    formDataToSend.append('name', formData.name.trim());
+    formDataToSend.append('description', formData.description.trim() || '');
+    formDataToSend.append('location', formData.location.trim() || '');
+    formDataToSend.append('startDate', formData.startDate?.toISOString() || '');
+    formDataToSend.append('endDate', formData.endDate?.toISOString() || '');
+    formDataToSend.append('isPublic', formData.isPublic.toString());
+    formDataToSend.append('tags', JSON.stringify(formData.tags));
+    formDataToSend.append('status', formData.status);
+    formDataToSend.append('collaborators', JSON.stringify(formData.collaborators));
+    
+    if (formData.coverImage) {
+      formDataToSend.append('coverImage', formData.coverImage);
+    }
 
-    await updateEventMutation.mutateAsync(eventData);
+    await updateEventMutation.mutateAsync(formDataToSend);
   };
 
   const handleDelete = async () => {
