@@ -27,7 +27,7 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
 
-  const { data: notifications = [], isLoading } = useQuery({
+  const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     enabled: isAuthenticated,
     refetchInterval: 30000, // Poll every 30 seconds for new notifications
@@ -35,9 +35,7 @@ export function NotificationBell() {
 
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: number) =>
-      apiRequest(`/api/notifications/${notificationId}/read`, {
-        method: "PATCH",
-      }),
+      apiRequest(`/api/notifications/${notificationId}/read`, "PATCH", {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     },
@@ -45,9 +43,7 @@ export function NotificationBell() {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: () =>
-      apiRequest("/api/notifications/read-all", {
-        method: "PATCH",
-      }),
+      apiRequest("/api/notifications/read-all", "PATCH", {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     },
@@ -129,7 +125,7 @@ export function NotificationBell() {
             </div>
           ) : (
             <div className="divide-y">
-              {notifications.map((notification: Notification) => (
+              {notifications.map((notification) => (
                 <div
                   key={notification.id}
                   className={`p-4 cursor-pointer hover:bg-muted/50 transition-colors ${

@@ -8,6 +8,7 @@ import { CartProvider } from "@/hooks/use-cart";
 import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { NotificationToast } from "@/components/notification-toast";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";

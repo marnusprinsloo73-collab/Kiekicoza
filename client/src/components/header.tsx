@@ -77,6 +77,9 @@ export function Header() {
             {/* Currency Selector */}
             <CurrencySelector />
             
+            {/* Notification Bell */}
+            <NotificationBell />
+            
             {/* Cart indicator */}
             <Button asChild variant="ghost" size="sm" className="relative p-2">
               <Link href="/checkout">
