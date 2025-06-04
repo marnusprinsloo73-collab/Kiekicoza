@@ -86,6 +86,17 @@ export const downloads = pgTable("downloads", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  type: text("type").notNull(), // "collaborator_invite", "event_update", "photo_upload"
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  eventId: integer("event_id"),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
