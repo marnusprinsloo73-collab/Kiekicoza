@@ -484,7 +484,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Verify user owns the event
       const event = await storage.getEvent(photoData.eventId);
-      if (!event || (event.organizerId !== req.session.userId && !event.collaboratorIds?.includes(req.session.userId))) {
+      const userId = req.session.userId!;
+      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
         return res.status(403).json({ error: "Access denied" });
       }
       
