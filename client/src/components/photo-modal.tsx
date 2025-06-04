@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, ShoppingCart, Check, Heart, Share2, Download } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
-import type { Photo } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
+import type { Photo, User } from "@shared/schema";
 
 interface PhotoModalProps {
   photo: Photo;
@@ -24,12 +26,83 @@ export function PhotoModal({
 }: PhotoModalProps) {
   const metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
   const { formatPrice } = useCurrency();
+  const { toast } = useToast();
+  const [photographer, setPhotographer] = useState<User | null>(null);
+  const [isLiked, setIsLiked] = useState(false);
+
+  // Fetch photographer details when modal opens
+  useEffect(() => {
+    if (isOpen && photo.uploaderId) {
+      const fetchPhotographer = async () => {
+        try {
+          const response = await fetch(`/api/users/${photo.uploaderId}`, {
+            credentials: 'include'
+          });
+          if (response.ok) {
+            const user = await response.json();
+            setPhotographer(user);
+          }
+        } catch (error) {
+          console.error('Failed to fetch photographer details:', error);
+        }
+      };
+      
+      fetchPhotographer();
+    }
+  }, [isOpen, photo.uploaderId]);
 
   const handleCartAction = () => {
     if (isInCart) {
       onRemoveFromCart(photo.id);
     } else {
       onAddToCart(photo);
+    }
+  };
+
+  const handleLike = () => {
+    setIsLiked(!isLiked);
+    toast({
+      title: isLiked ? "Removed from favorites" : "Added to favorites",
+      description: isLiked ? "Photo removed from your favorites" : "Photo saved to your favorites",
+      variant: "success"
+    });
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: photo.title || 'Event Photo',
+      text: `Check out this photo by ${photographer?.firstName || 'photographer'}`,
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share && navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+      } else {
+        // Fallback to clipboard
+        await navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "Link copied",
+          description: "Photo link copied to clipboard",
+          variant: "success"
+        });
+      }
+    } catch (error) {
+      // Fallback to clipboard if sharing fails
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "Link copied",
+          description: "Photo link copied to clipboard",
+          variant: "success"
+        });
+      } catch (clipboardError) {
+        toast({
+          title: "Share failed",
+          description: "Unable to share or copy link",
+          variant: "destructive"
+        });
+      }
     }
   };
 
@@ -145,14 +218,16 @@ export function PhotoModal({
               <div className="flex space-x-3">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className={`flex-1 ${isLiked ? 'bg-red-50 border-red-200 text-red-600' : ''}`}
+                  onClick={handleLike}
                 >
-                  <Heart className="w-4 h-4 mr-2" />
-                  Save
+                  <Heart className={`w-4 h-4 mr-2 ${isLiked ? 'fill-current' : ''}`} />
+                  {isLiked ? 'Saved' : 'Save'}
                 </Button>
                 <Button
                   variant="outline"
                   className="flex-1"
+                  onClick={handleShare}
                 >
                   <Share2 className="w-4 h-4 mr-2" />
                   Share
@@ -164,11 +239,23 @@ export function PhotoModal({
             <div className="border-t pt-4 mt-6">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 bg-[#2C3E50] rounded-full flex items-center justify-center">
-                  <span className="text-white font-semibold text-sm">JS</span>
+                  <span className="text-white font-semibold text-sm">
+                    {photographer 
+                      ? `${photographer.firstName?.[0] || ''}${photographer.lastName?.[0] || ''}`.toUpperCase() || photographer.email[0].toUpperCase()
+                      : '?'
+                    }
+                  </span>
                 </div>
                 <div>
-                  <p className="font-medium text-[#2C3E50]">John Smith Photography</p>
-                  <p className="text-sm text-[#6C757D]">Professional Event Photographer</p>
+                  <p className="font-medium text-[#2C3E50]">
+                    {photographer 
+                      ? `${photographer.firstName || ''} ${photographer.lastName || ''}`.trim() || photographer.email
+                      : 'Loading...'
+                    }
+                  </p>
+                  <p className="text-sm text-[#6C757D]">
+                    {photographer?.role === 'photographer' ? 'Professional Event Photographer' : 'Photographer'}
+                  </p>
                 </div>
               </div>
             </div>
