@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { CloudUpload, X, FileImage } from "lucide-react";
+import { CloudUpload, X, FileImage, Camera, ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface UploadZoneProps {
@@ -19,7 +19,7 @@ export function UploadZone({
   uploadProgress,
   maxFiles = 50,
   maxSizePerFile = 25 * 1024 * 1024, // 25MB
-  acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
+  acceptedFileTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'],
 }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [error, setError] = useState<string>("");
@@ -122,7 +122,7 @@ export function UploadZone({
       {/* Upload Zone */}
       <div
         className={cn(
-          "upload-zone bg-white border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer",
+          "upload-zone bg-white border-2 border-dashed rounded-lg p-6 md:p-12 text-center transition-colors cursor-pointer",
           isDragOver ? "border-[#2C3E50] bg-[#F8F9FA]" : "border-[#F39C12]",
           error && "border-red-300 bg-red-50"
         )}
@@ -140,22 +140,53 @@ export function UploadZone({
           onChange={handleFileInputChange}
           className="hidden"
         />
+        <input
+          type="file"
+          id="camera-input"
+          multiple
+          accept="image/*,.heic,.heif"
+          capture="environment"
+          onChange={handleFileInputChange}
+          className="hidden"
+        />
         
         <div className="max-w-sm mx-auto">
-          <CloudUpload className="w-16 h-16 text-[#F39C12] mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
-            Drag and drop your photos here
+          <CloudUpload className="w-12 h-12 md:w-16 md:h-16 text-[#F39C12] mx-auto mb-4" />
+          <h3 className="text-lg md:text-xl font-semibold text-[#2C3E50] mb-2">
+            Upload your photos
           </h3>
-          <p className="text-[#6C757D] mb-4">
-            or click to browse and select files
+          <p className="text-sm md:text-base text-[#6C757D] mb-4">
+            Select photos from your device
           </p>
-          <Button
-            type="button"
-            className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-          >
-            Choose Files
-          </Button>
-          <p className="text-sm text-[#6C757D] mt-2">
+          
+          {/* Mobile-optimized buttons */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Button
+              type="button"
+              className="bg-[#F39C12] hover:bg-[#F39C12]/90 flex items-center gap-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                document.getElementById('file-input')?.click();
+              }}
+            >
+              <ImageIcon className="w-4 h-4" />
+              Gallery
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                document.getElementById('camera-input')?.click();
+              }}
+            >
+              <Camera className="w-4 h-4" />
+              Camera
+            </Button>
+          </div>
+          
+          <p className="text-xs text-[#6C757D] mt-3">
             Supports JPEG, PNG, WebP, HEIC (iPhone) up to {Math.round(maxSizePerFile / 1024 / 1024)}MB each
           </p>
         </div>
@@ -175,14 +206,24 @@ export function UploadZone({
             Selected Files ({selectedFiles.length})
           </h4>
           
-          <div className="space-y-2 max-h-60 overflow-y-auto">
+          {/* Mobile-optimized grid view */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto">
             {selectedFiles.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
-                className="flex items-center gap-4 p-3 bg-white rounded-lg border"
+                className="flex items-center gap-3 p-3 bg-white rounded-lg border relative"
               >
-                <div className="w-10 h-10 bg-[#F8F9FA] rounded-lg flex items-center justify-center flex-shrink-0">
-                  <FileImage className="w-5 h-5 text-[#6C757D]" />
+                <div className="w-12 h-12 bg-[#F8F9FA] rounded-lg flex items-center justify-center flex-shrink-0">
+                  {file.type.startsWith('image/') ? (
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={file.name}
+                      className="w-12 h-12 object-cover rounded-lg"
+                      onLoad={(e) => URL.revokeObjectURL((e.target as HTMLImageElement).src)}
+                    />
+                  ) : (
+                    <FileImage className="w-6 h-6 text-[#6C757D]" />
+                  )}
                 </div>
                 
                 <div className="flex-1 min-w-0">
