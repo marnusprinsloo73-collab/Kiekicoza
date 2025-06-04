@@ -289,7 +289,7 @@ export default function EventDetail() {
                 Cart: {cart.length} items
               </span>
               <span className="text-[#F39C12] font-bold">
-                ${cartTotal.toFixed(2)}
+                R {cartTotal.toFixed(2)}
               </span>
             </div>
             <Link href="/checkout">
