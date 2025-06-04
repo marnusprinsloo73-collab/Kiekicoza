@@ -358,6 +358,7 @@ export class MemStorage implements IStorage {
     const order: Order = {
       ...insertOrder,
       id: this.currentOrderId++,
+      currency: insertOrder.currency || null,
       createdAt: new Date(),
     };
     this.orders.set(order.id, order);
