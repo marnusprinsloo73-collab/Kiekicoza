@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Menu, User, LogOut, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
+import { CurrencySelector } from "@/components/currency-selector";
 
 export function Header() {
   const [location] = useLocation();
@@ -70,6 +71,9 @@ export function Header() {
                 <Link href="/upload">Upload</Link>
               </Button>
             )}
+            
+            {/* Currency Selector */}
+            <CurrencySelector />
             
             {/* Cart indicator */}
             <Button variant="ghost" size="sm" className="relative p-2">
