@@ -231,11 +231,14 @@ export default function Dashboard() {
                               </Link>
                             </Button>
                             <Button
+                              asChild
                               variant="ghost"
                               size="sm"
                               className="text-[#2C3E50] hover:text-[#2C3E50]/80"
                             >
-                              <Edit className="w-4 h-4" />
+                              <Link href={`/edit-event/${event.id}`}>
+                                <Edit className="w-4 h-4" />
+                              </Link>
                             </Button>
                           </div>
                         </td>
