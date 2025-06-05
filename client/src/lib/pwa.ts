@@ -339,16 +339,16 @@ export class OfflineStorage {
 // Background sync utilities
 export class BackgroundSync {
   static async registerPhotoUpload(): Promise<void> {
-    if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+    if ('serviceWorker' in navigator && 'sync' in (window as any).ServiceWorkerRegistration.prototype) {
       const registration = await navigator.serviceWorker.ready;
-      await registration.sync.register('photo-upload');
+      await (registration as any).sync.register('photo-upload');
     }
   }
 
   static async registerCartSync(): Promise<void> {
-    if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+    if ('serviceWorker' in navigator && 'sync' in (window as any).ServiceWorkerRegistration.prototype) {
       const registration = await navigator.serviceWorker.ready;
-      await registration.sync.register('cart-sync');
+      await (registration as any).sync.register('cart-sync');
     }
   }
 }

@@ -10,6 +10,8 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { NotificationToast } from "@/components/notification-toast";
 import { ScrollToTop } from "@/hooks/use-scroll-to-top";
+import { PWAInstallPrompt, PWAUpdatePrompt } from "@/components/pwa-install-prompt";
+import { NetworkStatus, OfflineBanner } from "@/components/network-status";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
