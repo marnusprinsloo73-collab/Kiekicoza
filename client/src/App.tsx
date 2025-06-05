@@ -54,6 +54,10 @@ function Router() {
       </main>
       <Footer />
       <NotificationToast />
+      <PWAInstallPrompt />
+      <PWAUpdatePrompt />
+      <NetworkStatus />
+      <OfflineBanner />
     </div>
   );
 }
