@@ -35,9 +35,17 @@ export function Header() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center">
-            <div className="text-2xl font-bold text-[#2C3E50] relative">
-              k<span className="relative">i<span className="absolute -top-1 -right-1 w-2 h-2 bg-[#F39C12] rounded-full"></span></span>eki
-            </div>
+            {location === "/oms" ? (
+              <img 
+                src="/assets/oms/Skoolwapen-Oranje.png" 
+                alt="Oranje Meisieskool Logo" 
+                className="h-10"
+              />
+            ) : (
+              <div className="text-2xl font-bold text-[#2C3E50] relative">
+                k<span className="relative">i<span className="absolute -top-1 -right-1 w-2 h-2 bg-[#F39C12] rounded-full"></span></span>eki
+              </div>
+            )}
           </Link>
 
           {/* Desktop Search */}
