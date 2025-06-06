@@ -1,7 +1,5 @@
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import TestApp from "./test-app";
 import "./index.css";
-import "./lib/simple-compat";
-import "./lib/pwa";
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<TestApp />);
