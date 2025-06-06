@@ -89,9 +89,11 @@ export default function FolderManagement() {
     });
   };
 
-  const buildFolderTree = (folders: FolderType[]) => {
-    const folderMap = new Map<number, FolderType & { children: FolderType[] }>();
-    const rootFolders: (FolderType & { children: FolderType[] })[] = [];
+  type FolderWithChildren = FolderType & { children: FolderWithChildren[] };
+
+  const buildFolderTree = (folders: FolderType[]): FolderWithChildren[] => {
+    const folderMap = new Map<number, FolderWithChildren>();
+    const rootFolders: FolderWithChildren[] = [];
 
     // Initialize all folders with children array
     folders.forEach(folder => {
@@ -114,7 +116,7 @@ export default function FolderManagement() {
     return rootFolders;
   };
 
-  const renderFolderItem = (folder: FolderType & { children: FolderType[] }, depth = 0) => (
+  const renderFolderItem = (folder: FolderWithChildren, depth = 0): JSX.Element => (
     <div key={folder.id} className="border rounded-lg p-4 mb-2" style={{ marginLeft: `${depth * 20}px` }}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -143,9 +145,9 @@ export default function FolderManagement() {
         </div>
       </div>
       
-      {folder.children.length > 0 && (
+      {folder.children && folder.children.length > 0 && (
         <div className="mt-4">
-          {folder.children.map(child => renderFolderItem(child, depth + 1))}
+          {folder.children.map((child: FolderWithChildren) => renderFolderItem(child, depth + 1))}
         </div>
       )}
     </div>

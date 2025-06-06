@@ -256,7 +256,7 @@ export default function EventDetail() {
             <FolderGalleryTree
               eventId={parseInt(id!)}
               onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
-              isPhotographerView={isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id))}
+              isPhotographerView={Boolean(isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)))}
             />
           </div>
 
