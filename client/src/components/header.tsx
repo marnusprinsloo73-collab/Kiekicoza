@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
-import { Search, Menu, User, LogOut, ShoppingCart } from "lucide-react";
+import { Search, Menu, User, LogOut, ShoppingCart, Globe } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";

@@ -57,7 +57,7 @@ class ErrorLogger {
         type: 'javascript',
         severity: 'high',
         message: event.message,
-        userFriendlyMessage: this.getUserFriendlyMessage('javascript', event.message),
+        userFriendlyMessage: this.getErrorMessage('javascript', event.message),
         stack: event.error?.stack,
         url: event.filename,
         line: event.lineno,
@@ -105,10 +105,28 @@ class ErrorLogger {
     };
   }
 
+  getErrorMessage(type: string, message: string): string {
+    // Return user-friendly error messages based on error type
+    switch (type) {
+      case 'javascript':
+        return 'A technical error occurred. Please refresh the page.';
+      case 'network':
+        return 'Connection error. Please check your internet connection.';
+      case 'auth':
+        return 'Authentication error. Please sign in again.';
+      case 'validation':
+        return 'Invalid input. Please check your data and try again.';
+      default:
+        return 'An unexpected error occurred. Please try again.';
+    }
+  }
+
   log(errorData: Partial<ErrorLog>) {
     const logEntry: ErrorLog = {
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       timestamp: new Date().toISOString(),
       type: errorData.type || 'javascript',
+      severity: errorData.severity || 'medium',
       message: errorData.message || 'Unknown error',
       stack: errorData.stack,
       url: errorData.url,
@@ -117,6 +135,7 @@ class ErrorLogger {
       userAgent: navigator.userAgent,
       pathname: window.location.pathname,
       userId: this.getCurrentUserId(),
+      userFriendlyMessage: errorData.userFriendlyMessage || this.getErrorMessage(errorData.type || 'javascript', errorData.message || ''),
     };
 
     this.logs.push(logEntry);
