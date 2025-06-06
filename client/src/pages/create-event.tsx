@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { InsertEvent } from "@shared/schema";
 
-export default function CreateEvent() {
+function CreateEvent() {
   const [, setLocation] = useLocation();
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -34,7 +34,7 @@ export default function CreateEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     category: "general",
-    schoolAffiliation: "",
+    schoolAffiliation: "none",
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
@@ -524,3 +524,5 @@ export default function CreateEvent() {
     </div>
   );
 }
+
+export default CreateEvent;

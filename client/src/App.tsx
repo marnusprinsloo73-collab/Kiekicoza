@@ -22,7 +22,7 @@ import SearchPage from "@/pages/search";
 import Checkout from "@/pages/checkout";
 import Analytics from "@/pages/analytics";
 import Auth from "@/pages/auth";
-import CreateEvent from "@/pages/create-event";
+import CreateEvent from "@/pages/create-event-fixed";
 import EditEvent from "@/pages/edit-event";
 import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
