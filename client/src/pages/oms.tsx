@@ -98,11 +98,17 @@ export default function OMS() {
         <div className="relative z-10 flex items-center justify-center h-full">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="flex items-center justify-center mb-6">
-              <GraduationCap className="w-16 h-16 text-[#F39C12] mr-4" />
+              <img 
+                src="/assets/oms/OMS_Shield.png" 
+                alt="OMS Shield" 
+                className="w-16 h-16 mr-4"
+              />
               <div>
-                <h1 className="text-4xl md:text-6xl font-bold text-white mb-2">
-                  Oranje Meisieskool
-                </h1>
+                <img 
+                  src="/assets/oms/Skoolwapen-Oranje.png" 
+                  alt="Oranje Meisieskool Logo" 
+                  className="h-20 mb-2"
+                />
                 <p className="text-xl md:text-2xl text-[#F39C12] font-semibold">
                   Tradisie • Uitnemendheid • Trots
                 </p>
@@ -278,7 +284,11 @@ export default function OMS() {
                   </Button>
                 </div>
                 <div className="text-center">
-                  <GraduationCap className="w-32 h-32 text-[#F39C12] mx-auto mb-4" />
+                  <img 
+                    src="/assets/oms/OMS_Shield.png" 
+                    alt="OMS Shield" 
+                    className="w-32 h-32 mx-auto mb-4"
+                  />
                   <p className="text-lg font-semibold">Tradisie sedert 1904</p>
                 </div>
               </div>
