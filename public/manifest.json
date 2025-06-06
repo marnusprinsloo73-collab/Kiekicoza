@@ -2,7 +2,7 @@
   "name": "Kieki - Photo Marketplace",
   "short_name": "Kieki",
   "description": "Professional event photography marketplace and PWA for South Africa",
-  "id": "https://kieki.co.za/",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8F9FA",

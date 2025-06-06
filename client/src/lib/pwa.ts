@@ -63,6 +63,13 @@ export class PWAManager {
     }
 
     try {
+      // Check if service worker file exists first
+      const swResponse = await fetch('/sw.js');
+      if (!swResponse.ok) {
+        console.warn('Service Worker file not found, skipping registration');
+        return;
+      }
+
       this.swRegistration = await navigator.serviceWorker.register('/sw.js', {
         scope: '/'
       });
@@ -86,7 +93,7 @@ export class PWAManager {
       });
 
     } catch (error) {
-      console.error('Service Worker registration failed:', error);
+      console.warn('Service Worker registration failed:', error);
     }
   }
 
