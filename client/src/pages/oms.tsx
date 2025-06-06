@@ -62,7 +62,7 @@ export default function OMS() {
   }, []);
 
   const categoryStats = omsEvents.reduce((acc, event) => {
-    const category = event.category || 'general';
+    const category = (event as any).category || 'general';
     acc[category] = (acc[category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
