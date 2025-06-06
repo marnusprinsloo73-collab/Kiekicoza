@@ -222,7 +222,7 @@ export default function Upload() {
             </div>
 
             {/* Folder Selection */}
-            {selectedEventId && (
+            {selectedEventId && selectedEventId !== "none" && (
               <div className="space-y-2">
                 <Label htmlFor="folder">Upload to Folder</Label>
                 <div className="flex gap-2">
