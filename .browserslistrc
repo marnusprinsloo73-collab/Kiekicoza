@@ -1,0 +1,18 @@
+# Browser support configuration for Kieki Photo Marketplace
+
+# Production browsers
+> 0.5%
+last 2 versions
+not dead
+not op_mini all
+
+# Specific browser support
+Chrome >= 58
+Firefox >= 57
+Safari >= 11
+Edge >= 79
+iOS >= 11
+Android >= 7
+
+# Legacy support for South African market
+IE >= 11
