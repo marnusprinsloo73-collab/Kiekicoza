@@ -40,9 +40,10 @@ export default function Downloads() {
     try {
       setDownloadProgress(prev => ({ ...prev, [download.id]: 0 }));
 
-      const response = await fetch(`/api/download/${download.downloadUrl}`);
+      const response = await fetch(`/api/downloads/${downloadData?.order.id}/${download.photoId}`);
       if (!response.ok) {
-        throw new Error('Download failed');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Download failed');
       }
 
       const blob = await response.blob();
