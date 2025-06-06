@@ -34,9 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
+      } else {
+        setUser(null);
       }
     } catch (error) {
-      // User not authenticated
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -60,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const userData = await response.json();
     setUser(userData);
+    // Force re-check auth state after login
+    setTimeout(checkAuth, 100);
     return userData;
   };
 
