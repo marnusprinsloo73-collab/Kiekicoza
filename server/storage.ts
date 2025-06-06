@@ -10,7 +10,7 @@ import {
   type Notification, type InsertNotification
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, desc } from "drizzle-orm";
+import { eq, and, or, like, desc, isNull } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -29,6 +29,8 @@ export interface IStorage {
   // Folder operations
   getFolder(id: number): Promise<Folder | undefined>;
   getEventFolders(eventId: number): Promise<Folder[]>;
+  getFolderChildren(folderId: number): Promise<Folder[]>;
+  getFoldersByType(eventId: number, type: 'folder' | 'gallery', parentFolderId?: number): Promise<Folder[]>;
   createFolder(folder: InsertFolder): Promise<Folder>;
   updateFolder(id: number, folder: Partial<Folder>): Promise<Folder | undefined>;
   deleteFolder(id: number): Promise<boolean>;
@@ -168,6 +170,26 @@ export class DatabaseStorage implements IStorage {
 
   async getEventFolders(eventId: number): Promise<Folder[]> {
     return await db.select().from(folders).where(eq(folders.eventId, eventId));
+  }
+
+  async getFolderChildren(folderId: number): Promise<Folder[]> {
+    return await db.select().from(folders).where(eq(folders.parentFolderId, folderId));
+  }
+
+  async getFoldersByType(eventId: number, type: 'folder' | 'gallery', parentFolderId?: number): Promise<Folder[]> {
+    if (parentFolderId) {
+      return await db.select().from(folders).where(and(
+        eq(folders.eventId, eventId),
+        eq(folders.type, type),
+        eq(folders.parentFolderId, parentFolderId)
+      ));
+    } else {
+      return await db.select().from(folders).where(and(
+        eq(folders.eventId, eventId),
+        eq(folders.type, type),
+        isNull(folders.parentFolderId)
+      ));
+    }
   }
 
   async createFolder(insertFolder: InsertFolder): Promise<Folder> {

@@ -35,6 +35,7 @@ export const folders = pgTable("folders", {
   name: text("name").notNull(),
   eventId: integer("event_id").notNull(),
   parentFolderId: integer("parent_folder_id"),
+  type: text("type").notNull().default("folder"), // "folder" or "gallery"
   isPublic: boolean("is_public").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
