@@ -55,9 +55,12 @@ export const PWAManager = {
 
   // Background sync for photo uploads
   syncPhotos: async () => {
-    if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+    if ('serviceWorker' in navigator) {
       const registration = await navigator.serviceWorker.ready;
-      await registration.sync.register('photo-sync');
+      // Check if background sync is supported
+      if ('sync' in registration) {
+        await (registration as any).sync.register('photo-sync');
+      }
     }
   },
 
