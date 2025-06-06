@@ -218,7 +218,7 @@ export default function Auth() {
                 <div className="space-y-2">
                   <Label htmlFor="register-role">Account Type</Label>
                   <Select 
-                    value={registerData.role}
+                    value={registerData.role || "customer"}
                     onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
                   >
                     <SelectTrigger>

@@ -17,8 +17,8 @@ import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 export default function Upload() {
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
-  const [selectedEventId, setSelectedEventId] = useState<string>("");
-  const [selectedFolderId, setSelectedFolderId] = useState<string>("");
+  const [selectedEventId, setSelectedEventId] = useState<string>("none");
+  const [selectedFolderId, setSelectedFolderId] = useState<string>("none");
   const [defaultPrice, setDefaultPrice] = useState("250.00");
   const [defaultTags, setDefaultTags] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -211,6 +211,7 @@ export default function Upload() {
                   <SelectValue placeholder="Choose an event" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">Select an event</SelectItem>
                   {events.map((event) => (
                     <SelectItem key={event.id} value={event.id.toString()}>
                       {event.name}
@@ -230,6 +231,7 @@ export default function Upload() {
                       <SelectValue placeholder="Choose a folder (optional)" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="none">No folder (upload to event root)</SelectItem>
                       {folders.map((folder) => (
                         <SelectItem key={folder.id} value={folder.id.toString()}>
                           {folder.name}

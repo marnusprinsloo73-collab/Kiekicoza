@@ -9,8 +9,8 @@ import type { Event } from "@shared/schema";
 
 export default function Events() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [timeFilter, setTimeFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [timeFilter, setTimeFilter] = useState("all");
 
   const { data: events = [], isLoading } = useQuery<Event[]>({
     queryKey: ["/api/events?isPublic=true"],
