@@ -418,7 +418,10 @@ export default function CreateEvent() {
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
                   <Label htmlFor="category">Event Category</Label>
-                  <Select value={formData.category || "general"} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+                  <Select 
+                    value={formData.category && formData.category.trim() !== "" ? formData.category : "general"} 
+                    onValueChange={(value) => setFormData({ ...formData, category: value })}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
@@ -435,7 +438,10 @@ export default function CreateEvent() {
 
                 <div>
                   <Label htmlFor="schoolAffiliation">School Affiliation</Label>
-                  <Select value={formData.schoolAffiliation || "none"} onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}>
+                  <Select 
+                    value={formData.schoolAffiliation && formData.schoolAffiliation.trim() !== "" ? formData.schoolAffiliation : "none"} 
+                    onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select school (optional)" />
                     </SelectTrigger>
