@@ -21,8 +21,6 @@ export const events = pgTable("events", {
   endDate: timestamp("end_date").notNull(),
   isPublic: boolean("is_public").default(true),
   status: text("status").notNull(), // "upcoming", "active", "archived"
-  category: text("category").default("general"), // sports, culture, nature, academic, social, general
-  schoolAffiliation: text("school_affiliation"), // oranje_meisieskool, general
   tags: text("tags").array(),
   coverImageUrl: text("cover_image_url"),
   organizerId: integer("organizer_id").notNull(),

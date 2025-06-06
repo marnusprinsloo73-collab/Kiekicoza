@@ -44,7 +44,7 @@ export function Footer() {
             <h4 className="font-semibold mb-4">For Photographers</h4>
             <ul className="space-y-2 text-gray-300">
               <li>
-                <Link href="/auth" className="hover:text-[#F39C12] transition-colors">
+                <Link href="/dashboard" className="hover:text-[#F39C12] transition-colors">
                   Start Selling
                 </Link>
               </li>
@@ -59,9 +59,9 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Resources
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -76,19 +76,19 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   How It Works
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Print Services
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Gift Cards
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -98,24 +98,24 @@ export function Footer() {
             <h4 className="font-semibold mb-4">Support</h4>
             <ul className="space-y-2 text-gray-300">
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Help Center
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Contact Us
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Privacy Policy
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
+                <a href="#" className="hover:text-[#F39C12] transition-colors">
                   Terms of Service
-                </Link>
+                </a>
               </li>
             </ul>
           </div>

@@ -26,9 +26,6 @@ import CreateEvent from "@/pages/create-event";
 import EditEvent from "@/pages/edit-event";
 import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
-import Downloads from "@/pages/downloads";
-import OMS from "@/pages/oms";
-import { ShareEventPage } from "@/pages/share-event";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -41,14 +38,11 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/events" component={Events} />
           <Route path="/events/:id" component={EventDetail} />
-          <Route path="/events/:id/share" component={ShareEventPage} />
           <Route path="/events/:eventId/upload" component={PhotoUpload} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/checkout/success" component={CheckoutSuccess} />
           <Route path="/checkout/cancel" component={CheckoutCancel} />
-          <Route path="/downloads" component={Downloads} />
-          <Route path="/oms" component={OMS} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
