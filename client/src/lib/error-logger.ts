@@ -1,7 +1,10 @@
 interface ErrorLog {
+  id: string;
   timestamp: string;
-  type: 'javascript' | 'network' | 'resource' | 'unhandled';
+  type: 'javascript' | 'network' | 'resource' | 'unhandled' | 'user' | 'api' | 'auth' | 'validation';
+  severity: 'low' | 'medium' | 'high' | 'critical';
   message: string;
+  userFriendlyMessage?: string;
   stack?: string;
   url?: string;
   line?: number;
@@ -9,14 +12,42 @@ interface ErrorLog {
   userAgent: string;
   pathname: string;
   userId?: number;
+  context?: Record<string, any>;
+  resolved?: boolean;
+  action?: string;
 }
 
 class ErrorLogger {
   private logs: ErrorLog[] = [];
   private maxLogs = 100;
+  private reportingEndpoint = '/api/errors';
 
   constructor() {
     this.setupGlobalHandlers();
+    this.loadPersistedLogs();
+  }
+
+  private generateId(): string {
+    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  private loadPersistedLogs() {
+    try {
+      const stored = localStorage.getItem('kieki_error_logs');
+      if (stored) {
+        this.logs = JSON.parse(stored);
+      }
+    } catch (error) {
+      console.warn('Failed to load persisted error logs');
+    }
+  }
+
+  private persistLogs() {
+    try {
+      localStorage.setItem('kieki_error_logs', JSON.stringify(this.logs.slice(-50)));
+    } catch (error) {
+      console.warn('Failed to persist error logs');
+    }
   }
 
   private setupGlobalHandlers() {
@@ -24,7 +55,9 @@ class ErrorLogger {
     window.addEventListener('error', (event) => {
       this.log({
         type: 'javascript',
+        severity: 'high',
         message: event.message,
+        userFriendlyMessage: this.getUserFriendlyMessage('javascript', event.message),
         stack: event.error?.stack,
         url: event.filename,
         line: event.lineno,
@@ -36,7 +69,9 @@ class ErrorLogger {
     window.addEventListener('unhandledrejection', (event) => {
       this.log({
         type: 'unhandled',
+        severity: 'critical',
         message: event.reason?.message || String(event.reason),
+        userFriendlyMessage: 'Something went wrong. Please try again or contact support if the problem continues.',
         stack: event.reason?.stack,
       });
     });
