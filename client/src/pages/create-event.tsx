@@ -440,7 +440,7 @@ export default function CreateEvent() {
                       <SelectValue placeholder="Select school (optional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No affiliation</SelectItem>
+                      <SelectItem value="none">No affiliation</SelectItem>
                       <SelectItem value="oranje_meisieskool">Oranje Meisieskool</SelectItem>
                     </SelectContent>
                   </Select>

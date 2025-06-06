@@ -290,6 +290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         startDate: new Date(req.body.startDate),
         endDate: new Date(req.body.endDate),
         isPublic: req.body.isPublic === 'true' || req.body.isPublic === true,
+        schoolAffiliation: req.body.schoolAffiliation === 'none' ? null : req.body.schoolAffiliation,
         coverImageUrl,
         tags,
         collaboratorIds,
