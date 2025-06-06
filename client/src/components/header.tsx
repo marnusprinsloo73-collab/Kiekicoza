@@ -16,6 +16,9 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const { totalItems } = useCart();
+  
+  // Debug logging
+  console.log("Header location:", location, "isOMS:", location.startsWith("/oms"));
 
   const navigation = [
     { name: "Home", href: "/" },
