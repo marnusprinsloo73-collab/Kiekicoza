@@ -19,15 +19,6 @@ const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined
 
 const SUPPORTED_CURRENCIES = [
   { code: 'ZAR', name: 'South African Rand', symbol: 'R' },
-  { code: 'USD', name: 'US Dollar', symbol: '$' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'British Pound', symbol: '£' },
-  { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
-  { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$' },
-  { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
-  { code: 'CNY', name: 'Chinese Yuan', symbol: '¥' },
-  { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
-  { code: 'NGN', name: 'Nigerian Naira', symbol: '₦' },
 ];
 
 // Free exchange rate API (no key required)
@@ -58,62 +49,34 @@ const fetchExchangeRates = async (): Promise<ExchangeRates> => {
 };
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currentCurrency, setCurrentCurrency] = useState<string>(() => {
-    return localStorage.getItem('selectedCurrency') || 'ZAR';
-  });
-
-  const { data: exchangeRates = {}, isLoading } = useQuery({
-    queryKey: ['exchange-rates'],
-    queryFn: fetchExchangeRates,
-    staleTime: 1000 * 60 * 60, // 1 hour
-    refetchInterval: 1000 * 60 * 60, // Refetch every hour
-  });
+  const currentCurrency = 'ZAR'; // Fixed to ZAR only
 
   const setCurrency = (currency: string) => {
-    setCurrentCurrency(currency);
-    localStorage.setItem('selectedCurrency', currency);
+    // No-op since we only support ZAR
   };
 
   const convertPrice = (zarPrice: number, toCurrency?: string): number => {
-    const targetCurrency = toCurrency || currentCurrency;
-    if (targetCurrency === 'ZAR') return zarPrice;
-    
-    const rate = exchangeRates[targetCurrency];
-    if (!rate) return zarPrice;
-    
-    return zarPrice * rate;
+    // Always return ZAR price since we only support ZAR
+    return zarPrice;
   };
 
   const formatPrice = (zarPrice: number, toCurrency?: string): string => {
-    const targetCurrency = toCurrency || currentCurrency;
-    const convertedPrice = convertPrice(zarPrice, targetCurrency);
-    const currencyInfo = SUPPORTED_CURRENCIES.find(c => c.code === targetCurrency);
-    
-    if (targetCurrency === 'ZAR') {
-      return new Intl.NumberFormat('en-ZA', {
-        style: 'currency',
-        currency: 'ZAR',
-      }).format(convertedPrice);
-    }
-    
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-ZA', {
       style: 'currency',
-      currency: targetCurrency,
-    }).format(convertedPrice);
+      currency: 'ZAR',
+    }).format(zarPrice);
   };
-
-  // ZAR is the default currency for this South African platform
 
   return (
     <CurrencyContext.Provider
       value={{
         currentCurrency,
         setCurrency,
-        exchangeRates,
+        exchangeRates: { ZAR: 1 },
         convertPrice,
         formatPrice,
         supportedCurrencies: SUPPORTED_CURRENCIES,
-        isLoading,
+        isLoading: false,
       }}
     >
       {children}
