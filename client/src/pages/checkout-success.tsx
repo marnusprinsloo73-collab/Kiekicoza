@@ -40,13 +40,20 @@ export default function CheckoutSuccess() {
             
             <div className="flex flex-col gap-3 pt-4">
               <Button asChild className="bg-[#E74C3C] hover:bg-[#C0392B]">
+                <Link href={`/downloads?orderId=${orderId}`}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Download Your Photos
+                </Link>
+              </Button>
+              
+              <Button asChild variant="outline">
                 <Link href="/events">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Continue Shopping
                 </Link>
               </Button>
               
-              <Button asChild variant="outline">
+              <Button asChild variant="ghost">
                 <Link href="/">
                   Back to Home
                 </Link>

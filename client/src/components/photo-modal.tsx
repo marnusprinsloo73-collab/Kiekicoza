@@ -1,9 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, ShoppingCart, Check, Heart, Share2, Download } from "lucide-react";
+import { X, ShoppingCart, Check, Heart, Download } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useToast } from "@/hooks/use-toast";
+import { SocialShare } from "@/components/social-share";
 import { useState, useEffect } from "react";
 import type { Photo, User } from "@shared/schema";
 
@@ -68,42 +69,18 @@ export function PhotoModal({
     });
   };
 
-  const handleShare = async () => {
-    const shareData = {
+  const getShareData = () => {
+    const photographerName = photographer 
+      ? `${photographer.firstName || ''} ${photographer.lastName || ''}`.trim() || photographer.email
+      : 'photographer';
+    
+    return {
       title: photo.title || 'Event Photo',
-      text: `Check out this photo by ${photographer?.firstName || 'photographer'}`,
-      url: window.location.href
+      description: `Amazing photo by ${photographerName} - Available on Kieki`,
+      url: window.location.href,
+      imageUrl: photo.url,
+      hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(photo.tags || [])]
     };
-
-    try {
-      if (navigator.share && navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-      } else {
-        // Fallback to clipboard
-        await navigator.clipboard.writeText(window.location.href);
-        toast({
-          title: "Link copied",
-          description: "Photo link copied to clipboard",
-          variant: "success"
-        });
-      }
-    } catch (error) {
-      // Fallback to clipboard if sharing fails
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        toast({
-          title: "Link copied",
-          description: "Photo link copied to clipboard",
-          variant: "success"
-        });
-      } catch (clipboardError) {
-        toast({
-          title: "Share failed",
-          description: "Unable to share or copy link",
-          variant: "destructive"
-        });
-      }
-    }
   };
 
   return (
@@ -224,14 +201,14 @@ export function PhotoModal({
                   <Heart className={`w-4 h-4 mr-2 ${isLiked ? 'fill-current' : ''}`} />
                   {isLiked ? 'Saved' : 'Save'}
                 </Button>
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={handleShare}
-                >
-                  <Share2 className="w-4 h-4 mr-2" />
-                  Share
-                </Button>
+                <SocialShare
+                  {...getShareData()}
+                  trigger={
+                    <Button variant="outline" className="flex-1">
+                      Share
+                    </Button>
+                  }
+                />
               </div>
             </div>
 

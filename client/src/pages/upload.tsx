@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 
 export default function Upload() {
   const { user, isAuthenticated } = useAuth();
+  const [, setLocation] = useLocation();
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
   const [defaultPrice, setDefaultPrice] = useState("250.00");
@@ -33,22 +34,14 @@ export default function Upload() {
     enabled: !!user?.id,
   });
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLocation('/auth');
+    }
+  }, [isAuthenticated, setLocation]);
+
   if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Access Denied</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-[#6C757D] mb-4">Please sign in to upload photos.</p>
-            <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-              <Link href="/auth">Sign In</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return null; // Will redirect to auth
   }
 
   const { data: folders = [] } = useQuery<Folder[]>({

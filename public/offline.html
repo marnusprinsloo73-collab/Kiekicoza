@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline - Kieki</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .offline-container {
+      text-align: center;
+      max-width: 400px;
+      background: white;
+      padding: 40px 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    .offline-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      background: #F39C12;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 36px;
+    }
+    
+    .offline-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #2C3E50;
+      margin-bottom: 12px;
+    }
+    
+    .offline-message {
+      color: #6C757D;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    
+    .retry-button {
+      background: #F39C12;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      margin-right: 12px;
+    }
+    
+    .retry-button:hover {
+      background: #E67E22;
+    }
+    
+    .home-button {
+      background: transparent;
+      color: #F39C12;
+      border: 2px solid #F39C12;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    
+    .home-button:hover {
+      background: #F39C12;
+      color: white;
+    }
+    
+    .network-status {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .network-status.offline {
+      background: #FFF5F5;
+      color: #C53030;
+      border: 1px solid #FED7D7;
+    }
+    
+    .network-status.online {
+      background: #F0FFF4;
+      color: #38A169;
+      border: 1px solid #C6F6D5;
+    }
+    
+    .features-list {
+      text-align: left;
+      margin-top: 24px;
+      padding: 20px;
+      background: #F8F9FA;
+      border-radius: 8px;
+    }
+    
+    .features-list h3 {
+      color: #2C3E50;
+      margin-bottom: 12px;
+      font-size: 16px;
+    }
+    
+    .features-list ul {
+      list-style: none;
+      color: #6C757D;
+    }
+    
+    .features-list li {
+      margin-bottom: 8px;
+      position: relative;
+      padding-left: 20px;
+    }
+    
+    .features-list li:before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: #38A169;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-container">
+    <div class="offline-icon">📷</div>
+    
+    <h1 class="offline-title">You're Offline</h1>
+    
+    <p class="offline-message">
+      No internet connection detected. Some features may be limited, but you can still browse cached content.
+    </p>
+    
+    <div>
+      <button class="retry-button" onclick="window.location.reload()">
+        Try Again
+      </button>
+      <a href="/" class="home-button">
+        Go Home
+      </a>
+    </div>
+    
+    <div id="networkStatus" class="network-status offline">
+      🔴 Offline Mode
+    </div>
+    
+    <div class="features-list">
+      <h3>Available Offline:</h3>
+      <ul>
+        <li>Browse cached events</li>
+        <li>View downloaded photos</li>
+        <li>Access your cart</li>
+        <li>Prepare photo uploads</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // Monitor network status
+    function updateNetworkStatus() {
+      const statusElement = document.getElementById('networkStatus');
+      
+      if (navigator.onLine) {
+        statusElement.textContent = '🟢 Back Online';
+        statusElement.className = 'network-status online';
+        
+        // Auto-redirect after a short delay when back online
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      } else {
+        statusElement.textContent = '🔴 Offline Mode';
+        statusElement.className = 'network-status offline';
+      }
+    }
+    
+    // Listen for network status changes
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    
+    // Initial status check
+    updateNetworkStatus();
+    
+    // Periodic connectivity check
+    setInterval(() => {
+      fetch('/ping', { 
+        method: 'HEAD',
+        mode: 'no-cors',
+        cache: 'no-store'
+      })
+      .then(() => {
+        if (!navigator.onLine) {
+          // Force status update if fetch succeeds but navigator.onLine is false
+          window.dispatchEvent(new Event('online'));
+        }
+      })
+      .catch(() => {
+        if (navigator.onLine) {
+          // Force status update if fetch fails but navigator.onLine is true
+          window.dispatchEvent(new Event('offline'));
+        }
+      });
+    }, 5000);
+  </script>
+</body>
+</html>

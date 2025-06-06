@@ -20,6 +20,7 @@ export function Header() {
   const navigation = [
     { name: "Home", href: "/" },
     { name: "Browse Events", href: "/events" },
+    { name: "OMS", href: "/oms" },
     ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
   ];
 
