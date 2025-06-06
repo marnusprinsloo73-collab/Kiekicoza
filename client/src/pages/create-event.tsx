@@ -34,7 +34,7 @@ export default function CreateEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     category: "general",
-    schoolAffiliation: "",
+    schoolAffiliation: "none",
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
