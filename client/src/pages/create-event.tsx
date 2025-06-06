@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SafeSelect } from "@/components/safe-select";
-import { SelectItem } from "@/components/ui/select";
+import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
@@ -419,32 +418,30 @@ export default function CreateEvent() {
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
                   <Label htmlFor="category">Event Category</Label>
-                  <SafeSelect 
+                  <CustomSelect 
                     value={formData.category} 
                     onValueChange={(value) => setFormData({ ...formData, category: value })}
                     placeholder="Select category"
-                    defaultValue="general"
                   >
-                    <SelectItem value="sports">Sports</SelectItem>
-                    <SelectItem value="culture">Culture</SelectItem>
-                    <SelectItem value="nature">Nature</SelectItem>
-                    <SelectItem value="academic">Academic</SelectItem>
-                    <SelectItem value="social">Social</SelectItem>
-                    <SelectItem value="general">General</SelectItem>
-                  </SafeSelect>
+                    <CustomSelectItem value="sports">Sports</CustomSelectItem>
+                    <CustomSelectItem value="culture">Culture</CustomSelectItem>
+                    <CustomSelectItem value="nature">Nature</CustomSelectItem>
+                    <CustomSelectItem value="academic">Academic</CustomSelectItem>
+                    <CustomSelectItem value="social">Social</CustomSelectItem>
+                    <CustomSelectItem value="general">General</CustomSelectItem>
+                  </CustomSelect>
                 </div>
 
                 <div>
                   <Label htmlFor="schoolAffiliation">School Affiliation</Label>
-                  <SafeSelect 
+                  <CustomSelect 
                     value={formData.schoolAffiliation} 
                     onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}
                     placeholder="Select school (optional)"
-                    defaultValue="none"
                   >
-                    <SelectItem value="none">No affiliation</SelectItem>
-                    <SelectItem value="oranje_meisieskool">Oranje Meisieskool</SelectItem>
-                  </SafeSelect>
+                    <CustomSelectItem value="none">No affiliation</CustomSelectItem>
+                    <CustomSelectItem value="oranje_meisieskool">Oranje Meisieskool</CustomSelectItem>
+                  </CustomSelect>
                 </div>
               </div>
 
