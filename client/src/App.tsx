@@ -8,6 +8,7 @@ import { CartProvider } from "@/hooks/use-cart";
 import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { RouteGuard } from "@/components/route-guard";
 import { NotificationToast } from "@/components/notification-toast";
 import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import { PWAInstallPrompt, PWAUpdatePrompt } from "@/components/pwa-install-prompt";
@@ -53,11 +54,27 @@ function Router() {
           <Route path="/oms" component={OMS} />
           <Route path="/pwa" component={PWADashboard} />
           <Route path="/analytics" component={Analytics} />
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/upload" component={Upload} />
+          <Route path="/dashboard">
+            <RouteGuard requireAuth={true} requireRole="photographer">
+              <Dashboard />
+            </RouteGuard>
+          </Route>
+          <Route path="/upload">
+            <RouteGuard requireAuth={true} requireRole="photographer">
+              <Upload />
+            </RouteGuard>
+          </Route>
           <Route path="/auth" component={Auth} />
-          <Route path="/create-event" component={CreateEvent} />
-          <Route path="/edit-event/:id" component={EditEvent} />
+          <Route path="/create-event">
+            <RouteGuard requireAuth={true} requireRole="photographer">
+              <CreateEvent />
+            </RouteGuard>
+          </Route>
+          <Route path="/edit-event/:id">
+            <RouteGuard requireAuth={true} requireRole="photographer">
+              <EditEvent />
+            </RouteGuard>
+          </Route>
           <Route component={NotFound} />
         </Switch>
       </main>

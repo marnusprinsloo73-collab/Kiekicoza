@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,13 @@ export default function Auth() {
   const { login, register } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Get intended redirect URL from query params or localStorage
+  const getRedirectUrl = () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnUrl = urlParams.get('returnUrl') || localStorage.getItem('authRedirectUrl');
+    return returnUrl || null;
+  };
 
   const [loginData, setLoginData] = useState({
     email: "",
@@ -42,11 +49,22 @@ export default function Auth() {
         variant: "success"
       });
       
-      // Redirect based on user role
-      if (user.role === "photographer" || user.role === "admin") {
-        setLocation("/dashboard");
+      // Clear any stored redirect URL
+      localStorage.removeItem('authRedirectUrl');
+      
+      // Check for intended redirect URL
+      const redirectUrl = getRedirectUrl();
+      
+      if (redirectUrl && redirectUrl !== '/auth') {
+        // Redirect to intended URL
+        setLocation(redirectUrl);
       } else {
-        setLocation("/events");
+        // Default redirect based on user role
+        if (user.role === "photographer" || user.role === "admin") {
+          setLocation("/dashboard");
+        } else {
+          setLocation("/events");
+        }
       }
     } catch (error) {
       toast({
