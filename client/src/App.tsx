@@ -65,16 +65,16 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CurrencyProvider>
-          <CartProvider>
-            <TooltipProvider>
+      <TooltipProvider>
+        <AuthProvider>
+          <CurrencyProvider>
+            <CartProvider>
               <Toaster />
               <Router />
-            </TooltipProvider>
-          </CartProvider>
-        </CurrencyProvider>
-      </AuthProvider>
+            </CartProvider>
+          </CurrencyProvider>
+        </AuthProvider>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }
