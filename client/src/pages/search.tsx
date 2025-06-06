@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
-import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { EventCard } from "@/components/event-card";
@@ -93,7 +93,7 @@ export default function SearchPage() {
   const buildSearchUrl = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.append('q', searchQuery);
-    if (filters.eventId && filters.eventId !== 'all') params.append('eventId', filters.eventId);
+    if (filters.eventId) params.append('eventId', filters.eventId);
     if (filters.minPrice[0] > 0) params.append('minPrice', filters.minPrice[0].toString());
     if (filters.maxPrice[0] < 100) params.append('maxPrice', filters.maxPrice[0].toString());
     if (filters.tags) params.append('tags', filters.tags);
@@ -167,14 +167,19 @@ export default function SearchPage() {
                     {/* Event Filter */}
                     <div className="space-y-2">
                       <Label>Event</Label>
-                      <CustomSelect value={filters.eventId} onValueChange={(value) => setFilters({...filters, eventId: value})} placeholder="All events">
-                        <CustomSelectItem value="all">All events</CustomSelectItem>
-                        {allEvents.map((event) => (
-                          <CustomSelectItem key={event.id} value={event.id.toString()}>
-                            {event.name}
-                          </CustomSelectItem>
-                        ))}
-                      </CustomSelect>
+                      <Select value={filters.eventId} onValueChange={(value) => setFilters({...filters, eventId: value})}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All events" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All events</SelectItem>
+                          {allEvents.map((event) => (
+                            <SelectItem key={event.id} value={event.id.toString()}>
+                              {event.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     {/* Price Range */}

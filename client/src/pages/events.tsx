@@ -3,14 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { EventCard } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Filter } from "lucide-react";
 import type { Event } from "@shared/schema";
 
 export default function Events() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [timeFilter, setTimeFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [timeFilter, setTimeFilter] = useState("");
 
   const { data: events = [], isLoading } = useQuery<Event[]>({
     queryKey: ["/api/events?isPublic=true"],
@@ -57,20 +57,30 @@ export default function Events() {
               </div>
             </div>
             <div className="flex gap-2">
-              <CustomSelect value={categoryFilter} onValueChange={setCategoryFilter} className="w-[180px]" placeholder="All Categories">
-                <CustomSelectItem value="all">All Categories</CustomSelectItem>
-                <CustomSelectItem value="sports">Sports</CustomSelectItem>
-                <CustomSelectItem value="wedding">Weddings</CustomSelectItem>
-                <CustomSelectItem value="corporate">Corporate</CustomSelectItem>
-                <CustomSelectItem value="concert">Concerts</CustomSelectItem>
-              </CustomSelect>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="sports">Sports</SelectItem>
+                  <SelectItem value="wedding">Weddings</SelectItem>
+                  <SelectItem value="corporate">Corporate</SelectItem>
+                  <SelectItem value="concert">Concerts</SelectItem>
+                </SelectContent>
+              </Select>
 
-              <CustomSelect value={timeFilter} onValueChange={setTimeFilter} className="w-[180px]" placeholder="All Time">
-                <CustomSelectItem value="all">All Time</CustomSelectItem>
-                <CustomSelectItem value="this-month">This Month</CustomSelectItem>
-                <CustomSelectItem value="last-month">Last Month</CustomSelectItem>
-                <CustomSelectItem value="this-year">This Year</CustomSelectItem>
-              </CustomSelect>
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="All Time" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="this-month">This Month</SelectItem>
+                  <SelectItem value="last-month">Last Month</SelectItem>
+                  <SelectItem value="this-year">This Year</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Upload as UploadIcon } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -17,8 +17,8 @@ import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 export default function Upload() {
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
-  const [selectedEventId, setSelectedEventId] = useState<string>("none");
-  const [selectedFolderId, setSelectedFolderId] = useState<string>("none");
+  const [selectedEventId, setSelectedEventId] = useState<string>("");
+  const [selectedFolderId, setSelectedFolderId] = useState<string>("");
   const [defaultPrice, setDefaultPrice] = useState("250.00");
   const [defaultTags, setDefaultTags] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -206,29 +206,37 @@ export default function Upload() {
             {/* Event Selection */}
             <div className="space-y-2">
               <Label htmlFor="event">Select Event</Label>
-              <CustomSelect value={selectedEventId || "none"} onValueChange={(value) => setSelectedEventId(value || "none")} placeholder="Choose an event">
-                <CustomSelectItem value="none">Select an event</CustomSelectItem>
-                {events.map((event) => (
-                  <CustomSelectItem key={event.id} value={event.id.toString()}>
-                    {event.name}
-                  </CustomSelectItem>
-                ))}
-              </CustomSelect>
+              <Select value={selectedEventId} onValueChange={setSelectedEventId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an event" />
+                </SelectTrigger>
+                <SelectContent>
+                  {events.map((event) => (
+                    <SelectItem key={event.id} value={event.id.toString()}>
+                      {event.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Folder Selection */}
-            {selectedEventId && selectedEventId !== "none" && (
+            {selectedEventId && (
               <div className="space-y-2">
                 <Label htmlFor="folder">Upload to Folder</Label>
                 <div className="flex gap-2">
-                  <CustomSelect value={selectedFolderId || "none"} onValueChange={(value) => setSelectedFolderId(value || "none")} placeholder="Choose a folder (optional)" className="flex-1">
-                    <CustomSelectItem value="none">No folder (upload to event root)</CustomSelectItem>
-                    {folders.map((folder) => (
-                      <CustomSelectItem key={folder.id} value={folder.id.toString()}>
-                        {folder.name}
-                      </CustomSelectItem>
-                    ))}
-                  </CustomSelect>
+                  <Select value={selectedFolderId} onValueChange={setSelectedFolderId}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Choose a folder (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {folders.map((folder) => (
+                        <SelectItem key={folder.id} value={folder.id.toString()}>
+                          {folder.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Button
                     type="button"
                     variant="outline"

@@ -290,7 +290,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         startDate: new Date(req.body.startDate),
         endDate: new Date(req.body.endDate),
         isPublic: req.body.isPublic === 'true' || req.body.isPublic === true,
-        schoolAffiliation: req.body.schoolAffiliation === 'none' ? null : req.body.schoolAffiliation,
         coverImageUrl,
         tags,
         collaboratorIds,
@@ -775,42 +774,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST route for removing items (frontend expects POST)
-  app.post("/api/cart/:sessionId/remove", async (req, res) => {
-    try {
-      const { sessionId } = req.params;
-      const { photoId } = req.body;
-
-      if (!sessionId || !photoId) {
-        return res.status(400).json({ error: "Session ID and photo ID are required" });
-      }
-
-      const cart = await storage.removeFromCart(sessionId, parseInt(photoId));
-      res.json(cart);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to remove item from cart" });
-    }
-  });
-
-  // POST route for clearing cart (frontend expects POST)
-  app.post("/api/cart/:sessionId/clear", async (req, res) => {
-    try {
-      const { sessionId } = req.params;
-      if (!sessionId) {
-        return res.status(400).json({ error: "Session ID is required" });
-      }
-
-      const cleared = await storage.clearCart(sessionId);
-      if (!cleared) {
-        return res.status(404).json({ error: "Cart not found" });
-      }
-
-      res.json({ message: "Cart cleared successfully" });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to clear cart" });
-    }
-  });
-
   app.delete("/api/cart/:sessionId/remove/:photoId", async (req, res) => {
     try {
       const { sessionId, photoId } = req.params;
@@ -841,51 +804,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Cart cleared successfully" });
     } catch (error) {
       res.status(500).json({ error: "Failed to clear cart" });
-    }
-  });
-
-  // Error logging endpoint
-  app.post("/api/errors", async (req, res) => {
-    try {
-      const errorLog = req.body;
-      
-      // Log error to console in development
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Client Error Logged:', {
-          id: errorLog.id,
-          type: errorLog.type,
-          severity: errorLog.severity,
-          message: errorLog.message,
-          url: errorLog.url,
-          userId: errorLog.userId,
-          pathname: errorLog.pathname,
-          timestamp: errorLog.timestamp
-        });
-      }
-      
-      // In production, you would send this to a logging service
-      // Example: await logService.send(errorLog);
-      
-      res.json({ success: true, errorId: errorLog.id });
-    } catch (error) {
-      console.error('Failed to log client error:', error);
-      res.status(500).json({ error: "Failed to log error" });
-    }
-  });
-
-  // Get error statistics endpoint
-  app.get("/api/errors/stats", requireAuth, requireAdmin, async (req, res) => {
-    try {
-      // This would typically query a database for error statistics
-      // For now, return a basic response
-      res.json({
-        totalErrors: 0,
-        errorsByType: {},
-        errorsBySeverity: {},
-        recentErrors: []
-      });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch error statistics" });
     }
   });
 
@@ -1012,46 +930,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      const { watermarkText, opacity = 0.5, position = 'bottom-right' } = req.body;
+      const { watermarkText, opacity = 0.5 } = req.body;
       
-      // Create watermarked image using Sharp
-      const originalPath = path.join(process.cwd(), photo.url.replace('/uploads/', 'uploads/'));
-      const watermarkPath = originalPath.replace(/(\.[^.]+)$/, '_watermarked$1');
-      
-      // Create SVG watermark
-      const svgWatermark = `
-        <svg width="300" height="50" xmlns="http://www.w3.org/2000/svg">
-          <text x="10" y="35" font-family="Arial, sans-serif" font-size="20" 
-                fill="white" fill-opacity="${opacity}" stroke="black" stroke-width="1" stroke-opacity="${opacity * 0.5}">
-            ${watermarkText}
-          </text>
-        </svg>
-      `;
-
-      // Get image dimensions and apply watermark
-      const image = sharp(originalPath);
-      const metadata = await image.metadata();
-      
-      let gravity: any = 'southeast'; // Default bottom-right
-      switch (position) {
-        case 'top-left': gravity = 'northwest'; break;
-        case 'top-right': gravity = 'northeast'; break;
-        case 'bottom-left': gravity = 'southwest'; break;
-        case 'bottom-right': gravity = 'southeast'; break;
-        case 'center': gravity = 'center'; break;
-      }
-
-      // Apply watermark and save
-      await image
-        .composite([{
-          input: Buffer.from(svgWatermark),
-          gravity,
-          blend: 'over'
-        }])
-        .jpeg({ quality: 90 })
-        .toFile(watermarkPath);
-
-      const watermarkUrl = watermarkPath.replace(process.cwd(), '').replace(/\\/g, '/');
+      // In a real implementation, this would process the image with watermark
+      // For now, we'll simulate by updating the watermark URL
+      const watermarkUrl = `${photo.url}?watermark=${encodeURIComponent(watermarkText)}&opacity=${opacity}`;
       
       const updatedPhoto = await storage.updatePhoto(id, {
         watermarkUrl
@@ -1582,53 +1465,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .slice(0, 5);
 
-      // Top selling photos by revenue
-      const photoSales = new Map();
-      orders.forEach(order => {
-        try {
-          // Use photoIds array from order schema
-          const photoIds = order.photoIds || [];
-          photoIds.forEach((photoId: number) => {
-            const existing = photoSales.get(photoId) || { photo: null, revenue: 0, sales: 0 };
-            existing.revenue += parseFloat(order.total) / photoIds.length || 0; // Split total among photos
-            existing.sales += 1;
-            existing.photo = photos.find(p => p.id === photoId);
-            photoSales.set(photoId, existing);
-          });
-        } catch (e) {
-          // Skip invalid order items
-        }
-      });
-
-      const topSellingPhotos = Array.from(photoSales.values())
-        .filter(item => item.photo)
-        .sort((a, b) => b.revenue - a.revenue)
-        .slice(0, 5)
-        .map(item => item.photo);
+      // Top selling photos (mock data - would need sales tracking)
+      const topSellingPhotos = photos.slice(0, 5);
 
       // Recent orders
-      const recentOrders = orders
-        .filter(order => order.createdAt !== null)
-        .sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())
-        .slice(0, 10);
+      const recentOrders = orders.slice(0, 10);
 
-      // Sales by month from actual order data
-      const monthlyData = new Map();
-      orders.forEach(order => {
-        if (order.createdAt) {
-          const date = new Date(order.createdAt);
-          const monthKey = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-          const existing = monthlyData.get(monthKey) || { revenue: 0, sales: 0 };
-          existing.revenue += parseFloat(order.total) || 0;
-          existing.sales += 1;
-          monthlyData.set(monthKey, existing);
-        }
-      });
-
-      const salesByMonth = Array.from(monthlyData.entries())
-        .map(([month, data]) => ({ month, ...data }))
-        .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime())
-        .slice(-12); // Last 12 months
+      // Sales by month (mock data)
+      const salesByMonth = [
+        { month: "Jan", revenue: totalRevenue * 0.1, sales: Math.floor(totalSales * 0.1) },
+        { month: "Feb", revenue: totalRevenue * 0.15, sales: Math.floor(totalSales * 0.15) },
+        { month: "Mar", revenue: totalRevenue * 0.2, sales: Math.floor(totalSales * 0.2) }
+      ];
 
       // Popular tags
       const allTags = photos.flatMap(photo => photo.tags || []);

@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -15,13 +15,6 @@ export default function Auth() {
   const { login, register } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  
-  // Get intended redirect URL from query params or localStorage
-  const getRedirectUrl = () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const returnUrl = urlParams.get('returnUrl') || localStorage.getItem('authRedirectUrl');
-    return returnUrl || null;
-  };
 
   const [loginData, setLoginData] = useState({
     email: "",
@@ -42,34 +35,13 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      const user = await login(loginData.email, loginData.password);
-      
-      // Check for intended redirect URL before clearing storage
-      const redirectUrl = getRedirectUrl();
-      
-      // Clear any stored redirect URL after getting it
-      localStorage.removeItem('authRedirectUrl');
-      
+      await login(loginData.email, loginData.password);
       toast({
         title: "Success",
         description: "Successfully logged in!",
         variant: "success"
       });
-      
-      // Use a small delay to ensure the toast appears before redirect
-      setTimeout(() => {
-        if (redirectUrl && redirectUrl !== '/auth') {
-          // Redirect to intended URL
-          setLocation(redirectUrl);
-        } else {
-          // Default redirect based on user role
-          if (user.role === "photographer" || user.role === "admin") {
-            setLocation("/dashboard");
-          } else {
-            setLocation("/events");
-          }
-        }
-      }, 100);
+      setLocation("/dashboard");
     } catch (error) {
       toast({
         title: "Error",
@@ -96,7 +68,7 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      const user = await register({
+      await register({
         email: registerData.email,
         password: registerData.password,
         firstName: registerData.firstName,
@@ -108,13 +80,7 @@ export default function Auth() {
         description: "Account created successfully!",
         variant: "success"
       });
-      
-      // Redirect based on user role
-      if (user.role === "photographer" || user.role === "admin") {
-        setLocation("/dashboard");
-      } else {
-        setLocation("/events");
-      }
+      setLocation("/dashboard");
     } catch (error) {
       toast({
         title: "Error",
@@ -221,14 +187,18 @@ export default function Auth() {
 
                 <div className="space-y-2">
                   <Label htmlFor="register-role">Account Type</Label>
-                  <CustomSelect 
-                    value={registerData.role || "customer"}
+                  <Select 
+                    value={registerData.role}
                     onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
-                    placeholder="Select account type"
                   >
-                    <CustomSelectItem value="customer">Customer</CustomSelectItem>
-                    <CustomSelectItem value="photographer">Photographer</CustomSelectItem>
-                  </CustomSelect>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select account type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="customer">Customer</SelectItem>
+                      <SelectItem value="photographer">Photographer</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">

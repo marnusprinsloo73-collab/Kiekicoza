@@ -8,12 +8,10 @@ import { CartProvider } from "@/hooks/use-cart";
 import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { RouteGuard } from "@/components/route-guard";
 import { NotificationToast } from "@/components/notification-toast";
 import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import { PWAInstallPrompt, PWAUpdatePrompt } from "@/components/pwa-install-prompt";
 import { NetworkStatus, OfflineBanner } from "@/components/network-status";
-import { ErrorNotification, ErrorBoundary } from "@/components/error-notification";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
@@ -30,7 +28,6 @@ import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
 import OMS from "@/pages/oms";
-import PWADashboard from "@/pages/pwa-dashboard";
 import { ShareEventPage } from "@/pages/share-event";
 import NotFound from "@/pages/not-found";
 
@@ -52,35 +49,17 @@ function Router() {
           <Route path="/checkout/cancel" component={CheckoutCancel} />
           <Route path="/downloads" component={Downloads} />
           <Route path="/oms" component={OMS} />
-          <Route path="/pwa" component={PWADashboard} />
           <Route path="/analytics" component={Analytics} />
-          <Route path="/dashboard">
-            <RouteGuard requireAuth={true} requireRole="photographer">
-              <Dashboard />
-            </RouteGuard>
-          </Route>
-          <Route path="/upload">
-            <RouteGuard requireAuth={true} requireRole="photographer">
-              <Upload />
-            </RouteGuard>
-          </Route>
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/upload" component={Upload} />
           <Route path="/auth" component={Auth} />
-          <Route path="/create-event">
-            <RouteGuard requireAuth={true} requireRole="photographer">
-              <CreateEvent />
-            </RouteGuard>
-          </Route>
-          <Route path="/edit-event/:id">
-            <RouteGuard requireAuth={true} requireRole="photographer">
-              <EditEvent />
-            </RouteGuard>
-          </Route>
+          <Route path="/create-event" component={CreateEvent} />
+          <Route path="/edit-event/:id" component={EditEvent} />
           <Route component={NotFound} />
         </Switch>
       </main>
       <Footer />
       <NotificationToast />
-      <ErrorNotification />
       <PWAInstallPrompt />
       <PWAUpdatePrompt />
       <NetworkStatus />
@@ -91,20 +70,18 @@ function Router() {
 
 function App() {
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <CurrencyProvider>
-            <CartProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Router />
-              </TooltipProvider>
-            </CartProvider>
-          </CurrencyProvider>
-        </AuthProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <CurrencyProvider>
+          <CartProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </CartProvider>
+        </CurrencyProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 

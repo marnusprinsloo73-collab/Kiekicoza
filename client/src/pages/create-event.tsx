@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
@@ -34,7 +34,7 @@ export default function CreateEvent() {
     endDate: undefined as Date | undefined,
     isPublic: true,
     category: "general",
-    schoolAffiliation: "none",
+    schoolAffiliation: "",
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
@@ -418,30 +418,32 @@ export default function CreateEvent() {
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
                   <Label htmlFor="category">Event Category</Label>
-                  <CustomSelect 
-                    value={formData.category} 
-                    onValueChange={(value) => setFormData({ ...formData, category: value })}
-                    placeholder="Select category"
-                  >
-                    <CustomSelectItem value="sports">Sports</CustomSelectItem>
-                    <CustomSelectItem value="culture">Culture</CustomSelectItem>
-                    <CustomSelectItem value="nature">Nature</CustomSelectItem>
-                    <CustomSelectItem value="academic">Academic</CustomSelectItem>
-                    <CustomSelectItem value="social">Social</CustomSelectItem>
-                    <CustomSelectItem value="general">General</CustomSelectItem>
-                  </CustomSelect>
+                  <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sports">Sports</SelectItem>
+                      <SelectItem value="culture">Culture</SelectItem>
+                      <SelectItem value="nature">Nature</SelectItem>
+                      <SelectItem value="academic">Academic</SelectItem>
+                      <SelectItem value="social">Social</SelectItem>
+                      <SelectItem value="general">General</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
                   <Label htmlFor="schoolAffiliation">School Affiliation</Label>
-                  <CustomSelect 
-                    value={formData.schoolAffiliation} 
-                    onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}
-                    placeholder="Select school (optional)"
-                  >
-                    <CustomSelectItem value="none">No affiliation</CustomSelectItem>
-                    <CustomSelectItem value="oranje_meisieskool">Oranje Meisieskool</CustomSelectItem>
-                  </CustomSelect>
+                  <Select value={formData.schoolAffiliation} onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select school (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">No affiliation</SelectItem>
+                      <SelectItem value="oranje_meisieskool">Oranje Meisieskool</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 

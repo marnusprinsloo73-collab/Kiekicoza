@@ -40,39 +40,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       
       if (response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const cartData: Cart = await response.json();
-          // Parse the photo IDs from cart and fetch photo details
-          if (cartData.photoIds && cartData.photoIds.length > 0) {
-            const photosResponse = await fetch(`/api/photos/batch`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ photoIds: cartData.photoIds }),
-              credentials: 'include'
-            });
-            
-            if (photosResponse.ok) {
-              const photos = await photosResponse.json();
-              setCart(photos);
-            } else {
-              setCart([]);
-            }
-          } else {
-            setCart([]); // Empty cart
+        const cartData: Cart = await response.json();
+        // Parse the photo IDs from cart and fetch photo details
+        if (cartData.photoIds && cartData.photoIds.length > 0) {
+          const photosResponse = await fetch(`/api/photos/batch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photoIds: cartData.photoIds }),
+            credentials: 'include'
+          });
+          
+          if (photosResponse.ok) {
+            const photos = await photosResponse.json();
+            setCart(photos);
           }
-        } else {
-          setCart([]);
         }
-      } else if (response.status === 404) {
-        // Cart doesn't exist yet, that's fine
-        setCart([]);
-      } else {
-        setCart([]);
       }
     } catch (error) {
-      // Silently handle cart loading errors - this is normal for new sessions
-      setCart([]);
+      console.error('Failed to load cart:', error);
     } finally {
       setIsLoading(false);
     }
