@@ -844,6 +844,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Error logging endpoint
+  app.post("/api/errors", async (req, res) => {
+    try {
+      const errorLog = req.body;
+      
+      // Log error to console in development
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Client Error Logged:', {
+          id: errorLog.id,
+          type: errorLog.type,
+          severity: errorLog.severity,
+          message: errorLog.message,
+          url: errorLog.url,
+          userId: errorLog.userId,
+          pathname: errorLog.pathname,
+          timestamp: errorLog.timestamp
+        });
+      }
+      
+      // In production, you would send this to a logging service
+      // Example: await logService.send(errorLog);
+      
+      res.json({ success: true, errorId: errorLog.id });
+    } catch (error) {
+      console.error('Failed to log client error:', error);
+      res.status(500).json({ error: "Failed to log error" });
+    }
+  });
+
+  // Get error statistics endpoint
+  app.get("/api/errors/stats", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      // This would typically query a database for error statistics
+      // For now, return a basic response
+      res.json({
+        totalErrors: 0,
+        errorsByType: {},
+        errorsBySeverity: {},
+        recentErrors: []
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch error statistics" });
+    }
+  });
+
   // Download routes
   app.get("/api/orders/:orderId/downloads", async (req, res) => {
     try {

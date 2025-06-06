@@ -59,7 +59,7 @@ class ErrorHandler {
     }
   }
 
-  private getUserFriendlyMessage(type: string, originalMessage: string): string {
+  getUserFriendlyMessage(type: string, originalMessage: string): string {
     const friendlyMessages: Record<string, Record<string, string>> = {
       network: {
         '401': 'Please log in again to continue.',
