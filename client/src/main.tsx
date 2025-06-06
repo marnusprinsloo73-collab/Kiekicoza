@@ -5,5 +5,6 @@ import "./lib/simple-compat";
 import "./lib/pwa";
 import "./lib/pwa-utils";
 import "./lib/error-logger";
+import "./lib/pwa-enhanced";
 
 createRoot(document.getElementById("root")!).render(<App />);

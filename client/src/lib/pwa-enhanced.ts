@@ -160,12 +160,14 @@ export class EnhancedPWA {
   }
 
   async addToSyncQueue(task: Omit<SyncTask, 'id' | 'attempts' | 'timestamp'>): Promise<void> {
+    const maxRetries = task.maxRetries || this.maxRetries;
     const syncTask: SyncTask = {
       id: `${task.type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       attempts: 0,
       timestamp: Date.now(),
-      ...task,
-      maxRetries: task.maxRetries || this.maxRetries
+      type: task.type,
+      data: task.data,
+      maxRetries
     };
 
     this.syncQueue.push(syncTask);

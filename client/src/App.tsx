@@ -28,6 +28,7 @@ import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
 import OMS from "@/pages/oms";
+import PWADashboard from "@/pages/pwa-dashboard";
 import { ShareEventPage } from "@/pages/share-event";
 import NotFound from "@/pages/not-found";
 
@@ -49,6 +50,7 @@ function Router() {
           <Route path="/checkout/cancel" component={CheckoutCancel} />
           <Route path="/downloads" component={Downloads} />
           <Route path="/oms" component={OMS} />
+          <Route path="/pwa" component={PWADashboard} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
