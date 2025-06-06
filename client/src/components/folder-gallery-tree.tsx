@@ -1,0 +1,312 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { Folder as FolderType } from "@shared/schema";
+
+interface FolderGalleryTreeProps {
+  eventId: number;
+  onSelectGallery?: (folderId: number) => void;
+  isPhotographerView?: boolean;
+}
+
+interface TreeNode extends FolderType {
+  children?: TreeNode[];
+  isExpanded?: boolean;
+}
+
+export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView }: FolderGalleryTreeProps) {
+  const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set());
+  const [selectedPath, setSelectedPath] = useState<number[]>([]);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemType, setNewItemType] = useState<"folder" | "gallery">("folder");
+  const [parentFolderId, setParentFolderId] = useState<number | null>(null);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch all folders and galleries for the event
+  const { data: allFolders = [], isLoading } = useQuery<FolderType[]>({
+    queryKey: [`/api/events/${eventId}/folders`],
+    enabled: !!eventId
+  });
+
+  // Create folder/gallery mutation
+  const createItemMutation = useMutation({
+    mutationFn: async (data: { name: string; type: "folder" | "gallery"; eventId: number; parentFolderId?: number }) => {
+      const response = await fetch('/api/folders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to create item');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Created Successfully",
+        description: `${newItemType === 'folder' ? 'Folder' : 'Gallery'} "${newItemName}" has been created.`
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
+      setCreateDialogOpen(false);
+      setNewItemName("");
+      setNewItemType("folder");
+      setParentFolderId(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create item. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Build tree structure from flat folder list
+  const buildTree = (folders: FolderType[]): TreeNode[] => {
+    const folderMap = new Map<number, TreeNode>();
+    const rootNodes: TreeNode[] = [];
+
+    // Create nodes
+    folders.forEach(folder => {
+      folderMap.set(folder.id, { ...folder, children: [], isExpanded: expandedNodes.has(folder.id) });
+    });
+
+    // Build hierarchy
+    folders.forEach(folder => {
+      const node = folderMap.get(folder.id)!;
+      if (folder.parentFolderId) {
+        const parent = folderMap.get(folder.parentFolderId);
+        if (parent) {
+          parent.children!.push(node);
+        }
+      } else {
+        rootNodes.push(node);
+      }
+    });
+
+    return rootNodes;
+  };
+
+  const tree = buildTree(allFolders);
+
+  const toggleExpanded = (nodeId: number) => {
+    const newExpanded = new Set(expandedNodes);
+    if (newExpanded.has(nodeId)) {
+      newExpanded.delete(nodeId);
+    } else {
+      newExpanded.add(nodeId);
+    }
+    setExpandedNodes(newExpanded);
+  };
+
+  const handleItemClick = (node: TreeNode, path: number[]) => {
+    setSelectedPath(path);
+    if (node.type === 'gallery' && onSelectGallery) {
+      onSelectGallery(node.id);
+    } else if (node.type === 'folder') {
+      toggleExpanded(node.id);
+    }
+  };
+
+  const handleCreateItem = () => {
+    if (!newItemName.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a name for the item.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    createItemMutation.mutate({
+      name: newItemName.trim(),
+      type: newItemType,
+      eventId,
+      parentFolderId: parentFolderId || undefined
+    });
+  };
+
+  const renderNode = (node: TreeNode, depth: number = 0, path: number[] = []): React.ReactNode => {
+    const currentPath = [...path, node.id];
+    const isSelected = selectedPath.length === currentPath.length && 
+      selectedPath.every((id, index) => id === currentPath[index]);
+    const isExpanded = expandedNodes.has(node.id);
+    const hasChildren = node.children && node.children.length > 0;
+
+    return (
+      <div key={node.id} className="select-none">
+        <div
+          className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 transition-colors ${
+            isSelected ? 'bg-blue-100 border border-blue-300' : ''
+          }`}
+          style={{ paddingLeft: `${depth * 20 + 8}px` }}
+          onClick={() => handleItemClick(node, currentPath)}
+        >
+          {/* Expand/Collapse Icon */}
+          {node.type === 'folder' && hasChildren && (
+            <ChevronRight 
+              className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+            />
+          )}
+          {node.type === 'folder' && !hasChildren && (
+            <div className="w-4 h-4" />
+          )}
+          
+          {/* Folder/Gallery Icon */}
+          {node.type === 'folder' ? (
+            isExpanded ? <FolderOpen className="w-4 h-4 text-blue-600" /> : <Folder className="w-4 h-4 text-blue-600" />
+          ) : (
+            <Camera className="w-4 h-4 text-green-600" />
+          )}
+          
+          {/* Name */}
+          <span className="flex-1 text-sm font-medium">{node.name}</span>
+          
+          {/* Type Badge */}
+          <Badge variant={node.type === 'folder' ? 'default' : 'secondary'} className="text-xs">
+            {node.type === 'folder' ? 'Folder' : 'Gallery'}
+          </Badge>
+        </div>
+
+        {/* Render children if expanded */}
+        {node.type === 'folder' && isExpanded && hasChildren && (
+          <div>
+            {node.children!.map(child => renderNode(child, depth + 1, currentPath))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Folder className="w-5 h-5" />
+            Event Structure
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-gray-500">Loading...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Folder className="w-5 h-5" />
+            Event Structure
+          </CardTitle>
+          {isPhotographerView && (
+            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <Plus className="w-4 h-4 mr-1" />
+                  Add
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Item</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="itemName">Name</Label>
+                    <Input
+                      id="itemName"
+                      placeholder="Enter name..."
+                      value={newItemName}
+                      onChange={(e) => setNewItemName(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="itemType">Type</Label>
+                    <Select value={newItemType} onValueChange={(value: "folder" | "gallery") => setNewItemType(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="folder">Folder</SelectItem>
+                        <SelectItem value="gallery">Gallery</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="parentFolder">Parent Folder (Optional)</Label>
+                    <Select value={parentFolderId?.toString() || "none"} onValueChange={(value) => setParentFolderId(value === "none" ? null : parseInt(value))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Root Level</SelectItem>
+                        {allFolders.filter(f => f.type === 'folder').map(folder => (
+                          <SelectItem key={folder.id} value={folder.id.toString()}>
+                            {folder.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleCreateItem}
+                      disabled={createItemMutation.isPending}
+                      className="flex-1"
+                    >
+                      {createItemMutation.isPending ? "Creating..." : "Create"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setCreateDialogOpen(false)}
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        {tree.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Folder className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+            <p>No folders or galleries yet</p>
+            {isPhotographerView && (
+              <p className="text-sm mt-2">Click "Add" to create your first folder or gallery</p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {tree.map(node => renderNode(node))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

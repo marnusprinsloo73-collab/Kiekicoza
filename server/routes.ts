@@ -435,14 +435,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/events/:eventId/folders", async (req, res) => {
     try {
       const eventId = parseInt(req.params.eventId);
+      const { type, parentFolderId } = req.query;
+      
       if (isNaN(eventId)) {
         return res.status(400).json({ error: "Invalid event ID" });
       }
 
-      const folders = await storage.getEventFolders(eventId);
+      let folders;
+      if (type && (type === 'folder' || type === 'gallery')) {
+        const parentId = parentFolderId ? parseInt(parentFolderId as string) : undefined;
+        folders = await storage.getFoldersByType(eventId, type as 'folder' | 'gallery', parentId);
+      } else {
+        folders = await storage.getEventFolders(eventId);
+      }
+      
       res.json(folders);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch folders" });
+    }
+  });
+
+  app.get("/api/folders/:id/children", async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      const children = await storage.getFolderChildren(folderId);
+      res.json(children);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch folder children" });
     }
   });
 

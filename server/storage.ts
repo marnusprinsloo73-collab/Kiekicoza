@@ -159,7 +159,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEvent(id: number): Promise<boolean> {
     const result = await db.delete(events).where(eq(events.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Folder operations
@@ -211,7 +211,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFolder(id: number): Promise<boolean> {
     const result = await db.delete(folders).where(eq(folders.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Photo operations
