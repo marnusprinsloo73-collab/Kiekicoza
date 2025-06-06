@@ -8,12 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Shield, GraduationCap, Users, Camera, Trophy, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Event } from "@shared/schema";
-// Using online images for OMS gallery
+// OMS Hero Images - Upload your images to /public/assets/oms/
 const omsImages = [
-  "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // Tennis courts
-  "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // School ceremony
-  "https://images.unsplash.com/photo-1577896851231-70ef18881754?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // Students gathering
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800"  // School activities
+  "/assets/oms/hero-1.jpg",
+  "/assets/oms/hero-2.jpg", 
+  "/assets/oms/hero-3.jpg",
+  "/assets/oms/hero-4.jpg"
 ];
 
 export default function OMS() {
@@ -128,12 +128,7 @@ export default function OMS() {
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2">
-          <div className="w-6 h-10 border-2 border-white rounded-full flex justify-center">
-            <div className="w-1 h-3 bg-white rounded-full mt-2 animate-bounce"></div>
-          </div>
-        </div>
+
       </section>
 
       {/* Authentication Overlay - Always on top and not blurred */}
