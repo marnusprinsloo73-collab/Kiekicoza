@@ -26,25 +26,21 @@ interface AnalyticsData {
 export default function Analytics() {
   const { user, isAuthenticated } = useAuth();
   const { formatPrice } = useCurrency();
+  const [, setLocation] = useLocation();
 
   const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: [`/api/users/${user?.id}/analytics`],
     enabled: !!user?.id && isAuthenticated,
   });
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLocation('/auth');
+    }
+  }, [isAuthenticated, setLocation]);
+
   if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Access Denied</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-[#6C757D] mb-4">Please sign in to view analytics.</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return null; // Will redirect to auth
   }
 
   if (isLoading) {

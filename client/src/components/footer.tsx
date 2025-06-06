@@ -44,7 +44,7 @@ export function Footer() {
             <h4 className="font-semibold mb-4">For Photographers</h4>
             <ul className="space-y-2 text-gray-300">
               <li>
-                <Link href="/dashboard" className="hover:text-[#F39C12] transition-colors">
+                <Link href="/auth" className="hover:text-[#F39C12] transition-colors">
                   Start Selling
                 </Link>
               </li>

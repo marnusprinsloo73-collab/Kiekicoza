@@ -82,22 +82,14 @@ export default function CreateEvent() {
     }
   });
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLocation('/auth');
+    }
+  }, [isAuthenticated, setLocation]);
+
   if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Access Denied</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-[#6C757D] mb-4">Please sign in to create events.</p>
-            <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-              <Link href="/auth">Sign In</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return null; // Will redirect to auth
   }
 
   const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
