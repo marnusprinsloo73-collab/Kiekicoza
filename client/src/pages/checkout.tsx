@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, CreditCard, Shield, Download, Loader2 } from "lucide-react";
 import { Link } from "wouter";

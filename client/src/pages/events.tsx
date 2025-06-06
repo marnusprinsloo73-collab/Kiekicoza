@@ -57,30 +57,20 @@ export default function Events() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  <SelectItem value="sports">Sports</SelectItem>
-                  <SelectItem value="wedding">Weddings</SelectItem>
-                  <SelectItem value="corporate">Corporate</SelectItem>
-                  <SelectItem value="concert">Concerts</SelectItem>
-                </SelectContent>
-              </Select>
+              <CustomSelect value={categoryFilter} onValueChange={setCategoryFilter} className="w-[180px]" placeholder="All Categories">
+                <CustomSelectItem value="all">All Categories</CustomSelectItem>
+                <CustomSelectItem value="sports">Sports</CustomSelectItem>
+                <CustomSelectItem value="wedding">Weddings</CustomSelectItem>
+                <CustomSelectItem value="corporate">Corporate</CustomSelectItem>
+                <CustomSelectItem value="concert">Concerts</CustomSelectItem>
+              </CustomSelect>
 
-              <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="All Time" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Time</SelectItem>
-                  <SelectItem value="this-month">This Month</SelectItem>
-                  <SelectItem value="last-month">Last Month</SelectItem>
-                  <SelectItem value="this-year">This Year</SelectItem>
-                </SelectContent>
-              </Select>
+              <CustomSelect value={timeFilter} onValueChange={setTimeFilter} className="w-[180px]" placeholder="All Time">
+                <CustomSelectItem value="all">All Time</CustomSelectItem>
+                <CustomSelectItem value="this-month">This Month</CustomSelectItem>
+                <CustomSelectItem value="last-month">Last Month</CustomSelectItem>
+                <CustomSelectItem value="this-year">This Year</CustomSelectItem>
+              </CustomSelect>
             </div>
           </div>
         </div>

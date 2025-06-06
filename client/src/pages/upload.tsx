@@ -206,19 +206,14 @@ export default function Upload() {
             {/* Event Selection */}
             <div className="space-y-2">
               <Label htmlFor="event">Select Event</Label>
-              <Select value={selectedEventId || "none"} onValueChange={(value) => setSelectedEventId(value || "none")}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose an event" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Select an event</SelectItem>
-                  {events.map((event) => (
-                    <SelectItem key={event.id} value={event.id.toString()}>
-                      {event.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CustomSelect value={selectedEventId || "none"} onValueChange={(value) => setSelectedEventId(value || "none")} placeholder="Choose an event">
+                <CustomSelectItem value="none">Select an event</CustomSelectItem>
+                {events.map((event) => (
+                  <CustomSelectItem key={event.id} value={event.id.toString()}>
+                    {event.name}
+                  </CustomSelectItem>
+                ))}
+              </CustomSelect>
             </div>
 
             {/* Folder Selection */}
@@ -226,19 +221,14 @@ export default function Upload() {
               <div className="space-y-2">
                 <Label htmlFor="folder">Upload to Folder</Label>
                 <div className="flex gap-2">
-                  <Select value={selectedFolderId || "none"} onValueChange={(value) => setSelectedFolderId(value || "none")}>
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="Choose a folder (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">No folder (upload to event root)</SelectItem>
-                      {folders.map((folder) => (
-                        <SelectItem key={folder.id} value={folder.id.toString()}>
-                          {folder.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <CustomSelect value={selectedFolderId || "none"} onValueChange={(value) => setSelectedFolderId(value || "none")} placeholder="Choose a folder (optional)" className="flex-1">
+                    <CustomSelectItem value="none">No folder (upload to event root)</CustomSelectItem>
+                    {folders.map((folder) => (
+                      <CustomSelectItem key={folder.id} value={folder.id.toString()}>
+                        {folder.name}
+                      </CustomSelectItem>
+                    ))}
+                  </CustomSelect>
                   <Button
                     type="button"
                     variant="outline"

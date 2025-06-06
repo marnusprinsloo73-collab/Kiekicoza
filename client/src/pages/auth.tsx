@@ -221,18 +221,14 @@ export default function Auth() {
 
                 <div className="space-y-2">
                   <Label htmlFor="register-role">Account Type</Label>
-                  <Select 
+                  <CustomSelect 
                     value={registerData.role || "customer"}
                     onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
+                    placeholder="Select account type"
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select account type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="customer">Customer</SelectItem>
-                      <SelectItem value="photographer">Photographer</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <CustomSelectItem value="customer">Customer</CustomSelectItem>
+                    <CustomSelectItem value="photographer">Photographer</CustomSelectItem>
+                  </CustomSelect>
                 </div>
 
                 <div className="space-y-2">
