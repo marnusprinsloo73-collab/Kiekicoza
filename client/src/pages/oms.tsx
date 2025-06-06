@@ -24,7 +24,6 @@ export default function OMS() {
   const [password, setPassword] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isBlurred, setIsBlurred] = useState(true);
-  const [imageLoadErrors, setImageLoadErrors] = useState<Set<number>>(new Set());
 
 
   
@@ -44,14 +43,6 @@ export default function OMS() {
 
     return () => clearInterval(interval);
   }, [omsImages.length]);
-
-  // Handle image load errors
-  const handleImageError = (index: number) => {
-    setImageLoadErrors(prev => new Set(prev).add(index));
-  };
-
-  // Filter out images that failed to load
-  const availableImages = omsImages.filter((_, index) => !imageLoadErrors.has(index));
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,32 +76,21 @@ export default function OMS() {
       <section className="relative h-[70vh] overflow-hidden">
         {/* Background Images with Transition */}
         <div className="absolute inset-0">
-          {availableImages.length > 0 ? (
-            availableImages.map((image, index) => (
-              <div
-                key={index}
-                className={cn(
-                  "absolute inset-0 transition-opacity duration-1000",
-                  index === currentImageIndex % availableImages.length ? "opacity-100" : "opacity-0"
-                )}
-              >
-                <img
-                  src={image}
-                  alt={`Oranje Meisieskool ${index + 1}`}
-                  className="w-full h-full object-cover"
-                  onError={() => handleImageError(omsImages.indexOf(image))}
-                  loading="eager"
-                />
-              </div>
-            ))
-          ) : (
-            // Fallback gradient background when no images are available
-            <div className="absolute inset-0 bg-gradient-to-br from-[#F39C12] to-[#E67E22]">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <GraduationCap className="w-32 h-32 text-white/30" />
-              </div>
+          {omsImages.map((image, index) => (
+            <div
+              key={index}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-1000",
+                index === currentImageIndex ? "opacity-100" : "opacity-0"
+              )}
+            >
+              <img
+                src={image}
+                alt={`Oranje Meisieskool ${index + 1}`}
+                className="w-full h-full object-cover"
+              />
             </div>
-          )}
+          ))}
           <div className="absolute inset-0 bg-gradient-to-r from-[#2C3E50]/80 to-[#2C3E50]/60"></div>
         </div>
 
