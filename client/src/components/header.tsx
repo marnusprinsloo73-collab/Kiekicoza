@@ -35,11 +35,15 @@ export function Header() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center">
-            {location === "/oms" ? (
+            {location.startsWith("/oms") ? (
               <img 
                 src="/assets/oms/Skoolwapen-Oranje.png" 
                 alt="Oranje Meisieskool Logo" 
                 className="h-10"
+                onError={(e) => {
+                  console.log("Logo failed to load:", e);
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
               />
             ) : (
               <div className="text-2xl font-bold text-[#2C3E50] relative">

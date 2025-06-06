@@ -216,7 +216,11 @@ export default function OMS() {
             
             <Card>
               <CardContent className="p-6 text-center">
-                <GraduationCap className="w-8 h-8 text-[#F39C12] mx-auto mb-2" />
+                <img 
+                  src="/assets/oms/OMS_Shield.png" 
+                  alt="OMS Shield" 
+                  className="w-8 h-8 mx-auto mb-2"
+                />
                 <div className="text-2xl font-bold text-[#2C3E50]">{categoryStats.academic || 0}</div>
                 <div className="text-sm text-[#6C757D]">Akademies</div>
               </CardContent>
