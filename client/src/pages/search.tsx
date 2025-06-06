@@ -93,7 +93,7 @@ export default function SearchPage() {
   const buildSearchUrl = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.append('q', searchQuery);
-    if (filters.eventId) params.append('eventId', filters.eventId);
+    if (filters.eventId && filters.eventId !== 'all') params.append('eventId', filters.eventId);
     if (filters.minPrice[0] > 0) params.append('minPrice', filters.minPrice[0].toString());
     if (filters.maxPrice[0] < 100) params.append('maxPrice', filters.maxPrice[0].toString());
     if (filters.tags) params.append('tags', filters.tags);
@@ -172,7 +172,7 @@ export default function SearchPage() {
                           <SelectValue placeholder="All events" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All events</SelectItem>
+                          <SelectItem value="all">All events</SelectItem>
                           {allEvents.map((event) => (
                             <SelectItem key={event.id} value={event.id.toString()}>
                               {event.name}
