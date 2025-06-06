@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Share2, Facebook, Twitter, Instagram, MessageCircle, Mail, Copy, X } from "lucide-react";
+import { Share2, Facebook, Twitter, Instagram, MessageCircle, Mail, Copy, X, MapPin, Image as ImageIcon } from "lucide-react";
 
 interface SocialShareProps {
   title: string;
@@ -37,6 +37,9 @@ export function SocialShare({
     email: `mailto:?subject=${encodedTitle}&body=${encodedDescription}%0A%0A${url}`,
     linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
     telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedFullText}`,
+    pinterest: `https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedFullText}${imageUrl ? `&media=${encodeURIComponent(imageUrl)}` : ''}`,
+    reddit: `https://reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`,
+    tumblr: `https://www.tumblr.com/widgets/share/tool?canonicalUrl=${encodedUrl}&title=${encodedTitle}&caption=${encodedDescription}`,
   };
 
   const handleNativeShare = async () => {
@@ -109,10 +112,22 @@ export function SocialShare({
       color: "bg-[#0A66C2] hover:bg-[#0A66C2]/90 text-white"
     },
     {
+      name: "Pinterest",
+      icon: MapPin,
+      url: shareLinks.pinterest,
+      color: "bg-[#E60023] hover:bg-[#E60023]/90 text-white"
+    },
+    {
       name: "Telegram",
       icon: MessageCircle,
       url: shareLinks.telegram,
       color: "bg-[#0088CC] hover:bg-[#0088CC]/90 text-white"
+    },
+    {
+      name: "Reddit",
+      icon: Share2,
+      url: shareLinks.reddit,
+      color: "bg-[#FF4500] hover:bg-[#FF4500]/90 text-white"
     },
     {
       name: "Email",

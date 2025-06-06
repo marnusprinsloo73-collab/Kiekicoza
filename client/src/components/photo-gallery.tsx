@@ -18,9 +18,9 @@ interface PhotoGalleryProps {
   eventData?: {
     id: number;
     name: string;
-    description?: string;
-    coverImageUrl?: string;
-    tags?: string[];
+    description?: string | null;
+    coverImageUrl?: string | null;
+    tags?: string[] | null;
   };
 }
 
