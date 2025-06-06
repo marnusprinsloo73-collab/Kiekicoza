@@ -8,12 +8,15 @@ import { Label } from "@/components/ui/label";
 import { Shield, GraduationCap, Users, Camera, Trophy, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Event } from "@shared/schema";
-// OMS Hero Images - Upload your images to /public/assets/oms/
+// OMS Hero Images - Using uploaded school images
 const omsImages = [
-  "/assets/oms/hero-1.jpg",
-  "/assets/oms/hero-2.jpg", 
-  "/assets/oms/hero-3.jpg",
-  "/assets/oms/hero-4.jpg"
+  "/assets/oms/DSC_1303.jpg",
+  "/assets/oms/DSC_1345.jpg", 
+  "/assets/oms/DSC_4264.jpg",
+  "/assets/oms/DSC_6731.jpg",
+  "/assets/oms/DSC_6783.jpg",
+  "/assets/oms/DSC_7244.jpg",
+  "/assets/oms/DSC_7983.JPG"
 ];
 
 export default function OMS() {
