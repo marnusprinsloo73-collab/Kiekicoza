@@ -419,8 +419,8 @@ export default function CreateEvent() {
                 <div>
                   <Label htmlFor="category">Event Category</Label>
                   <Select 
-                    value={formData.category && formData.category.trim() !== "" ? formData.category : "general"} 
-                    onValueChange={(value) => setFormData({ ...formData, category: value })}
+                    value={formData.category || "general"} 
+                    onValueChange={(value) => setFormData({ ...formData, category: value || "general" })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
@@ -439,8 +439,8 @@ export default function CreateEvent() {
                 <div>
                   <Label htmlFor="schoolAffiliation">School Affiliation</Label>
                   <Select 
-                    value={formData.schoolAffiliation && formData.schoolAffiliation.trim() !== "" ? formData.schoolAffiliation : "none"} 
-                    onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}
+                    value={formData.schoolAffiliation || "none"} 
+                    onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value || "none" })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select school (optional)" />
