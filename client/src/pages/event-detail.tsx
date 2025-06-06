@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { SocialShare } from "@/components/social-share";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, MapPin, Image, Share2, ArrowLeft, Upload } from "lucide-react";
+import { Calendar, MapPin, Image, ArrowLeft, Upload } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
@@ -218,10 +219,18 @@ export default function EventDetail() {
                   </Link>
                 </Button>
               )}
-              <Button variant="outline" className="border-[#6C757D]">
-                <Share2 className="w-4 h-4 mr-2" />
-                Share
-              </Button>
+              <SocialShare
+                title={`${event.name} - Event Photos`}
+                description={event.description || `Discover amazing photos from ${event.name} event on Kieki`}
+                url={window.location.href}
+                imageUrl={event.coverImageUrl}
+                hashtags={['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]}
+                trigger={
+                  <Button variant="outline" className="border-[#6C757D]">
+                    Share
+                  </Button>
+                }
+              />
               {cart.length > 0 && (
                 <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
                   Cart ({cart.length}) - ${cartTotal.toFixed(2)}
@@ -276,6 +285,13 @@ export default function EventDetail() {
             cart={cart}
             isPhotographerView={canManagePhotos}
             onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}
+            eventData={{
+              id: event.id,
+              name: event.name,
+              description: event.description,
+              coverImageUrl: event.coverImageUrl,
+              tags: event.tags
+            }}
           />
         )}
       </div>

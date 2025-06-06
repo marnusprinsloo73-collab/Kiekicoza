@@ -34,7 +34,7 @@ export default function Home() {
                   <Link href="/events">Browse Events</Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="border-2 border-white text-white bg-transparent hover:bg-white hover:text-[#2C3E50] transition-colors w-full sm:w-auto touch-manipulation">
-                  <Link href="/dashboard">Start Selling</Link>
+                  <Link href="/auth">Start Selling</Link>
                 </Button>
               </div>
             </div>
