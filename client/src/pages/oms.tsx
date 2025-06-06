@@ -281,7 +281,7 @@ export default function OMS() {
                   </p>
                   <Button 
                     variant="outline" 
-                    className="border-white text-white hover:bg-white hover:text-[#2C3E50]"
+                    className="border-white hover:bg-white hover:text-[#2C3E50] text-[#2d3f50]"
                     onClick={() => window.open('https://oranjemeisies.co.za/', '_blank')}
                   >
                     Besoek Ons Webwerf
