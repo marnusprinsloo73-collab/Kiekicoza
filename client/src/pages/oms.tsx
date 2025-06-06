@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Shield, GraduationCap, Users, Camera, Trophy, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Event } from "@shared/schema";
+
 // Using online images for OMS gallery
 const omsImages = [
   "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // Tennis courts
@@ -22,8 +23,6 @@ export default function OMS() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isBlurred, setIsBlurred] = useState(true);
 
-
-  
   // Correct password for OMS access
   const OMS_PASSWORD = "oranje2025";
 
@@ -39,7 +38,7 @@ export default function OMS() {
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [omsImages.length]);
+  }, []);
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,7 +180,6 @@ export default function OMS() {
 
       {/* Content Section - Blurred if not authenticated */}
       <div className={cn("relative", isBlurred && "filter blur-sm pointer-events-none")}>
-
         {/* Main Content */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           {/* Statistics Section */}
