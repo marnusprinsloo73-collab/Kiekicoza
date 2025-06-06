@@ -212,6 +212,9 @@ export default function EventDetail() {
             </div>
 
             <div className="flex items-center gap-3">
+              {/* Debug info - remove after testing */}
+              {console.log('Debug:', { isAuthenticated, userId: user?.id, organizerId: event.organizerId, match: user?.id === event.organizerId })}
+              
               {isAuthenticated && user && user.id === event.organizerId && (
                 <>
                   <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
