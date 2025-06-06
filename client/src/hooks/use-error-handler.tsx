@@ -113,17 +113,19 @@ export function useErrorHandler() {
 export function useApiErrorHandler() {
   const { handleApiError } = useErrorHandler();
 
-  const wrapApiCall = useCallback(async <T>(
+  const wrapApiCall = useCallback(<T,>(
     apiCall: () => Promise<T>,
     endpoint: string,
     action: string = 'api_request'
   ): Promise<T> => {
-    try {
-      return await apiCall();
-    } catch (error: any) {
-      handleApiError(error, endpoint, action);
-      throw error; // Re-throw so the calling code can handle it
-    }
+    return (async (): Promise<T> => {
+      try {
+        return await apiCall();
+      } catch (error: any) {
+        handleApiError(error, endpoint, action);
+        throw error; // Re-throw so the calling code can handle it
+      }
+    })();
   }, [handleApiError]);
 
   return { wrapApiCall };

@@ -64,7 +64,7 @@ export class PWAManager {
 
     try {
       // Check if service worker file exists first
-      const swResponse = await fetch('/sw.js');
+      const swResponse = await fetch('/sw.js', { method: 'HEAD' });
       if (!swResponse.ok) {
         console.warn('Service Worker file not found, skipping registration');
         return;

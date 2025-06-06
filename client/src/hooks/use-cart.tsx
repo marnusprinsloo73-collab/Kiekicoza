@@ -55,21 +55,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
             if (photosResponse.ok) {
               const photos = await photosResponse.json();
               setCart(photos);
+            } else {
+              setCart([]);
             }
           } else {
             setCart([]); // Empty cart
           }
         } else {
-          console.warn('Cart API returned non-JSON response');
           setCart([]);
         }
       } else if (response.status === 404) {
         // Cart doesn't exist yet, that's fine
         setCart([]);
+      } else {
+        setCart([]);
       }
     } catch (error) {
-      console.error('Failed to load cart:', error);
-      setCart([]); // Fallback to empty cart
+      // Silently handle cart loading errors - this is normal for new sessions
+      setCart([]);
     } finally {
       setIsLoading(false);
     }
