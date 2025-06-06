@@ -1,7 +1,8 @@
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Image } from "lucide-react";
+import { Calendar, MapPin, Image, Share2 } from "lucide-react";
+import { SocialShare } from "@/components/social-share";
 import type { Event } from "@shared/schema";
 
 interface EventCardProps {
@@ -21,6 +22,14 @@ export function EventCard({ event }: EventCardProps) {
         return 'bg-gray-100 text-gray-800';
     }
   };
+
+  const getShareData = () => ({
+    title: event.name,
+    description: event.description || `Check out photos from ${event.name} event`,
+    url: `${window.location.origin}/events/${event.id}`,
+    imageUrl: event.coverImageUrl,
+    hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]
+  });
 
   // Use cover image if available
   const getEventImage = () => {
