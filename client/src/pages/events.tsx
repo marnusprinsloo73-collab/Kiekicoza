@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { EventCard } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CustomSelect, CustomSelectItem } from "@/components/custom-select";
 import { Search, Filter } from "lucide-react";
 import type { Event } from "@shared/schema";
 

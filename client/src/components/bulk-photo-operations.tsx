@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CustomSelect, CustomSelectItem } from '@/components/custom-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -120,19 +120,14 @@ export function BulkPhotoOperations({ selectedPhotos, onComplete, onClose }: Bul
       <CardContent className="space-y-4">
         <div>
           <Label>Operation</Label>
-          <Select value={operation} onValueChange={setOperation}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select operation" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Select operation</SelectItem>
-              <SelectItem value="update-price">Update Price</SelectItem>
-              <SelectItem value="add-tags">Add Tags</SelectItem>
-              <SelectItem value="update-visibility">Update Visibility</SelectItem>
-              <SelectItem value="add-watermark">Add Watermark</SelectItem>
-              <SelectItem value="delete">Delete Photos</SelectItem>
-            </SelectContent>
-          </Select>
+          <CustomSelect value={operation} onValueChange={setOperation}>
+            <CustomSelectItem value="none">Select operation</CustomSelectItem>
+            <CustomSelectItem value="update-price">Update Price</CustomSelectItem>
+            <CustomSelectItem value="add-tags">Add Tags</CustomSelectItem>
+            <CustomSelectItem value="update-visibility">Update Visibility</CustomSelectItem>
+            <CustomSelectItem value="add-watermark">Add Watermark</CustomSelectItem>
+            <CustomSelectItem value="delete">Delete Photos</CustomSelectItem>
+          </CustomSelect>
         </div>
 
         {operation === 'update-price' && (
@@ -162,15 +157,10 @@ export function BulkPhotoOperations({ selectedPhotos, onComplete, onClose }: Bul
         {operation === 'update-visibility' && (
           <div>
             <Label>Visibility</Label>
-            <Select value={bulkData.visibility} onValueChange={(value) => setBulkData({ ...bulkData, visibility: value })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="public">Public</SelectItem>
-                <SelectItem value="private">Private</SelectItem>
-              </SelectContent>
-            </Select>
+            <CustomSelect value={bulkData.visibility} onValueChange={(value) => setBulkData({ ...bulkData, visibility: value })}>
+              <CustomSelectItem value="public">Public</CustomSelectItem>
+              <CustomSelectItem value="private">Private</CustomSelectItem>
+            </CustomSelect>
           </div>
         )}
 
@@ -186,18 +176,13 @@ export function BulkPhotoOperations({ selectedPhotos, onComplete, onClose }: Bul
             </div>
             <div>
               <Label>Position</Label>
-              <Select value={bulkData.watermarkPosition} onValueChange={(value) => setBulkData({ ...bulkData, watermarkPosition: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="top-left">Top Left</SelectItem>
-                  <SelectItem value="top-right">Top Right</SelectItem>
-                  <SelectItem value="bottom-left">Bottom Left</SelectItem>
-                  <SelectItem value="bottom-right">Bottom Right</SelectItem>
-                  <SelectItem value="center">Center</SelectItem>
-                </SelectContent>
-              </Select>
+              <CustomSelect value={bulkData.watermarkPosition} onValueChange={(value) => setBulkData({ ...bulkData, watermarkPosition: value })}>
+                <CustomSelectItem value="top-left">Top Left</CustomSelectItem>
+                <CustomSelectItem value="top-right">Top Right</CustomSelectItem>
+                <CustomSelectItem value="bottom-left">Bottom Left</CustomSelectItem>
+                <CustomSelectItem value="bottom-right">Bottom Right</CustomSelectItem>
+                <CustomSelectItem value="center">Center</CustomSelectItem>
+              </CustomSelect>
             </div>
           </div>
         )}
