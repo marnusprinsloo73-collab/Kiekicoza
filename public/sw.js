@@ -2,6 +2,8 @@ const CACHE_NAME = 'kieki-pwa-v1';
 const STATIC_CACHE = 'kieki-static-v1';
 const DYNAMIC_CACHE = 'kieki-dynamic-v1';
 const IMAGE_CACHE = 'kieki-images-v1';
+const API_CACHE = 'kieki-api-v1';
+const ERROR_CACHE = 'kieki-errors-v1';
 
 // Essential files to cache for offline functionality
 const STATIC_ASSETS = [

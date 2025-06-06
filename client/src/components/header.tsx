@@ -17,14 +17,16 @@ export function Header() {
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const { totalItems } = useCart();
   
-  // Debug logging
-  console.log("Header location:", location, "isOMS:", location.startsWith("/oms"));
+
 
   const navigation = [
     { name: "Home", href: "/" },
     { name: "Browse Events", href: "/events" },
     { name: "OMS", href: "/oms" },
-    ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
+    ...(isAuthenticated ? [
+      { name: "Dashboard", href: "/dashboard" },
+      { name: "PWA", href: "/pwa" }
+    ] : []),
   ];
 
   const isActive = (href: string) => {
