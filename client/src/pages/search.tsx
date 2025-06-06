@@ -167,19 +167,14 @@ export default function SearchPage() {
                     {/* Event Filter */}
                     <div className="space-y-2">
                       <Label>Event</Label>
-                      <Select value={filters.eventId} onValueChange={(value) => setFilters({...filters, eventId: value})}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All events" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All events</SelectItem>
-                          {allEvents.map((event) => (
-                            <SelectItem key={event.id} value={event.id.toString()}>
-                              {event.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <CustomSelect value={filters.eventId} onValueChange={(value) => setFilters({...filters, eventId: value})} placeholder="All events">
+                        <CustomSelectItem value="all">All events</CustomSelectItem>
+                        {allEvents.map((event) => (
+                          <CustomSelectItem key={event.id} value={event.id.toString()}>
+                            {event.name}
+                          </CustomSelectItem>
+                        ))}
+                      </CustomSelect>
                     </div>
 
                     {/* Price Range */}

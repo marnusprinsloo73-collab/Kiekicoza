@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CustomSelect, CustomSelectItem } from '@/components/custom-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { 
@@ -223,48 +223,33 @@ export default function ErrorDashboard() {
               </div>
               <div>
                 <Label htmlFor="type-filter">Type</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="javascript">JavaScript</SelectItem>
-                    <SelectItem value="network">Network</SelectItem>
-                    <SelectItem value="auth">Authentication</SelectItem>
-                    <SelectItem value="validation">Validation</SelectItem>
-                    <SelectItem value="api">API</SelectItem>
-                    <SelectItem value="unhandled">Unhandled</SelectItem>
-                  </SelectContent>
-                </Select>
+                <CustomSelect value={typeFilter} onValueChange={setTypeFilter}>
+                  <CustomSelectItem value="all">All Types</CustomSelectItem>
+                  <CustomSelectItem value="javascript">JavaScript</CustomSelectItem>
+                  <CustomSelectItem value="network">Network</CustomSelectItem>
+                  <CustomSelectItem value="auth">Authentication</CustomSelectItem>
+                  <CustomSelectItem value="validation">Validation</CustomSelectItem>
+                  <CustomSelectItem value="api">API</CustomSelectItem>
+                  <CustomSelectItem value="unhandled">Unhandled</CustomSelectItem>
+                </CustomSelect>
               </div>
               <div>
                 <Label htmlFor="severity-filter">Severity</Label>
-                <Select value={severityFilter} onValueChange={setSeverityFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Severities</SelectItem>
-                    <SelectItem value="critical">Critical</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="low">Low</SelectItem>
-                  </SelectContent>
-                </Select>
+                <CustomSelect value={severityFilter} onValueChange={setSeverityFilter}>
+                  <CustomSelectItem value="all">All Severities</CustomSelectItem>
+                  <CustomSelectItem value="critical">Critical</CustomSelectItem>
+                  <CustomSelectItem value="high">High</CustomSelectItem>
+                  <CustomSelectItem value="medium">Medium</CustomSelectItem>
+                  <CustomSelectItem value="low">Low</CustomSelectItem>
+                </CustomSelect>
               </div>
               <div>
                 <Label htmlFor="resolved-filter">Status</Label>
-                <Select value={resolvedFilter} onValueChange={setResolvedFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="unresolved">Unresolved</SelectItem>
-                    <SelectItem value="resolved">Resolved</SelectItem>
-                  </SelectContent>
-                </Select>
+                <CustomSelect value={resolvedFilter} onValueChange={setResolvedFilter}>
+                  <CustomSelectItem value="all">All Status</CustomSelectItem>
+                  <CustomSelectItem value="unresolved">Unresolved</CustomSelectItem>
+                  <CustomSelectItem value="resolved">Resolved</CustomSelectItem>
+                </CustomSelect>
               </div>
               <div className="flex items-end">
                 <Button
