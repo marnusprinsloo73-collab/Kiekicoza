@@ -1,7 +1,7 @@
-const CACHE_NAME = 'kieki-pwa-v1';
-const STATIC_CACHE = 'kieki-static-v1';
-const DYNAMIC_CACHE = 'kieki-dynamic-v1';
-const IMAGE_CACHE = 'kieki-images-v1';
+const CACHE_NAME = 'kieki-pwa-v2';
+const STATIC_CACHE = 'kieki-static-v2';
+const DYNAMIC_CACHE = 'kieki-dynamic-v2';
+const IMAGE_CACHE = 'kieki-images-v2';
 
 // Essential files to cache for offline functionality
 const STATIC_ASSETS = [
@@ -40,26 +40,23 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate event - clean up old caches
+// Activate event - clean up ALL old caches to force fresh start
 self.addEventListener('activate', (event) => {
-  console.log('Service Worker: Activating...');
+  console.log('Service Worker: Activating and clearing all caches...');
   
   event.waitUntil(
     caches.keys()
       .then((cacheNames) => {
+        console.log('Service Worker: Deleting all caches for fresh rollback');
         return Promise.all(
           cacheNames.map((cacheName) => {
-            if (cacheName !== STATIC_CACHE && 
-                cacheName !== DYNAMIC_CACHE && 
-                cacheName !== IMAGE_CACHE) {
-              console.log('Service Worker: Deleting old cache', cacheName);
-              return caches.delete(cacheName);
-            }
+            console.log('Service Worker: Deleting cache', cacheName);
+            return caches.delete(cacheName);
           })
         );
       })
       .then(() => {
-        console.log('Service Worker: Activated');
+        console.log('Service Worker: All caches cleared, activated');
         return self.clients.claim();
       })
   );

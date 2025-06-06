@@ -14,20 +14,23 @@ export class PWAManager {
   }
 
   private async init() {
-    // Check if app is already installed
-    this.checkInstallStatus();
-    
-    // Listen for install prompt
-    this.setupInstallPrompt();
-    
-    // Register service worker
-    await this.registerServiceWorker();
-    
-    // Setup update notifications
-    this.setupUpdateNotifications();
-    
-    // Monitor network status
-    this.setupNetworkMonitoring();
+    // Delay initialization to avoid React conflicts
+    setTimeout(async () => {
+      // Check if app is already installed
+      this.checkInstallStatus();
+      
+      // Listen for install prompt
+      this.setupInstallPrompt();
+      
+      // Register service worker
+      await this.registerServiceWorker();
+      
+      // Setup update notifications
+      this.setupUpdateNotifications();
+      
+      // Monitor network status
+      this.setupNetworkMonitoring();
+    }, 1000);
   }
 
   private checkInstallStatus() {
