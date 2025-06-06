@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
@@ -33,8 +32,6 @@ export default function CreateEvent() {
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
     isPublic: true,
-    category: "general",
-    schoolAffiliation: "",
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
@@ -198,10 +195,6 @@ export default function CreateEvent() {
     }
     if (formData.coverImage) {
       formDataToSend.append('coverImage', formData.coverImage);
-    }
-    formDataToSend.append('category', formData.category);
-    if (formData.schoolAffiliation) {
-      formDataToSend.append('schoolAffiliation', formData.schoolAffiliation);
     }
 
     await createEventMutation.mutateAsync(formDataToSend);
@@ -412,39 +405,6 @@ export default function CreateEvent() {
                     ))}
                   </div>
                 )}
-              </div>
-
-              {/* Category and School Affiliation */}
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <Label htmlFor="category">Event Category</Label>
-                  <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="sports">Sports</SelectItem>
-                      <SelectItem value="culture">Culture</SelectItem>
-                      <SelectItem value="nature">Nature</SelectItem>
-                      <SelectItem value="academic">Academic</SelectItem>
-                      <SelectItem value="social">Social</SelectItem>
-                      <SelectItem value="general">General</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="schoolAffiliation">School Affiliation</Label>
-                  <Select value={formData.schoolAffiliation} onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select school (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">No affiliation</SelectItem>
-                      <SelectItem value="oranje_meisieskool">Oranje Meisieskool</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
 
               {/* Collaborators */}

@@ -1,8 +1,7 @@
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Image, Share2 } from "lucide-react";
-import { SocialShare } from "@/components/social-share";
+import { Calendar, MapPin, Image } from "lucide-react";
 import type { Event } from "@shared/schema";
 
 interface EventCardProps {
@@ -22,14 +21,6 @@ export function EventCard({ event }: EventCardProps) {
         return 'bg-gray-100 text-gray-800';
     }
   };
-
-  const getShareData = () => ({
-    title: event.name,
-    description: event.description || `Check out photos from ${event.name} event`,
-    url: `${window.location.origin}/events/${event.id}`,
-    imageUrl: event.coverImageUrl || undefined,
-    hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]
-  });
 
   // Use cover image if available
   const getEventImage = () => {
@@ -105,21 +96,11 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         )}
         
-        <div className="flex gap-2">
-          <Button asChild className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90">
-            <Link href={`/events/${event.id}`}>
-              View Photos
-            </Link>
-          </Button>
-          <SocialShare
-            {...getShareData()}
-            trigger={
-              <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5">
-                <Share2 className="w-4 h-4" />
-              </Button>
-            }
-          />
-        </div>
+        <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
+          <Link href={`/events/${event.id}`}>
+            View Photos
+          </Link>
+        </Button>
       </div>
     </div>
   );

@@ -8,15 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Shield, GraduationCap, Users, Camera, Trophy, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Event } from "@shared/schema";
-// OMS Hero Images - Using uploaded school images (Vite public folder)
+// Using online images for OMS gallery
 const omsImages = [
-  "/assets/oms/DSC_1303.jpg",
-  "/assets/oms/DSC_1345.jpg", 
-  "/assets/oms/DSC_4264.jpg",
-  "/assets/oms/DSC_6731.jpg",
-  "/assets/oms/DSC_6783.jpg",
-  "/assets/oms/DSC_7244.jpg",
-  "/assets/oms/DSC_7983.JPG"
+  "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // Tennis courts
+  "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // School ceremony
+  "https://images.unsplash.com/photo-1577896851231-70ef18881754?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800", // Students gathering
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=800"  // School activities
 ];
 
 export default function OMS() {
@@ -65,7 +62,7 @@ export default function OMS() {
   }, []);
 
   const categoryStats = omsEvents.reduce((acc, event) => {
-    const category = (event as any).category || 'general';
+    const category = event.category || 'general';
     acc[category] = (acc[category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -98,17 +95,11 @@ export default function OMS() {
         <div className="relative z-10 flex items-center justify-center h-full">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="flex items-center justify-center mb-6">
-              <img 
-                src="/assets/oms/OMS_Shield.png" 
-                alt="OMS Shield" 
-                className="w-16 h-16 mr-4"
-              />
+              <GraduationCap className="w-16 h-16 text-[#F39C12] mr-4" />
               <div>
-                <img 
-                  src="/assets/oms/Skoolwapen-Oranje.png" 
-                  alt="Oranje Meisieskool Logo" 
-                  className="h-20 mb-2"
-                />
+                <h1 className="text-4xl md:text-6xl font-bold text-white mb-2">
+                  Oranje Meisieskool
+                </h1>
                 <p className="text-xl md:text-2xl text-[#F39C12] font-semibold">
                   Tradisie • Uitnemendheid • Trots
                 </p>
@@ -137,54 +128,58 @@ export default function OMS() {
           </div>
         </div>
 
-
-      </section>
-
-      {/* Authentication Overlay - Always on top and not blurred */}
-      {!isAuthenticated && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md mx-4">
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-4">
-                <Shield className="w-12 h-12 text-[#F39C12]" />
-              </div>
-              <CardTitle className="text-2xl text-[#2C3E50]">
-                Toegang Beperk
-              </CardTitle>
-              <p className="text-[#6C757D]">
-                Hierdie afdeling is slegs beskikbaar vir gemagtigde gebruikers van Oranje Meisieskool
-              </p>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="password">Wagwoord</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="Voer wagwoord in"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
-                >
-                  Toegang Verkry
-                </Button>
-              </form>
-              <p className="text-xs text-[#6C757D] mt-4 text-center">
-                Kontak die skool administrateur vir toegang
-              </p>
-            </CardContent>
-          </Card>
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2">
+          <div className="w-6 h-10 border-2 border-white rounded-full flex justify-center">
+            <div className="w-1 h-3 bg-white rounded-full mt-2 animate-bounce"></div>
+          </div>
         </div>
-      )}
+      </section>
 
       {/* Content Section - Blurred if not authenticated */}
       <div className={cn("relative", isBlurred && "filter blur-sm pointer-events-none")}>
+        {/* Authentication Overlay */}
+        {!isAuthenticated && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
+            <Card className="w-full max-w-md mx-4">
+              <CardHeader className="text-center">
+                <div className="flex justify-center mb-4">
+                  <Shield className="w-12 h-12 text-[#F39C12]" />
+                </div>
+                <CardTitle className="text-2xl text-[#2C3E50]">
+                  Toegang Beperk
+                </CardTitle>
+                <p className="text-[#6C757D]">
+                  Hierdie afdeling is slegs beskikbaar vir gemagtigde gebruikers van Oranje Meisieskool
+                </p>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="password">Wagwoord</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="Voer wagwoord in"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
+                  >
+                    Toegang Verkry
+                  </Button>
+                </form>
+                <p className="text-xs text-[#6C757D] mt-4 text-center">
+                  Kontak die skool administrateur vir toegang
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Main Content */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -284,11 +279,7 @@ export default function OMS() {
                   </Button>
                 </div>
                 <div className="text-center">
-                  <img 
-                    src="/assets/oms/OMS_Shield.png" 
-                    alt="OMS Shield" 
-                    className="w-32 h-32 mx-auto mb-4"
-                  />
+                  <GraduationCap className="w-32 h-32 text-[#F39C12] mx-auto mb-4" />
                   <p className="text-lg font-semibold">Tradisie sedert 1904</p>
                 </div>
               </div>

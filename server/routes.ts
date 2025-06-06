@@ -199,13 +199,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Events routes
   app.get("/api/events", async (req, res) => {
     try {
-      const { isPublic, schoolAffiliation } = req.query;
-      let events = await storage.getEvents(isPublic === "true" ? true : undefined);
-      
-      // Filter by school affiliation if specified
-      if (schoolAffiliation) {
-        events = events.filter(event => (event as any).schoolAffiliation === schoolAffiliation);
-      }
+      const { isPublic } = req.query;
+      const events = await storage.getEvents(isPublic === "true" ? true : undefined);
       
       // Add photo counts to each event
       const eventsWithCounts = await Promise.all(
