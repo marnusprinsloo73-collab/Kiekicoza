@@ -775,6 +775,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // POST route for removing items (frontend expects POST)
+  app.post("/api/cart/:sessionId/remove", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { photoId } = req.body;
+
+      if (!sessionId || !photoId) {
+        return res.status(400).json({ error: "Session ID and photo ID are required" });
+      }
+
+      const cart = await storage.removeFromCart(sessionId, parseInt(photoId));
+      res.json(cart);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove item from cart" });
+    }
+  });
+
+  // POST route for clearing cart (frontend expects POST)
+  app.post("/api/cart/:sessionId/clear", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID is required" });
+      }
+
+      const cleared = await storage.clearCart(sessionId);
+      if (!cleared) {
+        return res.status(404).json({ error: "Cart not found" });
+      }
+
+      res.json({ message: "Cart cleared successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to clear cart" });
+    }
+  });
+
   app.delete("/api/cart/:sessionId/remove/:photoId", async (req, res) => {
     try {
       const { sessionId, photoId } = req.params;
