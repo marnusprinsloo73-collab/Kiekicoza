@@ -6,7 +6,24 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+const Select = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>
+>(({ value, defaultValue, ...props }, ref) => {
+  // Ensure value is never empty string
+  const safeValue = value === "" ? undefined : value;
+  const safeDefaultValue = defaultValue === "" ? undefined : defaultValue;
+  
+  return (
+    <SelectPrimitive.Root
+      ref={ref}
+      value={safeValue}
+      defaultValue={safeDefaultValue}
+      {...props}
+    />
+  );
+});
+Select.displayName = SelectPrimitive.Root.displayName;
 
 const SelectGroup = SelectPrimitive.Group
 
@@ -116,7 +133,7 @@ const SelectItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
 >(({ className, children, value, ...props }, ref) => {
   // Prevent empty string values that cause Radix UI errors
-  const safeValue = value === "" ? "empty" : value;
+  const safeValue = value === "" || value === undefined || value === null ? "placeholder-value" : value;
   
   return (
     <SelectPrimitive.Item
