@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { CalendarIcon, Plus, X, ArrowLeft, Loader2, Trash2, Upload, Image } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -33,6 +34,8 @@ export default function EditEvent() {
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
     isPublic: true,
+    category: "general",
+    schoolAffiliation: "none",
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
@@ -60,6 +63,8 @@ export default function EditEvent() {
         startDate: event.startDate ? new Date(event.startDate) : undefined,
         endDate: event.endDate ? new Date(event.endDate) : undefined,
         isPublic: event.isPublic ?? true,
+        category: event.category || "general",
+        schoolAffiliation: event.schoolAffiliation || "none",
         tags: event.tags || [],
         coverImage: null,
         collaborators: [], // Will be populated with email addresses
@@ -292,6 +297,10 @@ export default function EditEvent() {
     formDataToSend.append('startDate', formData.startDate?.toISOString() || '');
     formDataToSend.append('endDate', formData.endDate?.toISOString() || '');
     formDataToSend.append('isPublic', formData.isPublic.toString());
+    formDataToSend.append('category', formData.category);
+    if (formData.schoolAffiliation && formData.schoolAffiliation !== 'none') {
+      formDataToSend.append('schoolAffiliation', formData.schoolAffiliation);
+    }
     formDataToSend.append('tags', JSON.stringify(formData.tags));
     formDataToSend.append('status', formData.status);
     formDataToSend.append('collaborators', JSON.stringify(formData.collaborators));
@@ -488,6 +497,39 @@ export default function EditEvent() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* Category and School Affiliation */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="category">Event Category</Label>
+                  <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="general">General</SelectItem>
+                      <SelectItem value="sports">Sports</SelectItem>
+                      <SelectItem value="culture">Culture</SelectItem>
+                      <SelectItem value="nature">Nature</SelectItem>
+                      <SelectItem value="academic">Academic</SelectItem>
+                      <SelectItem value="social">Social</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="schoolAffiliation">School Affiliation</Label>
+                  <Select value={formData.schoolAffiliation} onValueChange={(value) => setFormData({ ...formData, schoolAffiliation: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select school (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No affiliation</SelectItem>
+                      <SelectItem value="oranje_meisieskool">Oranje Meisieskool</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Cover Image Upload */}

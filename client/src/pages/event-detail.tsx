@@ -212,7 +212,7 @@ export default function EventDetail() {
             </div>
 
             <div className="flex items-center gap-3">
-              {isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)) && (
+              {isAuthenticated && user && user.id === event.organizerId && (
                 <>
                   <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
                     <Link href={`/events/${id}/upload`}>
