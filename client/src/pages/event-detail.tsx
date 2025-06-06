@@ -213,12 +213,20 @@ export default function EventDetail() {
 
             <div className="flex items-center gap-3">
               {isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)) && (
-                <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-                  <Link href={`/events/${id}/upload`}>
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload Photos
-                  </Link>
-                </Button>
+                <>
+                  <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                    <Link href={`/events/${id}/upload`}>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Photos
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href={`/events/${id}/folders`}>
+                      <FolderTree className="w-4 h-4 mr-2" />
+                      Manage Folders
+                    </Link>
+                  </Button>
+                </>
               )}
               <SocialShare
                 title={`${event.name} - Event Photos`}

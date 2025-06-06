@@ -202,9 +202,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { isPublic, schoolAffiliation } = req.query;
       let events = await storage.getEvents(isPublic === "true" ? true : undefined);
       
-      // Filter by school affiliation if specified
-      if (schoolAffiliation) {
-        events = events.filter(event => (event as any).schoolAffiliation === schoolAffiliation);
+      // CRITICAL SAFETY: Hide school-affiliated events from public listings
+      // Only show school events when specifically requested with schoolAffiliation parameter
+      if (!schoolAffiliation) {
+        events = events.filter(event => !event.schoolAffiliation || event.schoolAffiliation === 'general');
+      } else {
+        // Filter by specific school affiliation when requested
+        events = events.filter(event => event.schoolAffiliation === schoolAffiliation);
       }
       
       // Add photo counts to each event
@@ -234,6 +238,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const event = await storage.getEvent(id);
       if (!event) {
         return res.status(404).json({ error: "Event not found" });
+      }
+
+      // CRITICAL SAFETY: Block access to school-affiliated events unless user is authenticated and authorized
+      if (event.schoolAffiliation && event.schoolAffiliation !== 'general') {
+        if (!req.session.userId) {
+          return res.status(403).json({ error: "Access denied - authentication required" });
+        }
+        
+        // Only allow event organizer, collaborators, or photographers to access school events
+        const isAuthorized = event.organizerId === req.session.userId || 
+                           (event.collaboratorIds || []).includes(req.session.userId);
+        
+        if (!isAuthorized) {
+          return res.status(403).json({ error: "Access denied - insufficient permissions" });
+        }
       }
 
       res.json(event);
