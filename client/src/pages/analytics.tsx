@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar, TrendingUp, DollarSign, Eye, Download, Users, Camera, Star } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrency } from "@/hooks/use-currency";
+import { useLocation } from "wouter";
+import { useEffect } from "react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Event, Photo, Order } from "@shared/schema";
 
