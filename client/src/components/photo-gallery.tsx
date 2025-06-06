@@ -3,7 +3,8 @@ import { PhotoModal } from "@/components/photo-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ShoppingCart, Plus, Check, Trash2, Edit } from "lucide-react";
+import { ShoppingCart, Plus, Check, Trash2, Edit, Share2 } from "lucide-react";
+import { SocialShare } from "@/components/social-share";
 import { useCurrency } from "@/hooks/use-currency";
 import type { Photo } from "@shared/schema";
 
@@ -14,11 +15,29 @@ interface PhotoGalleryProps {
   cart: Photo[];
   isPhotographerView?: boolean;
   onDeletePhoto?: (photoId: number) => void;
+  eventData?: {
+    id: number;
+    name: string;
+    description?: string;
+    coverImageUrl?: string;
+    tags?: string[];
+  };
 }
 
-export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPhotographerView, onDeletePhoto }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const { formatPrice } = useCurrency();
+
+  const getEventShareData = () => {
+    if (!eventData) return null;
+    return {
+      title: `${eventData.name} - Event Photos`,
+      description: eventData.description || `Discover amazing photos from ${eventData.name} event on Kieki`,
+      url: window.location.href,
+      imageUrl: eventData.coverImageUrl || (photos[0]?.url),
+      hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(eventData.tags || [])]
+    };
+  };
 
   const isInCart = (photoId: number) => {
     return cart.some(item => item.id === photoId);
@@ -186,6 +205,24 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
           </div>
         ))}
       </div>
+
+      {/* Floating Share Button for Event */}
+      {eventData && getEventShareData() && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <SocialShare
+            {...getEventShareData()!}
+            trigger={
+              <Button 
+                size="lg"
+                className="rounded-full bg-[#F39C12] hover:bg-[#F39C12]/90 shadow-lg hover:shadow-xl transition-all duration-300"
+              >
+                <Share2 className="w-5 h-5 mr-2" />
+                Share Event
+              </Button>
+            }
+          />
+        </div>
+      )}
 
       {/* Photo Modal */}
       {selectedPhoto && (

@@ -27,7 +27,7 @@ export function EventCard({ event }: EventCardProps) {
     title: event.name,
     description: event.description || `Check out photos from ${event.name} event`,
     url: `${window.location.origin}/events/${event.id}`,
-    imageUrl: event.coverImageUrl,
+    imageUrl: event.coverImageUrl || undefined,
     hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]
   });
 
@@ -105,11 +105,21 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         )}
         
-        <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-          <Link href={`/events/${event.id}`}>
-            View Photos
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90">
+            <Link href={`/events/${event.id}`}>
+              View Photos
+            </Link>
+          </Button>
+          <SocialShare
+            {...getShareData()}
+            trigger={
+              <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5">
+                <Share2 className="w-4 h-4" />
+              </Button>
+            }
+          />
+        </div>
       </div>
     </div>
   );

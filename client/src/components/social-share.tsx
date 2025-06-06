@@ -8,7 +8,7 @@ interface SocialShareProps {
   title: string;
   description?: string;
   url: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   hashtags?: string[];
   trigger?: React.ReactNode;
 }
