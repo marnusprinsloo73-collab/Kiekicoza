@@ -206,7 +206,7 @@ export default function Upload() {
             {/* Event Selection */}
             <div className="space-y-2">
               <Label htmlFor="event">Select Event</Label>
-              <Select value={selectedEventId} onValueChange={setSelectedEventId}>
+              <Select value={selectedEventId || "none"} onValueChange={(value) => setSelectedEventId(value || "none")}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose an event" />
                 </SelectTrigger>
@@ -226,7 +226,7 @@ export default function Upload() {
               <div className="space-y-2">
                 <Label htmlFor="folder">Upload to Folder</Label>
                 <div className="flex gap-2">
-                  <Select value={selectedFolderId} onValueChange={setSelectedFolderId}>
+                  <Select value={selectedFolderId || "none"} onValueChange={(value) => setSelectedFolderId(value || "none")}>
                     <SelectTrigger className="flex-1">
                       <SelectValue placeholder="Choose a folder (optional)" />
                     </SelectTrigger>
