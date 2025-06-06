@@ -136,50 +136,51 @@ export default function OMS() {
         </div>
       </section>
 
+      {/* Authentication Overlay - Always on top and not blurred */}
+      {!isAuthenticated && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-md mx-4">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <Shield className="w-12 h-12 text-[#F39C12]" />
+              </div>
+              <CardTitle className="text-2xl text-[#2C3E50]">
+                Toegang Beperk
+              </CardTitle>
+              <p className="text-[#6C757D]">
+                Hierdie afdeling is slegs beskikbaar vir gemagtigde gebruikers van Oranje Meisieskool
+              </p>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="password">Wagwoord</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Voer wagwoord in"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
+                >
+                  Toegang Verkry
+                </Button>
+              </form>
+              <p className="text-xs text-[#6C757D] mt-4 text-center">
+                Kontak die skool administrateur vir toegang
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Content Section - Blurred if not authenticated */}
       <div className={cn("relative", isBlurred && "filter blur-sm pointer-events-none")}>
-        {/* Authentication Overlay */}
-        {!isAuthenticated && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
-            <Card className="w-full max-w-md mx-4">
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-4">
-                  <Shield className="w-12 h-12 text-[#F39C12]" />
-                </div>
-                <CardTitle className="text-2xl text-[#2C3E50]">
-                  Toegang Beperk
-                </CardTitle>
-                <p className="text-[#6C757D]">
-                  Hierdie afdeling is slegs beskikbaar vir gemagtigde gebruikers van Oranje Meisieskool
-                </p>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                  <div>
-                    <Label htmlFor="password">Wagwoord</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder="Voer wagwoord in"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <Button 
-                    type="submit" 
-                    className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
-                  >
-                    Toegang Verkry
-                  </Button>
-                </form>
-                <p className="text-xs text-[#6C757D] mt-4 text-center">
-                  Kontak die skool administrateur vir toegang
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
 
         {/* Main Content */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
