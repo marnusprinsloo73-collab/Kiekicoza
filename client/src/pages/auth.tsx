@@ -43,29 +43,33 @@ export default function Auth() {
 
     try {
       const user = await login(loginData.email, loginData.password);
+      
+      // Check for intended redirect URL before clearing storage
+      const redirectUrl = getRedirectUrl();
+      
+      // Clear any stored redirect URL after getting it
+      localStorage.removeItem('authRedirectUrl');
+      
       toast({
         title: "Success",
         description: "Successfully logged in!",
         variant: "success"
       });
       
-      // Clear any stored redirect URL
-      localStorage.removeItem('authRedirectUrl');
-      
-      // Check for intended redirect URL
-      const redirectUrl = getRedirectUrl();
-      
-      if (redirectUrl && redirectUrl !== '/auth') {
-        // Redirect to intended URL
-        setLocation(redirectUrl);
-      } else {
-        // Default redirect based on user role
-        if (user.role === "photographer" || user.role === "admin") {
-          setLocation("/dashboard");
+      // Use a small delay to ensure the toast appears before redirect
+      setTimeout(() => {
+        if (redirectUrl && redirectUrl !== '/auth') {
+          // Redirect to intended URL
+          setLocation(redirectUrl);
         } else {
-          setLocation("/events");
+          // Default redirect based on user role
+          if (user.role === "photographer" || user.role === "admin") {
+            setLocation("/dashboard");
+          } else {
+            setLocation("/events");
+          }
         }
-      }
+      }, 100);
     } catch (error) {
       toast({
         title: "Error",
