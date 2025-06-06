@@ -35,13 +35,19 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      await login(loginData.email, loginData.password);
+      const user = await login(loginData.email, loginData.password);
       toast({
         title: "Success",
         description: "Successfully logged in!",
         variant: "success"
       });
-      setLocation("/dashboard");
+      
+      // Redirect based on user role
+      if (user.role === "photographer" || user.role === "admin") {
+        setLocation("/dashboard");
+      } else {
+        setLocation("/events");
+      }
     } catch (error) {
       toast({
         title: "Error",
@@ -68,7 +74,7 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      await register({
+      const user = await register({
         email: registerData.email,
         password: registerData.password,
         firstName: registerData.firstName,
@@ -80,7 +86,13 @@ export default function Auth() {
         description: "Account created successfully!",
         variant: "success"
       });
-      setLocation("/dashboard");
+      
+      // Redirect based on user role
+      if (user.role === "photographer" || user.role === "admin") {
+        setLocation("/dashboard");
+      } else {
+        setLocation("/events");
+      }
     } catch (error) {
       toast({
         title: "Error",
