@@ -1,109 +1,51 @@
 {
   "name": "Kieki - Photo Marketplace",
   "short_name": "Kieki",
-  "description": "Professional event photography marketplace and PWA for South Africa",
-  "id": "https://kieki.co.za/",
+  "description": "Multivendor photo ecommerce platform for event photography",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8F9FA",
   "theme_color": "#F39C12",
   "orientation": "portrait-primary",
   "scope": "/",
-  "lang": "en",
-  "categories": ["photography", "shopping", "business"],
   "icons": [
     {
-      "src": "/icons/icon-72x72.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-128x128.png",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-144x144.png",
-      "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-152x152.png",
-      "sizes": "152x152",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-192x192.png",
+      "src": "/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-384x384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
-      "src": "/icons/icon-512x512.png",
+      "src": "/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable any"
     }
   ],
-  "screenshots": [
-    {
-      "src": "/screenshots/desktop-home.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Home page showing event galleries"
-    },
-    {
-      "src": "/screenshots/mobile-gallery.png",
-      "sizes": "375x812",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Mobile photo gallery view"
-    }
-  ],
+  "categories": ["photography", "shopping", "business"],
+  "lang": "en",
+  "dir": "ltr",
   "shortcuts": [
+    {
+      "name": "Browse Events",
+      "short_name": "Events",
+      "description": "Browse available photo events",
+      "url": "/events",
+      "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
+    },
     {
       "name": "Upload Photos",
       "short_name": "Upload",
-      "description": "Quickly upload photos to events",
-      "url": "/upload",
-      "icons": [
-        {
-          "src": "/icons/upload-icon.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
+      "description": "Upload photos to your events",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
     },
     {
-      "name": "My Events",
-      "short_name": "Events",
-      "description": "View and manage your events",
-      "url": "/dashboard",
-      "icons": [
-        {
-          "src": "/icons/events-icon.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
+      "name": "Search Photos",
+      "short_name": "Search",
+      "description": "Search for photos across events",
+      "url": "/search",
+      "icons": [{ "src": "/icon-192x192.png", "sizes": "192x192" }]
     }
-  ],
-  "prefer_related_applications": false
+  ]
 }
