@@ -3,8 +3,6 @@ import { createServer, type Server } from "http";
 import express from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import sharp from "sharp";
 import { storage } from "./storage";
 import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSchema, insertUserSchema, insertCartSchema, insertDownloadSchema, insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
@@ -528,26 +526,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const metadata = JSON.parse(req.body.metadata || '{}');
       
-      // Generate optimized thumbnail
-      const thumbnailFilename = `thumb_${file.filename}`;
-      const thumbnailPath = path.join('uploads', thumbnailFilename);
-      
-      try {
-        await sharp(file.path)
-          .resize(400, 400, { 
-            fit: 'cover', 
-            position: 'center' 
-          })
-          .jpeg({ quality: 80, progressive: true })
-          .toFile(thumbnailPath);
-      } catch (error) {
-        console.error('Thumbnail generation error:', error);
-      }
-      
       const photoData = insertPhotoSchema.parse({
         ...metadata,
         url: `/uploads/${file.filename}`,
-        thumbnailUrl: `/uploads/${thumbnailFilename}`,
+        thumbnailUrl: `/uploads/${file.filename}`, // For now, use same file
         uploaderId: req.session.userId
       });
       
@@ -810,62 +792,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid order ID" });
       }
 
-      const order = await storage.getOrder(orderId);
-      if (!order) {
-        return res.status(404).json({ error: "Order not found" });
-      }
-
       const downloads = await storage.getOrderDownloads(orderId);
-      
-      // Get photo details for each download
-      const downloadsWithPhotos = await Promise.all(
-        downloads.map(async (download) => {
-          const photo = await storage.getPhoto(download.photoId);
-          return { ...download, photo };
-        })
-      );
-
-      res.json({
-        order,
-        downloads: downloadsWithPhotos
-      });
+      res.json(downloads);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch downloads" });
     }
   });
 
-  // Actual file download endpoint
-  app.get("/api/downloads/:orderId/:photoId", async (req, res) => {
+  app.get("/api/download/:downloadUrl", async (req, res) => {
     try {
-      const orderId = parseInt(req.params.orderId);
-      const photoId = parseInt(req.params.photoId);
-      
-      if (isNaN(orderId) || isNaN(photoId)) {
-        return res.status(400).json({ error: "Invalid order ID or photo ID" });
+      const { downloadUrl } = req.params;
+      if (!downloadUrl) {
+        return res.status(400).json({ error: "Download URL is required" });
       }
 
-      // Find the download record
-      const downloads = await storage.getOrderDownloads(orderId);
-      const download = downloads.find(d => d.photoId === photoId);
-      
+      const download = await storage.validateDownload(downloadUrl);
       if (!download) {
-        return res.status(404).json({ error: "Download not found" });
-      }
-
-      // Check if download is still valid
-      if (download.expiresAt && new Date() > new Date(download.expiresAt)) {
-        return res.status(410).json({ error: "Download has expired" });
-      }
-
-      // Check download limit
-      if (download.maxDownloads && download.downloadCount >= download.maxDownloads) {
-        return res.status(429).json({ error: "Download limit exceeded" });
-      }
-
-      // Get photo details
-      const photo = await storage.getPhoto(photoId);
-      if (!photo) {
-        return res.status(404).json({ error: "Photo not found" });
+        return res.status(404).json({ error: "Download not found or expired" });
       }
 
       // Increment download count
@@ -873,34 +816,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         downloadCount: download.downloadCount + 1
       });
 
-      // Get the original file path
-      const filePath = path.join(process.cwd(), photo.url.replace('/uploads/', 'uploads/'));
-      
-      // Check if file exists
-      if (!fs.existsSync(filePath)) {
-        return res.status(404).json({ error: "Photo file not found" });
+      // Get photo details
+      const photo = await storage.getPhoto(download.photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
       }
 
-      // Optimize image for download
-      try {
-        const optimizedImage = await sharp(filePath)
-          .jpeg({ quality: 95, progressive: true })
-          .resize(null, null, { withoutEnlargement: true })
-          .toBuffer();
-
-        // Set appropriate headers
-        res.setHeader('Content-Type', 'image/jpeg');
-        res.setHeader('Content-Disposition', `attachment; filename="${photo.title || `photo-${photoId}`}.jpg"`);
-        res.setHeader('Content-Length', optimizedImage.length);
-        
-        res.send(optimizedImage);
-      } catch (imageError) {
-        console.error('Image optimization error:', imageError);
-        // Fallback to original file
-        res.download(filePath, `${photo.title || `photo-${photoId}`}.jpg`);
-      }
+      res.json({
+        photo,
+        download,
+        remainingDownloads: download.maxDownloads - download.downloadCount - 1
+      });
     } catch (error) {
-      console.error('Download error:', error);
       res.status(500).json({ error: "Failed to process download" });
     }
   });

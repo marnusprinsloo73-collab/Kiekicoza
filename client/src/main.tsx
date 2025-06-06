@@ -3,6 +3,5 @@ import App from "./App";
 import "./index.css";
 import "./lib/simple-compat";
 import "./lib/pwa";
-import "./lib/pwa-utils";
 
 createRoot(document.getElementById("root")!).render(<App />);
