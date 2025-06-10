@@ -1,0 +1,60 @@
+2chunk-QCHXOAYK.js?v=0b77c1ec:136 Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+printWarning @ chunk-QCHXOAYK.js?v=0b77c1ec:136
+Show 1 more frame
+Show less
+chunk-QCHXOAYK.js?v=0b77c1ec:1066 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=0b77c1ec:1066:29)
+    at AuthProvider (use-auth.tsx:26:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=9394681f:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=9394681f:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=9394681f:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-RPCDYKBN.js?v=9394681f:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-RPCDYKBN.js?v=9394681f:3699:24)
+    at invokeGuardedCallback (chunk-RPCDYKBN.js?v=9394681f:3733:39)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=9394681f:19765:15)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=9394681f:19198:20)
+2chunk-QCHXOAYK.js?v=0b77c1ec:136 Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+printWarning @ chunk-QCHXOAYK.js?v=0b77c1ec:136
+Show 1 more frame
+Show less
+chunk-QCHXOAYK.js?v=0b77c1ec:1066 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=0b77c1ec:1066:29)
+    at AuthProvider (use-auth.tsx:26:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=9394681f:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=9394681f:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=9394681f:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-RPCDYKBN.js?v=9394681f:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-RPCDYKBN.js?v=9394681f:3699:24)
+    at invokeGuardedCallback (chunk-RPCDYKBN.js?v=9394681f:3733:39)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=9394681f:19765:15)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=9394681f:19198:20)
+chunk-RPCDYKBN.js?v=9394681f:14032 The above error occurred in the <AuthProvider> component:
+
+    at AuthProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-auth.tsx:20:32)
+    at QueryClientProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=9394681f:2805:3)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+logCapturedError @ chunk-RPCDYKBN.js?v=9394681f:14032
+Show 1 more frame
+Show less
+chunk-RPCDYKBN.js?v=9394681f:19413 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=0b77c1ec:1066:29)
+    at AuthProvider (use-auth.tsx:26:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=9394681f:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=9394681f:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=9394681f:15914:22)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=9394681f:19753:22)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=9394681f:19198:20)
+    at workLoopSync (chunk-RPCDYKBN.js?v=9394681f:19137:13)
+    at renderRootSync (chunk-RPCDYKBN.js?v=9394681f:19116:15)
+    at recoverFromConcurrentError (chunk-RPCDYKBN.js?v=9394681f:18736:28)
