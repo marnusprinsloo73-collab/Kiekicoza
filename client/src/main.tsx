@@ -5,6 +5,7 @@ import "./index.css";
 import "./lib/simple-compat";
 import "./lib/pwa";
 import "./lib/pwa-utils";
+import "./lib/debug-hooks";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

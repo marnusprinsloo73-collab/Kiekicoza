@@ -1,4 +1,4 @@
-import React from "react";
+// React import removed - using JSX transform
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
