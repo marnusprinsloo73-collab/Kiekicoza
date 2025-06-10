@@ -81,6 +81,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize database with sample data
   await storage.seedData();
 
+  // Initialize cloud storage service
+  const cloudStorage = createCloudStorageService();
+
   // Serve uploaded files statically
   app.use('/uploads', express.static('uploads'));
 
@@ -567,7 +570,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Photo upload with file and metadata
+  // Enhanced photo upload with security scanning and cloud storage
   app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
     try {
       const file = req.file;
@@ -575,29 +578,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No photo uploaded" });
       }
 
+      console.log(`Starting enhanced upload process for: ${file.originalname}`);
+
+      // Step 1: Security scanning
+      const securityResult = await securityService.scanFile(file.path, file.originalname);
+      
+      if (!securityResult.safe) {
+        console.warn(`Security threats detected in ${file.originalname}:`, securityResult.threats);
+        return res.status(400).json({ 
+          error: "File rejected due to security concerns",
+          threats: securityResult.threats,
+          recommendations: securityResult.recommendations
+        });
+      }
+
       const metadata = JSON.parse(req.body.metadata || '{}');
       
-      // Generate optimized thumbnail
-      const thumbnailFilename = `thumb_${file.filename}`;
-      const thumbnailPath = path.join('uploads', thumbnailFilename);
-      
-      try {
-        await sharp(file.path)
-          .resize(400, 400, { 
-            fit: 'cover', 
-            position: 'center' 
-          })
-          .jpeg({ quality: 80, progressive: true })
-          .toFile(thumbnailPath);
-      } catch (error) {
-        console.error('Thumbnail generation error:', error);
-      }
-      
+      // Step 2: Upload to cloud storage with enhanced processing
+      const fileBuffer = fs.readFileSync(file.path);
+      const uploadResult = await cloudStorage.uploadFile(
+        fileBuffer,
+        file.originalname,
+        {
+          generateThumbnail: true,
+          thumbnailSize: { width: 400, height: 400 },
+          quality: 80,
+          folder: `events/${metadata.eventId}/photos`
+        }
+      );
+
+      // Step 3: Store photo metadata in database
       const photoData = insertPhotoSchema.parse({
         ...metadata,
-        url: `/uploads/${file.filename}`,
-        thumbnailUrl: `/uploads/${thumbnailFilename}`,
-        uploaderId: req.session.userId
+        url: uploadResult.url,
+        thumbnailUrl: uploadResult.thumbnailUrl || uploadResult.url,
+        uploaderId: req.session.userId,
+        fileHash: securityResult.fileHash,
+        fileSize: uploadResult.size,
+        mimeType: uploadResult.mimeType,
+        storageKey: uploadResult.key
       });
       
       // Verify user owns the event
@@ -608,9 +627,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const photo = await storage.createPhoto(photoData);
-      res.status(201).json(photo);
+      
+      // Step 4: Cleanup temporary file
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+
+      // Step 5: Create backup entry (async)
+      cloudStorage.createBackup([uploadResult.key]).catch(error => {
+        console.warn('Backup creation failed:', error);
+      });
+
+      console.log(`Upload completed successfully: ${file.originalname} -> ${uploadResult.key}`);
+      
+      res.status(201).json({
+        ...photo,
+        securityScan: {
+          safe: securityResult.safe,
+          fileHash: securityResult.fileHash,
+          metadata: securityResult.metadata
+        }
+      });
     } catch (error) {
       console.error("Photo upload error:", error);
+      
+      // Cleanup on error
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid photo data", details: error.errors });
       }
