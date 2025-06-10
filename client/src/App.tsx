@@ -1,4 +1,3 @@
-// React import removed - using JSX transform
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -32,7 +31,6 @@ import OMS from "@/pages/oms";
 import { ShareEventPage } from "@/pages/share-event";
 import FolderManagement from "@/pages/folder-management";
 import NotFound from "@/pages/not-found";
-// import UploadImprovementsDashboard from "@/pages/upload-improvements-dashboard";
 
 function Router() {
   return (

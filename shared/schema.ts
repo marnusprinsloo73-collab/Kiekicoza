@@ -52,12 +52,6 @@ export const photos = pgTable("photos", {
   tags: text("tags").array(),
   metadata: text("metadata"), // JSON string
   uploaderId: integer("uploader_id").notNull(),
-  fileHash: text("file_hash"),
-  fileSize: integer("file_size"),
-  mimeType: text("mime_type"),
-  storageKey: text("storage_key"),
-  storageProvider: text("storage_provider").default("local"),
-  securityScanResult: text("security_scan_result"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
