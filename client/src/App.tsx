@@ -32,6 +32,7 @@ import OMS from "@/pages/oms";
 import { ShareEventPage } from "@/pages/share-event";
 import FolderManagement from "@/pages/folder-management";
 import NotFound from "@/pages/not-found";
+// import UploadImprovementsDashboard from "@/pages/upload-improvements-dashboard";
 
 function Router() {
   return (
