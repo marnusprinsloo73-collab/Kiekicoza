@@ -19,7 +19,7 @@ export interface BulkUploadJob {
   eventId: number;
   folderId?: number;
   userId: number;
-  status: 'pending' | 'processing' | 'completed' | 'partial' | 'failed';
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'partial';
   totalFiles: number;
   completedFiles: number;
   failedFiles: number;
@@ -316,7 +316,7 @@ export class BulkOperationsService {
       }
     }
 
-    job.status = job.failedCount === 0 ? 'completed' : (job.deletedCount > 0 ? 'partial' : 'failed');
+    job.status = job.failedCount === 0 ? 'completed' : 'failed';
     this.jobHistory.set(jobId, { ...job, completedAt: new Date() });
     this.activeJobs.delete(jobId);
   }
@@ -364,7 +364,7 @@ export class BulkOperationsService {
 
         switch (job.operation) {
           case 'add':
-            newTags = [...new Set([...newTags, ...job.tags])];
+            newTags = Array.from(new Set([...newTags, ...job.tags]));
             break;
           case 'remove':
             newTags = newTags.filter(tag => !job.tags.includes(tag));
@@ -448,18 +448,18 @@ export class BulkOperationsService {
   getUserJobs(userId: number): any[] {
     const userJobs = [];
     
-    for (const [jobId, job] of this.activeJobs) {
+    this.activeJobs.forEach((job, jobId) => {
       if (job.userId === userId) {
         userJobs.push(job);
       }
-    }
+    });
 
-    for (const [jobId, job] of this.jobHistory) {
+    this.jobHistory.forEach((job, jobId) => {
       if (job.userId === userId && 
           Date.now() - new Date(job.completedAt).getTime() < 3600000) { // Last hour
         userJobs.push(job);
       }
-    }
+    });
 
     return userJobs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }

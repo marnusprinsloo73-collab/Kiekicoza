@@ -12,6 +12,7 @@ import "./types";
 import { payfastService } from "./payfast";
 import { createCloudStorageService } from "./cloud-storage";
 import { securityService } from "./security-service";
+import { bulkOperationsService } from "./bulk-operations";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -1032,6 +1033,221 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedPhoto);
     } catch (error) {
       res.status(500).json({ error: "Failed to add watermark" });
+    }
+  });
+
+  // Bulk Operations API Endpoints
+  app.post("/api/photos/bulk-upload", requireAuth, upload.array('photos', 50), async (req, res) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No files uploaded" });
+      }
+
+      const { eventId, folderId, ...metadata } = req.body;
+      
+      if (!eventId) {
+        return res.status(400).json({ error: "Event ID is required" });
+      }
+
+      // Verify user owns the event
+      const event = await storage.getEvent(parseInt(eventId));
+      const userId = req.session.userId!;
+      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const jobId = await bulkOperationsService.startBulkUpload(
+        files,
+        metadata,
+        userId,
+        parseInt(eventId),
+        folderId ? parseInt(folderId) : undefined
+      );
+
+      res.json({ jobId, totalFiles: files.length });
+    } catch (error) {
+      console.error("Bulk upload error:", error);
+      res.status(500).json({ error: "Failed to start bulk upload" });
+    }
+  });
+
+  app.post("/api/photos/bulk-delete", requireAuth, async (req, res) => {
+    try {
+      const { photoIds } = req.body;
+      if (!Array.isArray(photoIds) || photoIds.length === 0) {
+        return res.status(400).json({ error: "Photo IDs array is required" });
+      }
+
+      const jobId = await bulkOperationsService.startBulkDelete(
+        photoIds,
+        req.session.userId!
+      );
+
+      res.json({ jobId, totalPhotos: photoIds.length });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to start bulk delete" });
+    }
+  });
+
+  app.post("/api/photos/bulk-tag", requireAuth, async (req, res) => {
+    try {
+      const { photoIds, tags, operation } = req.body;
+      
+      if (!Array.isArray(photoIds) || photoIds.length === 0) {
+        return res.status(400).json({ error: "Photo IDs array is required" });
+      }
+      
+      if (!Array.isArray(tags) || tags.length === 0) {
+        return res.status(400).json({ error: "Tags array is required" });
+      }
+      
+      if (!['add', 'remove', 'replace'].includes(operation)) {
+        return res.status(400).json({ error: "Operation must be 'add', 'remove', or 'replace'" });
+      }
+
+      const jobId = await bulkOperationsService.startBulkTagOperation(
+        photoIds,
+        tags,
+        operation,
+        req.session.userId!
+      );
+
+      res.json({ jobId, totalPhotos: photoIds.length });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to start bulk tag operation" });
+    }
+  });
+
+  app.post("/api/photos/bulk-move", requireAuth, async (req, res) => {
+    try {
+      const { photoIds, targetFolderId } = req.body;
+      
+      if (!Array.isArray(photoIds) || photoIds.length === 0) {
+        return res.status(400).json({ error: "Photo IDs array is required" });
+      }
+      
+      if (!targetFolderId) {
+        return res.status(400).json({ error: "Target folder ID is required" });
+      }
+
+      const jobId = await bulkOperationsService.startBulkMove(
+        photoIds,
+        parseInt(targetFolderId),
+        req.session.userId!
+      );
+
+      res.json({ jobId, totalPhotos: photoIds.length });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to start bulk move operation" });
+    }
+  });
+
+  app.get("/api/jobs/:jobId", requireAuth, async (req, res) => {
+    try {
+      const jobId = req.params.jobId;
+      const job = bulkOperationsService.getJobStatus(jobId);
+      
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+      
+      if (job.userId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      res.json(job);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get job status" });
+    }
+  });
+
+  app.get("/api/jobs", requireAuth, async (req, res) => {
+    try {
+      const jobs = bulkOperationsService.getUserJobs(req.session.userId!);
+      res.json(jobs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get user jobs" });
+    }
+  });
+
+  app.post("/api/jobs/:jobId/cancel", requireAuth, async (req, res) => {
+    try {
+      const jobId = req.params.jobId;
+      const cancelled = await bulkOperationsService.cancelJob(jobId, req.session.userId!);
+      
+      if (!cancelled) {
+        return res.status(404).json({ error: "Job not found or cannot be cancelled" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to cancel job" });
+    }
+  });
+
+  app.post("/api/jobs/:jobId/retry", requireAuth, async (req, res) => {
+    try {
+      const jobId = req.params.jobId;
+      const retried = await bulkOperationsService.retryFailedUploads(jobId, req.session.userId!);
+      
+      if (!retried) {
+        return res.status(404).json({ error: "Job not found or cannot be retried" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to retry job" });
+    }
+  });
+
+  app.post("/api/jobs/:jobId/resume", requireAuth, async (req, res) => {
+    try {
+      const jobId = req.params.jobId;
+      const resumed = await bulkOperationsService.resumeBulkUpload(jobId);
+      
+      if (!resumed) {
+        return res.status(404).json({ error: "Job not found or cannot be resumed" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to resume job" });
+    }
+  });
+
+  // Security Management Endpoints
+  app.get("/api/security/quarantine", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const quarantinedFiles = await securityService.getQuarantinedFiles();
+      res.json(quarantinedFiles);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get quarantined files" });
+    }
+  });
+
+  app.post("/api/security/quarantine/:hash/release", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const hash = req.params.hash;
+      const released = await securityService.releaseFromQuarantine(hash);
+      
+      if (!released) {
+        return res.status(404).json({ error: "File not found in quarantine" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to release from quarantine" });
+    }
+  });
+
+  // Cloud Storage Health Check
+  app.get("/api/storage/health", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const healthStatus = await cloudStorage.healthCheck();
+      res.json(healthStatus);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check storage health" });
     }
   });
 

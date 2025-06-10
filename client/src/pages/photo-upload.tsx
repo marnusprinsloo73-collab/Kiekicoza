@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -7,12 +7,35 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Upload, X, Plus, Loader2, ImageIcon } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, Upload, X, Plus, Loader2, ImageIcon, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { formatFileSize } from "@/lib/utils";
+import { EnhancedUploadZone } from "@/components/enhanced-upload-zone";
 import type { Event, Folder, InsertPhoto } from "@shared/schema";
+
+interface FileWithPreview extends File {
+  id: string;
+  preview?: string;
+  status?: 'pending' | 'uploading' | 'completed' | 'error';
+  error?: string;
+}
+
+interface BulkUploadJob {
+  id: string;
+  files: Array<{
+    id: string;
+    status: 'pending' | 'processing' | 'completed' | 'failed' | 'security_rejected';
+    progress: number;
+    error?: string;
+  }>;
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'partial';
+  totalFiles: number;
+  completedFiles: number;
+  failedFiles: number;
+}
 
 export default function PhotoUpload() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -21,12 +44,14 @@ export default function PhotoUpload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<FileWithPreview[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [uploading, setUploading] = useState(false);
   const [selectedFolder, setSelectedFolder] = useState<number | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<BulkUploadJob | null>(null);
 
   // Fetch event details
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
