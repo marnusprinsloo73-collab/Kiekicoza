@@ -10,6 +10,8 @@ import { insertEventSchema, insertFolderSchema, insertPhotoSchema, insertOrderSc
 import { z } from "zod";
 import "./types";
 import { payfastService } from "./payfast";
+import { createCloudStorageService } from "./cloud-storage";
+import { securityService } from "./security-service";
 
 // Configure multer for file uploads
 const upload = multer({

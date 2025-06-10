@@ -146,13 +146,15 @@ export default function PhotoUpload() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const validFiles = files.filter(file => {
-      const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type);
+      const validMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+      const validExtensions = /\.(jpe?g|png|webp|heic?|heif)$/i;
+      const isValidType = validMimeTypes.includes(file.type) || validExtensions.test(file.name);
       const isValidSize = file.size <= 25 * 1024 * 1024; // 25MB
       
       if (!isValidType) {
         toast({
           title: "Invalid File Type",
-          description: `${file.name} is not a supported image format.`,
+          description: `${file.name} is not a supported image format. Supported: JPEG, PNG, WebP, HEIC, HEIF`,
           variant: "destructive"
         });
         return false;
@@ -338,7 +340,7 @@ export default function PhotoUpload() {
                     <input
                       type="file"
                       multiple
-                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                       onChange={handleFileSelect}
                       className="hidden"
                       id="photo-upload"
@@ -347,7 +349,7 @@ export default function PhotoUpload() {
                       <ImageIcon className="w-12 h-12 mx-auto text-gray-400 mb-4" />
                       <p className="text-lg font-medium mb-2">Upload your photos</p>
                       <p className="text-sm text-gray-500 mb-4">
-                        Drag and drop or click to select (JPEG, PNG, WebP, max 25MB each)
+                        Drag and drop or click to select (JPEG, PNG, WebP, HEIC, HEIF, max 25MB each)
                       </p>
                       <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
                         <Upload className="w-4 h-4 mr-2" />
