@@ -445,8 +445,8 @@ export class BulkOperationsService {
   }
 
   // Get all active jobs for a user
-  getUserJobs(userId: number): any[] {
-    const userJobs = [];
+  getUserJobs(userId: number): Array<BulkUploadJob | BulkDeleteJob | BulkTagJob | BulkMoveJob> {
+    const userJobs: Array<BulkUploadJob | BulkDeleteJob | BulkTagJob | BulkMoveJob> = [];
     
     this.activeJobs.forEach((job, jobId) => {
       if (job.userId === userId) {
