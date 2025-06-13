@@ -12,7 +12,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { formatFileSize } from "@/lib/utils";
-import type { Event, Folder, InsertPhoto } from "@shared/schema";
+import type { Event, Folder, InsertPhoto, InsertFolder } from "@shared/schema";
 
 export default function PhotoUpload() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -42,7 +42,7 @@ export default function PhotoUpload() {
 
   // Create folder mutation
   const createFolderMutation = useMutation({
-    mutationFn: async (folderData: any) => {
+    mutationFn: async (folderData: InsertFolder) => {
       const response = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
