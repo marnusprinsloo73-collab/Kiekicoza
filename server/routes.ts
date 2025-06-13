@@ -5,6 +5,7 @@ import path from "path";
 import sharp from "sharp";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
+import fs from "fs";
 import { createServer, Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
@@ -83,6 +84,18 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve uploaded files
+  app.get('/uploads/:filename', (req, res) => {
+    const filename = req.params.filename;
+    const filePath = path.join(process.cwd(), 'uploads', filename);
+    
+    if (fs.existsSync(filePath)) {
+      res.sendFile(filePath);
+    } else {
+      res.status(404).json({ error: 'File not found' });
+    }
+  });
+
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
