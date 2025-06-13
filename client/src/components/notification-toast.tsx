@@ -37,15 +37,19 @@ export function NotificationToast() {
       setCurrentNotification(latestNotification);
       setShowToast(true);
       setLastNotificationId(latestNotification.id);
-
-      // Auto-hide after 5 seconds
-      const timer = setTimeout(() => {
-        setShowToast(false);
-      }, 5000);
-
-      return () => clearTimeout(timer);
     }
   }, [notifications, lastNotificationId, isAuthenticated]);
+
+  useEffect(() => {
+    if (!showToast) return;
+
+    // Auto-hide after 5 seconds
+    const timer = setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [showToast]);
 
   const handleClose = () => {
     setShowToast(false);
