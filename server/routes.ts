@@ -18,6 +18,7 @@ import {
   insertNotificationSchema
 } from "@shared/schema";
 import { payfastService } from "./payfast";
+import { cloudStorage } from "./cloud-storage";
 
 const upload = multer({
   dest: 'uploads/',
@@ -347,29 +348,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           coverImageUrl: null
         };
         
-        // Process cover image if uploaded
+        // Process cover image if uploaded using cloud storage
         if (req.file) {
-          const timestamp = Date.now();
-          const randomSuffix = Math.floor(Math.random() * 1000000000);
-          const fileExtension = path.extname(req.file.originalname);
-          const fileName = `coverImage-${timestamp}-${randomSuffix}${fileExtension}`;
-          const finalPath = path.join('uploads', fileName);
-          
-          // Move and process the uploaded file
-          fs.renameSync(req.file.path, finalPath);
-          
-          // Convert HEIC to JPEG if needed
-          if (['.heic', '.heif'].includes(fileExtension.toLowerCase())) {
-            const jpegPath = path.join('uploads', `coverImage-${timestamp}-${randomSuffix}.jpg`);
-            await sharp(finalPath)
-              .jpeg({ quality: 90 })
-              .toFile(jpegPath);
-            
-            fs.unlinkSync(finalPath); // Remove original HEIC file
-            baseEventData.coverImageUrl = `/uploads/coverImage-${timestamp}-${randomSuffix}.jpg`;
-          } else {
-            baseEventData.coverImageUrl = `/uploads/${fileName}`;
-          }
+          const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
+          baseEventData.coverImageUrl = uploadResult.url;
+          baseEventData.coverStorageProvider = cloudStorage.getStorageInfo().provider;
+          baseEventData.coverStorageKey = uploadResult.key;
         }
         
         eventData = baseEventData;
@@ -415,7 +399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fixed: Photo upload with proper folder assignment
+  // Enhanced photo upload with cloud storage support
   app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
     try {
       const file = req.file;
@@ -431,31 +415,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         metadata = {};
       }
       
-      // Sanitize filename to prevent path traversal
-      const sanitizedFilename = path.basename(file.filename);
-      const thumbnailFilename = `thumb_${sanitizedFilename}`;
-      const thumbnailPath = path.join('uploads', thumbnailFilename);
+      // Upload to cloud storage (or local fallback)
+      const uploadResult = await cloudStorage.uploadPhoto(file, 'photo');
       
-      try {
-        await sharp(file.path)
-          .resize(400, 400, { 
-            fit: 'cover', 
-            position: 'center' 
-          })
-          .jpeg({ quality: 80, progressive: true })
-          .toFile(thumbnailPath);
-      } catch (error) {
-        console.error('Thumbnail generation error:', error);
-      }
-      
-      // Fixed: Ensure photos are assigned to the correct folder
+      // Create photo record with cloud storage metadata
       const photoData = insertPhotoSchema.parse({
         ...metadata,
-        url: `/uploads/${sanitizedFilename}`,
-        thumbnailUrl: `/uploads/${thumbnailFilename}`,
+        url: uploadResult.url,
+        thumbnailUrl: uploadResult.thumbnailUrl,
         uploaderId: req.session.userId,
-        // Maintain folder assignment from upload form
-        folderId: metadata?.folderId || null
+        folderId: metadata?.folderId || null,
+        // Cloud storage metadata
+        storageProvider: cloudStorage.getStorageInfo().provider,
+        storageKey: uploadResult.key,
+        thumbnailKey: uploadResult.thumbnailKey,
+        fileSize: uploadResult.size,
+        contentType: uploadResult.contentType
       });
       
       // Verify user owns the event

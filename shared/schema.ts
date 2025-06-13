@@ -25,6 +25,9 @@ export const events = pgTable("events", {
   schoolAffiliation: text("school_affiliation"), // oranje_meisieskool, general
   tags: text("tags").array(),
   coverImageUrl: text("cover_image_url"),
+  // Cloud storage fields for cover image
+  coverStorageProvider: text("cover_storage_provider").default("local"),
+  coverStorageKey: text("cover_storage_key"),
   organizerId: integer("organizer_id").notNull(),
   collaboratorIds: integer("collaborator_ids").array().default([]),
   createdAt: timestamp("created_at").defaultNow(),
@@ -59,6 +62,12 @@ export const photos = pgTable("photos", {
   tags: text("tags").array(),
   metadata: text("metadata"), // JSON string
   uploaderId: integer("uploader_id").notNull(),
+  // Cloud storage fields
+  storageProvider: text("storage_provider").default("local"), // "local", "aws", "gcp", etc
+  storageKey: text("storage_key"), // Unique key in cloud storage
+  thumbnailKey: text("thumbnail_key"), // Thumbnail key in cloud storage
+  fileSize: integer("file_size"), // File size in bytes
+  contentType: text("content_type"), // MIME type
   createdAt: timestamp("created_at").defaultNow(),
 });
 
