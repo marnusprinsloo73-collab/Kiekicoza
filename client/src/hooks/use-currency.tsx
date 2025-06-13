@@ -58,9 +58,14 @@ const fetchExchangeRates = async (): Promise<ExchangeRates> => {
 };
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currentCurrency, setCurrentCurrency] = useState<string>(() => {
-    return localStorage.getItem('selectedCurrency') || 'ZAR';
-  });
+  const [currentCurrency, setCurrentCurrency] = useState<string>('ZAR');
+
+  useEffect(() => {
+    const savedCurrency = localStorage.getItem('selectedCurrency');
+    if (savedCurrency) {
+      setCurrentCurrency(savedCurrency);
+    }
+  }, []);
 
   const { data: exchangeRates = {}, isLoading } = useQuery({
     queryKey: ['exchange-rates'],

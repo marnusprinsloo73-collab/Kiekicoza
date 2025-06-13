@@ -250,8 +250,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         metadata = {};
       }
       
-      // Generate optimized thumbnail
-      const thumbnailFilename = `thumb_${file.filename}`;
+      // Sanitize filename to prevent path traversal
+      const sanitizedFilename = path.basename(file.filename);
+      const thumbnailFilename = `thumb_${sanitizedFilename}`;
       const thumbnailPath = path.join('uploads', thumbnailFilename);
       
       try {
@@ -269,7 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Fixed: Ensure photos are assigned to the correct folder
       const photoData = insertPhotoSchema.parse({
         ...metadata,
-        url: `/uploads/${file.filename}`,
+        url: `/uploads/${sanitizedFilename}`,
         thumbnailUrl: `/uploads/${thumbnailFilename}`,
         uploaderId: req.session.userId,
         // Maintain folder assignment from upload form

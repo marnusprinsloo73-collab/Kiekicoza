@@ -351,6 +351,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async searchFolders(eventId: number, query: string): Promise<Folder[]> {
+    const sanitizedQuery = `%${query.replace(/[%_\\]/g, '\\$&')}%`;
     return await db
       .select()
       .from(folders)
@@ -359,9 +360,9 @@ export class DatabaseStorage implements IStorage {
           eq(folders.eventId, eventId),
           eq(folders.isArchived, false),
           or(
-            like(folders.name, `%${query}%`),
-            like(folders.description, `%${query}%`),
-            like(folders.path, `%${query}%`)
+            like(folders.name, sanitizedQuery),
+            like(folders.description, sanitizedQuery),
+            like(folders.path, sanitizedQuery)
           )
         )
       )
@@ -482,9 +483,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async searchPhotos(query: string): Promise<Photo[]> {
+    const sanitizedQuery = `%${query.replace(/[%_\\]/g, '\\$&')}%`;
     return await db.select().from(photos).where(
       or(
-        like(photos.title, `%${query}%`)
+        like(photos.title, sanitizedQuery)
         // Note: For array field search, would need custom SQL or jsonb operators
       )
     );

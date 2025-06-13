@@ -62,8 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     const userData = await response.json();
     setUser(userData);
-    // Force re-check auth state after login
-    setTimeout(checkAuth, 100);
     return userData;
   };
 
