@@ -1,12 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit, Trash2 } from "lucide-react";
+import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import type { Event } from "@shared/schema";
 
@@ -20,8 +18,6 @@ interface Stats {
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
@@ -31,35 +27,6 @@ export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: [`/api/users/${user?.id}/stats`],
     enabled: !!user?.id,
-  });
-
-  // Delete event mutation
-  const deleteEventMutation = useMutation({
-    mutationFn: async (eventId: number) => {
-      const response = await fetch(`/api/events/${eventId}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to delete event');
-      }
-    },
-    onSuccess: () => {
-      toast({
-        title: "Event Deleted",
-        description: "Event has been deleted successfully.",
-      });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/events`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/stats`] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to delete event. Please try again.",
-        variant: "destructive"
-      });
-    }
   });
 
   useEffect(() => {
@@ -267,36 +234,6 @@ export default function Dashboard() {
                                 <Edit className="w-4 h-4" />
                               </Link>
                             </Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-red-600 hover:text-red-700"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Event</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Are you sure you want to delete "{event.name}"? This action cannot be undone.
-                                    All photos and folders associated with this event will also be deleted.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => deleteEventMutation.mutate(event.id)}
-                                    className="bg-red-600 hover:bg-red-700"
-                                    disabled={deleteEventMutation.isPending}
-                                  >
-                                    Delete Event
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
                           </div>
                         </td>
                       </tr>
