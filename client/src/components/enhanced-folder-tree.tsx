@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+// Breadcrumb components - using simple div implementation since ui/breadcrumb may not exist
 import { 
   Folder, 
   FolderOpen, 
@@ -509,29 +509,29 @@ export function EnhancedFolderTree({
       {showBreadcrumbs && breadcrumbPath.length > 0 && (
         <Card>
           <CardContent className="p-3">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink onClick={() => onSelectFolder?.(null)}>
-                    Event Root
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {breadcrumbPath.map((folder, index) => (
-                  <div key={folder.id} className="flex items-center">
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem>
-                      {index === breadcrumbPath.length - 1 ? (
-                        <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink onClick={() => onSelectFolder?.(folder)}>
-                          {folder.name}
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                  </div>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
+            <div className="flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => onSelectFolder?.(null)}
+                className="text-blue-600 hover:text-blue-800 hover:underline"
+              >
+                Event Root
+              </button>
+              {breadcrumbPath.map((folder, index) => (
+                <div key={folder.id} className="flex items-center gap-2">
+                  <span className="text-gray-400">/</span>
+                  {index === breadcrumbPath.length - 1 ? (
+                    <span className="font-medium text-gray-900">{folder.name}</span>
+                  ) : (
+                    <button 
+                      onClick={() => onSelectFolder?.(folder)}
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                    >
+                      {folder.name}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}
