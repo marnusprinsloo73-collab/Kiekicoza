@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EventCard } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Search, Filter } from "lucide-react";
 import type { Event } from "@shared/schema";
 
@@ -11,10 +12,15 @@ export default function Events() {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [timeFilter, setTimeFilter] = useState("");
+  const queryClient = useQueryClient();
 
   const { data: events = [], isLoading } = useQuery<Event[]>({
     queryKey: ["/api/events"],
   });
+
+  const handleRefresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+  };
 
   const filteredEvents = events.filter((event) => {
     const matchesSearch = searchQuery === "" || 
@@ -30,7 +36,8 @@ export default function Events() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PullToRefresh onRefresh={handleRefresh}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl lg:text-4xl font-bold text-[#2C3E50] mb-4">
@@ -135,7 +142,8 @@ export default function Events() {
             Showing {filteredEvents.length} of {events.length} events
           </div>
         )}
-      </div>
+        </div>
+      </PullToRefresh>
     </div>
   );
 }
