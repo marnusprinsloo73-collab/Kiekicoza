@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { FormLayout } from "@/components/layout-wrapper";
 import type { Event } from "@shared/schema";
 
 export default function EditEvent() {
@@ -193,8 +194,10 @@ export default function EditEvent() {
   }
 
   // Check if user owns this event or is a collaborator
-  const canEdit = event.organizerId === user?.id || 
-                  (event.collaboratorIds && event.collaboratorIds.includes(user?.id));
+  const canEdit = user?.id && (
+    event.organizerId === user.id || 
+    (event.collaboratorIds && event.collaboratorIds.includes(user.id))
+  );
   
   if (!canEdit) {
     return (
@@ -300,16 +303,30 @@ export default function EditEvent() {
     formDataToSend.append('name', formData.name.trim());
     formDataToSend.append('description', formData.description.trim() || '');
     formDataToSend.append('location', formData.location.trim() || '');
-    formDataToSend.append('startDate', formData.startDate?.toISOString() || '');
-    formDataToSend.append('endDate', formData.endDate?.toISOString() || '');
+    
+    if (formData.startDate) {
+      formDataToSend.append('startDate', formData.startDate.toISOString());
+    }
+    
+    if (formData.endDate) {
+      formDataToSend.append('endDate', formData.endDate.toISOString());
+    }
+    
     formDataToSend.append('isPublic', formData.isPublic.toString());
     formDataToSend.append('category', formData.category);
+    formDataToSend.append('status', formData.status);
+    
     if (formData.schoolAffiliation && formData.schoolAffiliation !== 'none') {
       formDataToSend.append('schoolAffiliation', formData.schoolAffiliation);
     }
-    formDataToSend.append('tags', JSON.stringify(formData.tags));
-    formDataToSend.append('status', formData.status);
-    formDataToSend.append('collaborators', JSON.stringify(formData.collaborators));
+    
+    if (formData.tags.length > 0) {
+      formDataToSend.append('tags', JSON.stringify(formData.tags));
+    }
+    
+    if (formData.collaborators.length > 0) {
+      formDataToSend.append('collaborators', JSON.stringify(formData.collaborators));
+    }
     
     if (formData.coverImage) {
       formDataToSend.append('coverImage', formData.coverImage);
@@ -323,35 +340,30 @@ export default function EditEvent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center">
-            <Button asChild variant="ghost" className="mr-4">
-              <Link href="/dashboard">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
-              </Link>
+    <FormLayout
+      title="Edit Event"
+      subtitle="Update your event details"
+      backButton={
+        <Button asChild variant="ghost" className="mr-4 touch-feedback">
+          <Link href="/dashboard">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dashboard
+          </Link>
+        </Button>
+      }
+      actions={
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" size="sm" className="touch-feedback">
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Event
             </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-[#2C3E50]">Edit Event</h1>
-              <p className="text-[#6C757D] mt-1">Update your event details</p>
-            </div>
-          </div>
-          
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Event
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Event</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Are you sure you want to delete "{event.name}"? This action cannot be undone.
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Event</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete "{event.name}"? This action cannot be undone.
                   All photos and folders associated with this event will also be deleted.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -368,14 +380,9 @@ export default function EditEvent() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xl text-[#2C3E50]">Event Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-6">
               {/* Event Name */}
               <div className="space-y-2">
                 <Label htmlFor="name">Event Name *</Label>
@@ -642,9 +649,6 @@ export default function EditEvent() {
                 </Button>
               </div>
             </form>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    </FormLayout>
   );
 }
