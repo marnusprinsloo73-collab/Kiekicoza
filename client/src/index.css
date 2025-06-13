@@ -52,6 +52,126 @@
   }
 }
 
+/* Enhanced Mobile Optimizations */
+@media (max-width: 768px) {
+  /* Better button spacing and sizing */
+  .mobile-optimized-buttons {
+    gap: 12px;
+    padding: 16px;
+  }
+  
+  .mobile-optimized-buttons button {
+    min-height: 48px;
+    padding: 12px 20px;
+    font-size: 16px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  
+  /* Improved card layouts */
+  .mobile-card {
+    margin: 8px;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  }
+  
+  .mobile-card-content {
+    padding: 20px;
+  }
+  
+  /* Event detail page optimizations */
+  .event-header-mobile {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  
+  .event-meta-mobile {
+    gap: 12px;
+    margin: 16px 0;
+  }
+  
+  .event-actions-mobile {
+    padding: 16px;
+    gap: 12px;
+    position: sticky;
+    bottom: 0;
+    background: white;
+    border-top: 1px solid #e5e7eb;
+  }
+  
+  /* Folder structure improvements */
+  .folder-item-mobile {
+    padding: 16px;
+    margin: 8px 0;
+    border-radius: 12px;
+    background: #f8f9fa;
+  }
+  
+  .folder-item-mobile:active {
+    background: #e9ecef;
+    transform: scale(0.98);
+  }
+  
+  /* Safe area handling for iOS */
+  .safe-area-bottom {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  
+  .safe-area-top {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
+/* Improved responsive breakpoints */
+@media (max-width: 480px) {
+  .container-xs {
+    padding: 12px;
+  }
+  
+  .text-responsive {
+    font-size: 14px;
+  }
+  
+  .button-stack {
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  .button-stack button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Touch-friendly interactions */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.touch-feedback {
+  transition: all 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-feedback:active {
+  transform: scale(0.95);
+  opacity: 0.8;
+}
+
+/* Keyboard handling */
+.keyboard-open .bottom-navigation {
+  transform: translateY(100%);
+}
+
+.keyboard-open .floating-action {
+  bottom: 20px;
+}
+
 /* Mobile optimizations */
 @layer base {
   * {

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { SocialShare } from "@/components/social-share";
 import { FolderGalleryTree } from "@/components/folder-gallery-tree";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,6 +14,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { MobileOptimizationManager } from "@/lib/mobile-optimizations";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
