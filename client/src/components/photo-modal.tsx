@@ -25,7 +25,13 @@ export function PhotoModal({
   onRemoveFromCart,
   isInCart,
 }: PhotoModalProps) {
-  const metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
+  let metadata: any = {};
+  try {
+    metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
+  } catch (error) {
+    console.error('Failed to parse photo metadata:', error);
+    metadata = {};
+  }
   const { formatPrice } = useCurrency();
   const { toast } = useToast();
   const [photographer, setPhotographer] = useState<User | null>(null);

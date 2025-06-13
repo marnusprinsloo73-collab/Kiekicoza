@@ -242,7 +242,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No photo uploaded" });
       }
 
-      const metadata = JSON.parse(req.body.metadata || '{}');
+      let metadata: any = {};
+      try {
+        metadata = JSON.parse(req.body.metadata || '{}');
+      } catch (error) {
+        console.error('Failed to parse metadata:', error);
+        metadata = {};
+      }
       
       // Generate optimized thumbnail
       const thumbnailFilename = `thumb_${file.filename}`;
@@ -267,7 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         thumbnailUrl: `/uploads/${thumbnailFilename}`,
         uploaderId: req.session.userId,
         // Maintain folder assignment from upload form
-        folderId: metadata.folderId || null
+        folderId: metadata?.folderId || null
       });
       
       // Verify user owns the event
