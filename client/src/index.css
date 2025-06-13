@@ -117,6 +117,7 @@ input, textarea, select {
   font-size: 16px;
   line-height: 1.5;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%;
 }
 
 .form-field:focus {
@@ -127,8 +128,8 @@ input, textarea, select {
 
 /* Button consistency */
 .btn-primary {
-  background-color: #F39C12;
-  color: white;
+  background-color: #F39C12 !important;
+  color: white !important;
   border: none;
   border-radius: 8px;
   padding: 12px 24px;
@@ -140,7 +141,7 @@ input, textarea, select {
 }
 
 .btn-primary:hover {
-  background-color: #e67e22;
+  background-color: #e67e22 !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(243, 156, 18, 0.3);
 }
@@ -165,6 +166,44 @@ input, textarea, select {
 .btn-secondary:hover {
   background-color: #f8f9fa;
   border-color: #adb5bd;
+}
+
+/* Cross-browser compatibility for various browsers */
+@supports (-webkit-appearance: none) {
+  input[type="text"], input[type="email"], input[type="password"], textarea, select {
+    -webkit-appearance: none;
+  }
+}
+
+@supports (-moz-appearance: none) {
+  input[type="text"], input[type="email"], input[type="password"], textarea, select {
+    -moz-appearance: none;
+  }
+}
+
+/* Safari specific fixes */
+@media screen and (-webkit-min-device-pixel-ratio:0) and (min-resolution:.001dpcm) {
+  .form-field {
+    border-radius: 8px;
+  }
+  
+  .btn-primary, .btn-secondary {
+    border-radius: 8px;
+  }
+}
+
+/* Firefox specific fixes */
+@-moz-document url-prefix() {
+  .form-field {
+    border: 1px solid #d1d5db;
+  }
+}
+
+/* Chrome/Edge specific optimizations */
+@supports selector(::-webkit-scrollbar) {
+  .mobile-card {
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* Enhanced Mobile Optimizations */

@@ -24,7 +24,7 @@ import Checkout from "@/pages/checkout";
 import Analytics from "@/pages/analytics";
 import Auth from "@/pages/auth";
 import CreateEvent from "@/pages/create-event-fixed";
-import EditEvent from "@/pages/edit-event";
+import EditEvent from "@/pages/edit-event-fixed";
 import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
