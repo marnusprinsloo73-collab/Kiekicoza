@@ -79,6 +79,14 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   markNotificationRead(id: number): Promise<Notification | undefined>;
   markAllNotificationsRead(userId: number): Promise<boolean>;
+  
+  // Collaborator invite operations
+  createCollaboratorInvite(invite: InsertCollaboratorInvite): Promise<CollaboratorInvite>;
+  getCollaboratorInvite(token: string): Promise<CollaboratorInvite | undefined>;
+  getEventCollaboratorInvites(eventId: number): Promise<CollaboratorInvite[]>;
+  getUserPendingInvites(email: string): Promise<CollaboratorInvite[]>;
+  respondToCollaboratorInvite(token: string, status: 'accepted' | 'declined', userId?: number): Promise<CollaboratorInvite | undefined>;
+  getEventCollaborators(eventId: number): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -664,6 +672,85 @@ export class DatabaseStorage implements IStorage {
       .set({ isRead: true })
       .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
     return true;
+  }
+
+  async createCollaboratorInvite(insertInvite: InsertCollaboratorInvite): Promise<CollaboratorInvite> {
+    const [invite] = await db.insert(collaboratorInvites)
+      .values(insertInvite)
+      .returning();
+    return invite;
+  }
+
+  async getCollaboratorInvite(token: string): Promise<CollaboratorInvite | undefined> {
+    const [invite] = await db.select()
+      .from(collaboratorInvites)
+      .where(eq(collaboratorInvites.inviteToken, token))
+      .limit(1);
+    return invite;
+  }
+
+  async getEventCollaboratorInvites(eventId: number): Promise<CollaboratorInvite[]> {
+    return await db.select()
+      .from(collaboratorInvites)
+      .where(eq(collaboratorInvites.eventId, eventId))
+      .orderBy(desc(collaboratorInvites.createdAt));
+  }
+
+  async getUserPendingInvites(email: string): Promise<CollaboratorInvite[]> {
+    return await db.select()
+      .from(collaboratorInvites)
+      .where(
+        and(
+          eq(collaboratorInvites.inviteeEmail, email),
+          eq(collaboratorInvites.status, "pending"),
+          gt(collaboratorInvites.expiresAt, new Date())
+        )
+      )
+      .orderBy(desc(collaboratorInvites.createdAt));
+  }
+
+  async respondToCollaboratorInvite(token: string, status: 'accepted' | 'declined', userId?: number): Promise<CollaboratorInvite | undefined> {
+    try {
+      const [updatedInvite] = await db.update(collaboratorInvites)
+        .set({
+          status,
+          respondedAt: new Date(),
+          ...(userId && { inviteeUserId: userId })
+        })
+        .where(eq(collaboratorInvites.inviteToken, token))
+        .returning();
+
+      // If accepted, add user to event collaborators
+      if (status === 'accepted' && updatedInvite && userId) {
+        const event = await this.getEvent(updatedInvite.eventId);
+        if (event) {
+          const currentCollaborators = event.collaboratorIds || [];
+          if (!currentCollaborators.includes(userId)) {
+            await db.update(events)
+              .set({
+                collaboratorIds: [...currentCollaborators, userId]
+              })
+              .where(eq(events.id, updatedInvite.eventId));
+          }
+        }
+      }
+
+      return updatedInvite;
+    } catch (error) {
+      console.error("Error responding to collaborator invite:", error);
+      return undefined;
+    }
+  }
+
+  async getEventCollaborators(eventId: number): Promise<User[]> {
+    const event = await this.getEvent(eventId);
+    if (!event || !event.collaboratorIds?.length) {
+      return [];
+    }
+
+    return await db.select()
+      .from(users)
+      .where(inArray(users.id, event.collaboratorIds));
   }
 }
 

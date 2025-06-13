@@ -107,6 +107,19 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const collaboratorInvites = pgTable("collaborator_invites", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").notNull(),
+  inviterUserId: integer("inviter_user_id").notNull(),
+  inviteeEmail: text("invitee_email").notNull(),
+  inviteeUserId: integer("invitee_user_id"), // null if user doesn't exist yet
+  status: text("status").notNull().default("pending"), // "pending", "accepted", "declined"
+  inviteToken: text("invite_token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -150,6 +163,11 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertCollaboratorInviteSchema = createInsertSchema(collaboratorInvites).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Event = typeof events.$inferSelect;
@@ -166,3 +184,5 @@ export type Download = typeof downloads.$inferSelect;
 export type InsertDownload = z.infer<typeof insertDownloadSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;
+export type InsertCollaboratorInvite = z.infer<typeof insertCollaboratorInviteSchema>;
