@@ -14,7 +14,7 @@ import type { Folder as FolderType } from "@shared/schema";
 
 interface FolderGalleryTreeProps {
   eventId: number;
-  onSelectGallery?: (folderId: number) => void;
+  onSelectGallery?: (folderId: number | null) => void;
   isPhotographerView?: boolean;
 }
 
@@ -116,9 +116,12 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
   const handleItemClick = (node: TreeNode, path: number[]) => {
     setSelectedPath(path);
-    if (node.type === 'gallery' && onSelectGallery) {
+    // Always call onSelectGallery for both folders and galleries to enable filtering
+    if (onSelectGallery) {
       onSelectGallery(node.id);
-    } else if (node.type === 'folder') {
+    }
+    // For folders, also toggle expansion
+    if (node.type === 'folder') {
       toggleExpanded(node.id);
     }
   };
@@ -303,6 +306,23 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           </div>
         ) : (
           <div className="space-y-1">
+            {/* View All Photos Option */}
+            <div
+              className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 transition-colors ${
+                selectedPath.length === 0 ? 'bg-blue-100 border border-blue-300' : ''
+              }`}
+              onClick={() => {
+                setSelectedPath([]);
+                if (onSelectGallery) {
+                  onSelectGallery(null);
+                }
+              }}
+            >
+              <Image className="w-4 h-4 text-purple-600" />
+              <span className="flex-1 text-sm font-medium">View All Photos</span>
+              <Badge variant="outline" className="text-xs">All</Badge>
+            </div>
+            
             {tree.map(node => renderNode(node))}
           </div>
         )}
