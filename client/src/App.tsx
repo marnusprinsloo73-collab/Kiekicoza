@@ -30,6 +30,7 @@ import Downloads from "@/pages/downloads";
 import OMS from "@/pages/oms";
 import { ShareEventPage } from "@/pages/share-event";
 import FolderManagement from "@/pages/folder-management";
+import EnhancedFolderManagement from "@/pages/enhanced-folder-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -44,7 +45,8 @@ function Router() {
           <Route path="/events/:id" component={EventDetail} />
           <Route path="/events/:id/share" component={ShareEventPage} />
           <Route path="/events/:eventId/upload" component={PhotoUpload} />
-          <Route path="/events/:eventId/folders" component={FolderManagement} />
+          <Route path="/events/:eventId/folders" component={EnhancedFolderManagement} />
+          <Route path="/events/:eventId/folders/legacy" component={FolderManagement} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/checkout/success" component={CheckoutSuccess} />

@@ -15,9 +15,8 @@ import type { Event, Folder as FolderType } from "@shared/schema";
 
 export default function FolderManagement() {
   const { eventId } = useParams<{ eventId: string }>();
-  const [newFolderName, setNewFolderName] = useState("");
-  const [newFolderType, setNewFolderType] = useState<"folder" | "gallery">("folder");
-  const [selectedParent, setSelectedParent] = useState<string>("none");
+  const [selectedFolder, setSelectedFolder] = useState<FolderType | null>(null);
+  const [activeTab, setActiveTab] = useState("tree");
 
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
