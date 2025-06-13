@@ -107,7 +107,11 @@ export default function Upload() {
       name: newFolderName.trim(),
       eventId: parseInt(selectedEventId),
       parentFolderId: null,
+      type: "folder",
       isPublic: true,
+      depth: 0,
+      path: "",
+      sortOrder: 0
     });
   };
 

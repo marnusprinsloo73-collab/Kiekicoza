@@ -629,15 +629,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isArchived: false
       });
       
-      // Verify user owns the event
+      // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(folderData.eventId);
-      if (!event || event.organizerId !== req.session.userId) {
+      const userId = req.session.userId!;
+      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
         return res.status(403).json({ error: "Access denied" });
       }
       
       const folder = await storage.createFolder(folderData);
       res.status(201).json(folder);
     } catch (error) {
+      console.error("Folder creation error:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid folder data", details: error.errors });
       }

@@ -42,7 +42,7 @@ export default function PhotoUpload() {
 
   // Create folder mutation
   const createFolderMutation = useMutation({
-    mutationFn: async (folderData: { name: string; eventId: number }) => {
+    mutationFn: async (folderData: any) => {
       const response = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -182,7 +182,13 @@ export default function PhotoUpload() {
     
     await createFolderMutation.mutateAsync({
       name: newFolderName.trim(),
-      eventId: parseInt(eventId)
+      eventId: parseInt(eventId),
+      parentFolderId: null,
+      type: "folder",
+      isPublic: true,
+      depth: 0,
+      path: "",
+      sortOrder: 0
     });
   };
 
