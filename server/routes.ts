@@ -4,6 +4,7 @@ import multer from "multer";
 import path from "path";
 import sharp from "sharp";
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 import { createServer, Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
@@ -349,6 +350,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid folder data", details: error.errors });
       }
       res.status(500).json({ error: "Failed to create folder" });
+    }
+  });
+
+  // Collaborator invitation endpoints
+  app.post("/api/events/:eventId/invites", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const userId = req.session.userId!;
+      const { email } = req.body;
+
+      if (!email || typeof email !== 'string') {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      // Verify user owns the event
+      const event = await storage.getEvent(eventId);
+      if (!event || event.organizerId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Check if user exists
+      const inviteeUser = await storage.getUserByEmail(email);
+      
+      // Generate unique invite token and expiry (7 days)
+      const inviteToken = crypto.randomUUID();
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      const inviteData = {
+        eventId,
+        inviterUserId: userId,
+        inviteeEmail: email,
+        inviteeUserId: inviteeUser?.id || null,
+        inviteToken,
+        expiresAt
+      };
+
+      const invite = await storage.createCollaboratorInvite(inviteData);
+
+      // Create notification if user exists
+      if (inviteeUser) {
+        await storage.createNotification({
+          userId: inviteeUser.id,
+          type: "collaborator_invite",
+          title: "Collaboration Invitation",
+          message: `You've been invited to collaborate on "${event.name}"`,
+          eventId: eventId
+        });
+      }
+
+      res.status(201).json(invite);
+    } catch (error) {
+      console.error("Invite creation error:", error);
+      res.status(500).json({ error: "Failed to create invitation" });
+    }
+  });
+
+  app.get("/api/events/:eventId/invites", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const userId = req.session.userId!;
+
+      // Verify user owns the event
+      const event = await storage.getEvent(eventId);
+      if (!event || event.organizerId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const invites = await storage.getEventCollaboratorInvites(eventId);
+      res.json(invites);
+    } catch (error) {
+      console.error("Fetch invites error:", error);
+      res.status(500).json({ error: "Failed to fetch invitations" });
+    }
+  });
+
+  app.get("/api/events/:eventId/collaborators", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const userId = req.session.userId!;
+
+      // Verify user owns the event or is a collaborator
+      const event = await storage.getEvent(eventId);
+      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const collaborators = await storage.getEventCollaborators(eventId);
+      res.json(collaborators);
+    } catch (error) {
+      console.error("Fetch collaborators error:", error);
+      res.status(500).json({ error: "Failed to fetch collaborators" });
+    }
+  });
+
+  app.post("/api/invites/:token/respond", requireAuth, async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { status } = req.body;
+      const userId = req.session.userId!;
+
+      if (!['accepted', 'declined'].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+
+      // Get the invite
+      const invite = await storage.getCollaboratorInvite(token);
+      if (!invite) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      if (invite.status !== 'pending') {
+        return res.status(400).json({ error: "Invitation already responded to" });
+      }
+
+      if (invite.expiresAt < new Date()) {
+        return res.status(400).json({ error: "Invitation has expired" });
+      }
+
+      // Verify user matches the invite
+      const user = await storage.getUser(userId);
+      if (!user || user.email !== invite.inviteeEmail) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const updatedInvite = await storage.respondToCollaboratorInvite(token, status, userId);
+      res.json(updatedInvite);
+    } catch (error) {
+      console.error("Respond to invite error:", error);
+      res.status(500).json({ error: "Failed to respond to invitation" });
+    }
+  });
+
+  app.get("/api/my-invites", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const invites = await storage.getUserPendingInvites(user.email);
+      res.json(invites);
+    } catch (error) {
+      console.error("Fetch user invites error:", error);
+      res.status(500).json({ error: "Failed to fetch invitations" });
     }
   });
 

@@ -1,5 +1,5 @@
 import { 
-  users, events, folders, photos, orders, carts, downloads, notifications,
+  users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -7,10 +7,11 @@ import {
   type Order, type InsertOrder,
   type Cart, type InsertCart,
   type Download, type InsertDownload,
-  type Notification, type InsertNotification
+  type Notification, type InsertNotification,
+  type CollaboratorInvite, type InsertCollaboratorInvite
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, desc, isNull, count, sql } from "drizzle-orm";
+import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
