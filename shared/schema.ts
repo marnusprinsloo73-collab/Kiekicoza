@@ -33,11 +33,18 @@ export const events = pgTable("events", {
 export const folders = pgTable("folders", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  description: text("description"),
   eventId: integer("event_id").notNull(),
   parentFolderId: integer("parent_folder_id"),
   type: text("type").notNull().default("folder"), // "folder" or "gallery"
   isPublic: boolean("is_public").default(true),
+  depth: integer("depth").notNull().default(0),
+  path: text("path").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  metadata: text("metadata"), // JSON string for additional properties
+  isArchived: boolean("is_archived").default(false),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const photos = pgTable("photos", {

@@ -28,12 +28,20 @@ export interface IStorage {
   
   // Folder operations
   getFolder(id: number): Promise<Folder | undefined>;
-  getEventFolders(eventId: number): Promise<Folder[]>;
+  getEventFolders(eventId: number, includeArchived?: boolean): Promise<Folder[]>;
   getFolderChildren(folderId: number): Promise<Folder[]>;
   getFoldersByType(eventId: number, type: 'folder' | 'gallery', parentFolderId?: number): Promise<Folder[]>;
+  getFolderPath(folderId: number): Promise<Folder[]>;
+  getFolderStats(folderId: number): Promise<{ photoCount: number; childCount: number; lastModified: Date | null }>;
   createFolder(folder: InsertFolder): Promise<Folder>;
   updateFolder(id: number, folder: Partial<Folder>): Promise<Folder | undefined>;
+  moveFolder(folderId: number, newParentId: number | null): Promise<Folder | undefined>;
+  duplicateFolder(folderId: number, newEventId?: number, newParentId?: number): Promise<Folder>;
+  archiveFolder(id: number): Promise<boolean>;
   deleteFolder(id: number): Promise<boolean>;
+  searchFolders(eventId: number, query: string): Promise<Folder[]>;
+  bulkCreateFolders(folders: InsertFolder[]): Promise<Folder[]>;
+  validateFolderStructure(folderId: number, newParentId: number | null): Promise<boolean>;
   
   // Photo operations
   getPhoto(id: number): Promise<Photo | undefined>;
@@ -168,8 +176,13 @@ export class DatabaseStorage implements IStorage {
     return folder || undefined;
   }
 
-  async getEventFolders(eventId: number): Promise<Folder[]> {
-    return await db.select().from(folders).where(eq(folders.eventId, eventId));
+  async getEventFolders(eventId: number, includeArchived?: boolean): Promise<Folder[]> {
+    if (includeArchived) {
+      return await db.select().from(folders).where(eq(folders.eventId, eventId)).orderBy(folders.sortOrder, folders.name);
+    }
+    return await db.select().from(folders).where(
+      and(eq(folders.eventId, eventId), eq(folders.isArchived, false))
+    ).orderBy(folders.sortOrder, folders.name);
   }
 
   async getFolderChildren(folderId: number): Promise<Folder[]> {
@@ -193,11 +206,220 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createFolder(insertFolder: InsertFolder): Promise<Folder> {
+    // Calculate depth and path for the new folder
+    let depth = 0;
+    let path = insertFolder.name;
+    
+    if (insertFolder.parentFolderId) {
+      const parentFolder = await this.getFolder(insertFolder.parentFolderId);
+      if (parentFolder) {
+        depth = parentFolder.depth + 1;
+        path = parentFolder.path ? `${parentFolder.path}/${insertFolder.name}` : insertFolder.name;
+      }
+    }
+
     const [folder] = await db
       .insert(folders)
-      .values(insertFolder)
+      .values({
+        ...insertFolder,
+        depth,
+        path,
+        updatedAt: new Date()
+      })
       .returning();
     return folder;
+  }
+
+  async getFolderPath(folderId: number): Promise<Folder[]> {
+    const pathFolders: Folder[] = [];
+    let currentFolder = await this.getFolder(folderId);
+    
+    while (currentFolder) {
+      pathFolders.unshift(currentFolder);
+      if (currentFolder.parentFolderId) {
+        currentFolder = await this.getFolder(currentFolder.parentFolderId);
+      } else {
+        break;
+      }
+    }
+    
+    return pathFolders;
+  }
+
+  async getFolderStats(folderId: number): Promise<{ photoCount: number; childCount: number; lastModified: Date | null }> {
+    const [photoCount] = await db
+      .select({ count: count() })
+      .from(photos)
+      .where(eq(photos.folderId, folderId));
+    
+    const [childCount] = await db
+      .select({ count: count() })
+      .from(folders)
+      .where(eq(folders.parentFolderId, folderId));
+
+    const [lastPhoto] = await db
+      .select({ updatedAt: photos.createdAt })
+      .from(photos)
+      .where(eq(photos.folderId, folderId))
+      .orderBy(desc(photos.createdAt))
+      .limit(1);
+
+    return {
+      photoCount: photoCount?.count || 0,
+      childCount: childCount?.count || 0,
+      lastModified: lastPhoto?.updatedAt || null
+    };
+  }
+
+  async moveFolder(folderId: number, newParentId: number | null): Promise<Folder | undefined> {
+    // Validate the move to prevent circular references
+    if (newParentId && !(await this.validateFolderStructure(folderId, newParentId))) {
+      throw new Error('Invalid folder move: would create circular reference');
+    }
+
+    const folder = await this.getFolder(folderId);
+    if (!folder) return undefined;
+
+    // Calculate new depth and path
+    let newDepth = 0;
+    let newPath = folder.name;
+    
+    if (newParentId) {
+      const newParent = await this.getFolder(newParentId);
+      if (newParent) {
+        newDepth = newParent.depth + 1;
+        newPath = newParent.path ? `${newParent.path}/${folder.name}` : folder.name;
+      }
+    }
+
+    // Update the folder
+    const [updatedFolder] = await db
+      .update(folders)
+      .set({
+        parentFolderId: newParentId,
+        depth: newDepth,
+        path: newPath,
+        updatedAt: new Date()
+      })
+      .where(eq(folders.id, folderId))
+      .returning();
+
+    // Update all descendant folders' paths and depths
+    await this.updateDescendantPaths(folderId);
+
+    return updatedFolder;
+  }
+
+  async duplicateFolder(folderId: number, newEventId?: number, newParentId?: number): Promise<Folder> {
+    const originalFolder = await this.getFolder(folderId);
+    if (!originalFolder) {
+      throw new Error('Folder not found');
+    }
+
+    // Create the new folder
+    const newFolder = await this.createFolder({
+      name: `${originalFolder.name} (Copy)`,
+      description: originalFolder.description,
+      eventId: newEventId || originalFolder.eventId,
+      parentFolderId: newParentId || originalFolder.parentFolderId,
+      type: originalFolder.type,
+      isPublic: originalFolder.isPublic,
+      sortOrder: originalFolder.sortOrder,
+      metadata: originalFolder.metadata
+    });
+
+    // Recursively duplicate child folders
+    const children = await this.getFolderChildren(folderId);
+    for (const child of children) {
+      await this.duplicateFolder(child.id, newEventId || originalFolder.eventId, newFolder.id);
+    }
+
+    return newFolder;
+  }
+
+  async archiveFolder(id: number): Promise<boolean> {
+    const [updatedFolder] = await db
+      .update(folders)
+      .set({ 
+        isArchived: true,
+        updatedAt: new Date()
+      })
+      .where(eq(folders.id, id))
+      .returning();
+    
+    return !!updatedFolder;
+  }
+
+  async searchFolders(eventId: number, query: string): Promise<Folder[]> {
+    return await db
+      .select()
+      .from(folders)
+      .where(
+        and(
+          eq(folders.eventId, eventId),
+          eq(folders.isArchived, false),
+          or(
+            like(folders.name, `%${query}%`),
+            like(folders.description, `%${query}%`),
+            like(folders.path, `%${query}%`)
+          )
+        )
+      )
+      .orderBy(folders.sortOrder, folders.name);
+  }
+
+  async bulkCreateFolders(folderList: InsertFolder[]): Promise<Folder[]> {
+    const createdFolders: Folder[] = [];
+    
+    for (const insertFolder of folderList) {
+      const folder = await this.createFolder(insertFolder);
+      createdFolders.push(folder);
+    }
+    
+    return createdFolders;
+  }
+
+  async validateFolderStructure(folderId: number, newParentId: number | null): Promise<boolean> {
+    if (!newParentId) return true;
+    
+    // Check if the new parent is a descendant of the folder being moved
+    let currentParent = await this.getFolder(newParentId);
+    while (currentParent) {
+      if (currentParent.id === folderId) {
+        return false; // Circular reference detected
+      }
+      if (currentParent.parentFolderId) {
+        currentParent = await this.getFolder(currentParent.parentFolderId);
+      } else {
+        break;
+      }
+    }
+    
+    return true;
+  }
+
+  private async updateDescendantPaths(folderId: number): Promise<void> {
+    const children = await this.getFolderChildren(folderId);
+    const parentFolder = await this.getFolder(folderId);
+    
+    if (!parentFolder) return;
+    
+    for (const child of children) {
+      const newPath = parentFolder.path ? `${parentFolder.path}/${child.name}` : child.name;
+      const newDepth = parentFolder.depth + 1;
+      
+      await db
+        .update(folders)
+        .set({
+          path: newPath,
+          depth: newDepth,
+          updatedAt: new Date()
+        })
+        .where(eq(folders.id, child.id));
+      
+      // Recursively update descendants
+      await this.updateDescendantPaths(child.id);
+    }
   }
 
   async updateFolder(id: number, folderUpdate: Partial<Folder>): Promise<Folder | undefined> {

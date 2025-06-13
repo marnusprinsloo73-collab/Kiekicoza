@@ -1,0 +1,54 @@
+KIEKI - Enhanced Folder System Design
+==========================================
+
+## Current State Analysis
+The existing system has:
+- Basic hierarchical folder structure with `parentFolderId` support
+- Two folder types: "folder" (containers) and "gallery" (photo containers)
+- Tree building logic in components
+- Basic CRUD operations
+
+## Proposed Improvements Plan
+
+### 1. Enhanced Database Schema
+- Add folder depth tracking for performance optimization
+- Add folder path field for breadcrumb navigation
+- Add sort order field for custom folder ordering
+- Add folder description and metadata fields
+
+### 2. Advanced Folder Operations
+- **Folder moving**: Drag-and-drop or cut/paste functionality
+- **Bulk operations**: Create multiple folders, bulk delete, bulk move
+- **Folder templates**: Pre-defined folder structures for common event types
+- **Folder permissions**: Individual folder access control
+
+### 3. Improved User Interface
+- **Visual tree view**: Expandable/collapsible folder tree with icons
+- **Breadcrumb navigation**: Clear path indication
+- **Context menu**: Right-click options for folder operations
+- **Folder statistics**: Photo count, size, last modified indicators
+- **Search and filter**: Find folders by name, type, or content
+
+### 4. Enhanced Management Features
+- **Folder validation**: Prevent circular references, depth limits
+- **Folder archiving**: Soft delete with recovery options
+- **Folder duplication**: Copy folder structure to other events
+- **Batch upload**: Upload photos to multiple folders simultaneously
+
+### 5. Performance Optimizations
+- **Lazy loading**: Load folder contents on demand
+- **Caching**: Cache folder structures for faster navigation
+- **Pagination**: Handle large folder hierarchies efficiently
+
+### 6. New API Endpoints
+- `PUT /api/folders/:id/move` - Move folder to new parent
+- `POST /api/folders/bulk` - Bulk folder operations
+- `GET /api/folders/:id/path` - Get full folder path
+- `POST /api/folders/:id/duplicate` - Duplicate folder structure
+
+## Implementation Priority
+1. Enhanced Database Schema
+2. Core Functionality & API Endpoints
+3. Storage Layer Updates
+4. Improved UI Components
+5. Performance Optimizations
