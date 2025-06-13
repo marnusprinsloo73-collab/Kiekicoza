@@ -36,7 +36,7 @@ export function PullToRefresh({
   return (
     <div
       ref={containerRef}
-      className={cn("relative touch-pan-y", className)}
+      className={cn("relative pull-to-refresh-container", className)}
       style={{
         transform: isPulling ? `translateY(${Math.min(pullDistance * 0.5, 40)}px)` : undefined,
         transition: isPulling ? 'none' : 'transform 0.3s ease-out'
@@ -45,7 +45,7 @@ export function PullToRefresh({
       {/* Pull to refresh indicator */}
       {(showRefreshIcon || isRefreshing) && (
         <div
-          className="absolute top-0 left-1/2 transform -translate-x-1/2 z-50"
+          className="absolute top-0 left-1/2 transform -translate-x-1/2 z-50 pull-indicator"
           style={{
             transform: `translateX(-50%) translateY(${Math.max(-40, -40 + pullDistance * 0.3)}px)`,
             opacity: isRefreshing ? 1 : Math.min(refreshProgress, 1)
