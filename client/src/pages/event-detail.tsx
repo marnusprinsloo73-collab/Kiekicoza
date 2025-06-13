@@ -30,6 +30,21 @@ export default function EventDetail() {
 
   const { data: photos = [], isLoading: photosLoading } = useQuery<Photo[]>({
     queryKey: [`/api/events/${id}/photos`, selectedFolderId],
+    queryFn: async () => {
+      const url = selectedFolderId 
+        ? `/api/events/${id}/photos?folderId=${selectedFolderId}`
+        : `/api/events/${id}/photos`;
+      
+      const response = await fetch(url, {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch photos');
+      }
+      
+      return response.json();
+    },
     enabled: !!id,
   });
 
@@ -44,7 +59,11 @@ export default function EventDetail() {
       await apiRequest('DELETE', `/api/photos/${photoId}`);
     },
     onSuccess: () => {
+      // Invalidate both the general photos query and the folder-specific query
       queryClient.invalidateQueries({ queryKey: [`/api/events/${id}/photos`] });
+      if (selectedFolderId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/events/${id}/photos`, selectedFolderId] });
+      }
       toast({
         title: "Success",
         description: "Photo deleted successfully",
