@@ -7,7 +7,7 @@ import type { Event } from "@shared/schema";
 
 export default function Home() {
   const { data: events = [], isLoading } = useQuery<Event[]>({
-    queryKey: ["/api/events?isPublic=true"],
+    queryKey: ["/api/events"],
   });
 
   const featuredEvents = events.slice(0, 3);

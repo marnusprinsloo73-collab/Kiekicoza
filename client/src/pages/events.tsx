@@ -13,7 +13,7 @@ export default function Events() {
   const [timeFilter, setTimeFilter] = useState("");
 
   const { data: events = [], isLoading } = useQuery<Event[]>({
-    queryKey: ["/api/events?isPublic=true"],
+    queryKey: ["/api/events"],
   });
 
   const filteredEvents = events.filter((event) => {
