@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest } from "@/lib/queryClient";
 import { 
   UserPlus, 
   Users, 
@@ -17,10 +16,8 @@ import {
   X, 
   Clock, 
   ArrowLeft,
-  AlertCircle,
-  Trash2
+  AlertCircle
 } from "lucide-react";
-import type { CollaboratorInvite, User, Event } from "@shared/schema";
 
 export default function Collaborators() {
   const { eventId } = useParams();
@@ -38,22 +35,28 @@ export default function Collaborators() {
     enabled: !!eventId
   });
 
-  const { data: invites = [] } = useQuery<CollaboratorInvite[]>({
+  const { data: invites = [] } = useQuery({
     queryKey: ['/api/events', eventId, 'invites'],
     enabled: !!eventId && event?.organizerId === user?.id
   });
 
-  const { data: collaborators = [] } = useQuery<User[]>({
+  const { data: collaborators = [] } = useQuery({
     queryKey: ['/api/events', eventId, 'collaborators'],
     enabled: !!eventId
   });
 
   const inviteCollaboratorMutation = useMutation({
     mutationFn: async (email: string) => {
-      return apiRequest(`/api/events/${eventId}/invites`, {
+      const response = await fetch(`/api/events/${eventId}/invites`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
       });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to send invitation');
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'invites'] });

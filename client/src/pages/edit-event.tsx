@@ -585,35 +585,22 @@ export default function EditEvent() {
 
               {/* Collaborators */}
               <div className="space-y-2">
-                <Label htmlFor="collaborators">Collaborators</Label>
-                <div className="flex gap-2 mb-2">
-                  <Input
-                    id="collaborators"
-                    placeholder="Add collaborator email..."
-                    value={newCollaborator}
-                    onChange={(e) => setNewCollaborator(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCollaborator())}
-                  />
-                  <Button type="button" onClick={addCollaborator} size="sm">
-                    <Plus className="w-4 h-4" />
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="collaborators">Collaborators</Label>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    asChild
+                  >
+                    <Link href={`/events/${event?.id}/collaborators`}>
+                      Manage Collaborators
+                    </Link>
                   </Button>
                 </div>
-                {formData.collaborators.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {formData.collaborators.map((collaborator) => (
-                      <Badge key={collaborator} variant="outline" className="flex items-center gap-1">
-                        {collaborator}
-                        <button
-                          type="button"
-                          onClick={() => removeCollaborator(collaborator)}
-                          className="ml-1 text-xs hover:text-red-600"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                <p className="text-sm text-[#6C757D]">
+                  Use the collaborator management page to send proper invitations to photographers
+                </p>
               </div>
 
               {/* Public/Private Toggle */}

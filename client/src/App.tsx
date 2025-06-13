@@ -28,6 +28,7 @@ import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
 import OMS from "@/pages/oms";
+import Collaborators from "@/pages/collaborators";
 import { ShareEventPage } from "@/pages/share-event";
 import EnhancedFolderManagement from "@/pages/enhanced-folder-management";
 import NotFound from "@/pages/not-found";
@@ -57,6 +58,7 @@ function Router() {
           <Route path="/auth" component={Auth} />
           <Route path="/create-event" component={CreateEvent} />
           <Route path="/edit-event/:id" component={EditEvent} />
+          <Route path="/events/:eventId/collaborators" component={Collaborators} />
           <Route component={NotFound} />
         </Switch>
       </main>
