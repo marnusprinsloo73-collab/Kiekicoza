@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Upload as UploadIcon } from "lucide-react";
+import { Plus, Upload as UploadIcon, FolderIcon, Image } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -232,7 +232,23 @@ export default function Upload() {
                     <SelectContent>
                       {folders.map((folder) => (
                         <SelectItem key={folder.id} value={folder.id.toString()}>
-                          {folder.name}
+                          <div className="flex items-center gap-2">
+                            {folder.depth > 0 && (
+                              <div className="flex">
+                                {Array.from({ length: folder.depth }).map((_, i) => (
+                                  <div key={i} className="w-4 h-4 border-l border-gray-300 ml-2" />
+                                ))}
+                              </div>
+                            )}
+                            {folder.type === 'gallery' ? (
+                              <Image className="w-4 h-4 text-blue-500" />
+                            ) : (
+                              <FolderIcon className="w-4 h-4 text-yellow-500" />
+                            )}
+                            <span className={folder.type === 'gallery' ? 'text-blue-600 font-medium' : ''}>
+                              {folder.name}
+                            </span>
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
