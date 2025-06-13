@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useCurrency } from "@/hooks/use-currency";
 import { useEffect } from "react";
 import type { Event } from "@shared/schema";
 
@@ -17,6 +18,7 @@ interface Stats {
 
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
+  const { formatPrice } = useCurrency();
   const [, setLocation] = useLocation();
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
@@ -134,7 +136,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-[#2C3E50]">
-                ${statsLoading ? "..." : stats?.revenue || 0}
+                {statsLoading ? "..." : formatPrice(stats?.revenue || 0)}
               </div>
             </CardContent>
           </Card>

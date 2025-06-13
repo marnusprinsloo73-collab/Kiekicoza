@@ -90,10 +90,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     const currencyInfo = SUPPORTED_CURRENCIES.find(c => c.code === targetCurrency);
     
     if (targetCurrency === 'ZAR') {
-      return new Intl.NumberFormat('en-ZA', {
-        style: 'currency',
-        currency: 'ZAR',
-      }).format(convertedPrice);
+      // Explicitly format with R symbol for South African Rand
+      return `R${convertedPrice.toFixed(2)}`;
     }
     
     return new Intl.NumberFormat('en-US', {
