@@ -145,14 +145,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
-    const now = new Date();
-    const startDate = new Date(insertEvent.startDate);
-    let status = "upcoming";
+    // Use provided status if explicitly set, otherwise auto-calculate based on dates
+    let status = insertEvent.status;
     
-    if (startDate <= now && now <= new Date(insertEvent.endDate)) {
-      status = "active";
-    } else if (new Date(insertEvent.endDate) < now) {
-      status = "archived";
+    if (!status) {
+      const now = new Date();
+      const startDate = new Date(insertEvent.startDate);
+      status = "upcoming";
+      
+      if (startDate <= now && now <= new Date(insertEvent.endDate)) {
+        status = "active";
+      } else if (new Date(insertEvent.endDate) < now) {
+        status = "archived";
+      }
     }
 
     const [event] = await db

@@ -384,6 +384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      console.log('Event data being sent to storage:', eventData);
       const event = await storage.createEvent(eventData);
       res.status(201).json(event);
     } catch (error) {
