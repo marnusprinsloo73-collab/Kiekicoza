@@ -323,6 +323,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create new event
+  app.post("/api/events", requireAuth, upload.single('coverImage'), async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      let eventData;
+      
+      // Handle both FormData and JSON requests
+      if (req.file) {
+        // FormData with file upload
+        eventData = {
+          name: req.body.name,
+          description: req.body.description,
+          location: req.body.location,
+          startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
+          endDate: req.body.endDate ? new Date(req.body.endDate) : new Date(),
+          isPublic: req.body.isPublic === 'true',
+          status: req.body.status || 'active',
+          category: req.body.category || 'other',
+          schoolAffiliation: req.body.schoolAffiliation || null,
+          tags: req.body.tags ? JSON.parse(req.body.tags) : [],
+          organizerId: userId
+        };
+        
+        // Process cover image if uploaded
+        if (req.file) {
+          const timestamp = Date.now();
+          const randomSuffix = Math.floor(Math.random() * 1000000000);
+          const fileExtension = path.extname(req.file.originalname);
+          const fileName = `coverImage-${timestamp}-${randomSuffix}${fileExtension}`;
+          const finalPath = path.join('uploads', fileName);
+          
+          // Move and process the uploaded file
+          fs.renameSync(req.file.path, finalPath);
+          
+          // Convert HEIC to JPEG if needed
+          if (['.heic', '.heif'].includes(fileExtension.toLowerCase())) {
+            const jpegPath = path.join('uploads', `coverImage-${timestamp}-${randomSuffix}.jpg`);
+            await sharp(finalPath)
+              .jpeg({ quality: 90 })
+              .toFile(jpegPath);
+            
+            fs.unlinkSync(finalPath); // Remove original HEIC file
+            eventData.coverImageUrl = `/uploads/coverImage-${timestamp}-${randomSuffix}.jpg`;
+          } else {
+            eventData.coverImageUrl = `/uploads/${fileName}`;
+          }
+        }
+      } else {
+        // JSON request
+        eventData = insertEventSchema.parse({
+          ...req.body,
+          organizerId: userId,
+          startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
+          endDate: req.body.endDate ? new Date(req.body.endDate) : new Date()
+        });
+      }
+      
+      const event = await storage.createEvent(eventData);
+      res.status(201).json(event);
+    } catch (error) {
+      console.error("Event creation error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid event data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create event" });
+    }
+  });
+
   // Fixed: Allow public access to all events including school-affiliated ones
   app.get("/api/events/:id", async (req, res) => {
     try {
