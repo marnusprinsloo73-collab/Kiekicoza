@@ -192,8 +192,11 @@ export default function EditEvent() {
     );
   }
 
-  // Check if user owns this event
-  if (event.organizerId !== user?.id) {
+  // Check if user owns this event or is a collaborator
+  const canEdit = event.organizerId === user?.id || 
+                  (event.collaboratorIds && event.collaboratorIds.includes(user?.id));
+  
+  if (!canEdit) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
         <Card className="w-full max-w-md">
@@ -274,16 +277,17 @@ export default function EditEvent() {
       return;
     }
 
-    if (!formData.startDate || !formData.endDate) {
+    if (!formData.startDate) {
       toast({
         title: "Validation Error",
-        description: "Start and end dates are required",
+        description: "Start date is required",
         variant: "destructive"
       });
       return;
     }
 
-    if (formData.endDate < formData.startDate) {
+    // End date is optional, but if provided must be after start date
+    if (formData.endDate && formData.endDate < formData.startDate) {
       toast({
         title: "Validation Error",
         description: "End date must be after start date",
