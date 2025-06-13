@@ -331,8 +331,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle both FormData and JSON requests
       if (req.file) {
-        // FormData with file upload
-        eventData = {
+        // FormData with file upload - build base data first
+        let baseEventData: any = {
           name: req.body.name,
           description: req.body.description,
           location: req.body.location,
@@ -343,7 +343,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           category: req.body.category || 'other',
           schoolAffiliation: req.body.schoolAffiliation || null,
           tags: req.body.tags ? JSON.parse(req.body.tags) : [],
-          organizerId: userId
+          organizerId: userId,
+          coverImageUrl: null
         };
         
         // Process cover image if uploaded
@@ -365,16 +366,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
               .toFile(jpegPath);
             
             fs.unlinkSync(finalPath); // Remove original HEIC file
-            eventData.coverImageUrl = `/uploads/coverImage-${timestamp}-${randomSuffix}.jpg`;
+            baseEventData.coverImageUrl = `/uploads/coverImage-${timestamp}-${randomSuffix}.jpg`;
           } else {
-            eventData.coverImageUrl = `/uploads/${fileName}`;
+            baseEventData.coverImageUrl = `/uploads/${fileName}`;
           }
         }
+        
+        eventData = baseEventData;
       } else {
         // JSON request
         eventData = insertEventSchema.parse({
           ...req.body,
           organizerId: userId,
+          status: req.body.status || 'active',
           startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
           endDate: req.body.endDate ? new Date(req.body.endDate) : new Date()
         });
