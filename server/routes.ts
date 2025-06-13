@@ -803,6 +803,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cart API endpoints
+  app.get("/api/cart/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const cart = await storage.getCart(sessionId);
+      
+      if (!cart) {
+        // Return empty cart if none exists
+        return res.json({ photoIds: [] });
+      }
+      
+      res.json(cart);
+    } catch (error) {
+      console.error("Get cart error:", error);
+      res.status(500).json({ error: "Failed to get cart" });
+    }
+  });
+
+  app.post("/api/cart/:sessionId/add", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { photoId } = req.body;
+      
+      if (!photoId) {
+        return res.status(400).json({ error: "Photo ID is required" });
+      }
+      
+      const cart = await storage.addToCart(sessionId, photoId);
+      res.json(cart);
+    } catch (error) {
+      console.error("Add to cart error:", error);
+      res.status(500).json({ error: "Failed to add to cart" });
+    }
+  });
+
+  app.post("/api/cart/:sessionId/remove", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { photoId } = req.body;
+      
+      if (!photoId) {
+        return res.status(400).json({ error: "Photo ID is required" });
+      }
+      
+      const cart = await storage.removeFromCart(sessionId, photoId);
+      res.json(cart);
+    } catch (error) {
+      console.error("Remove from cart error:", error);
+      res.status(500).json({ error: "Failed to remove from cart" });
+    }
+  });
+
+  app.delete("/api/cart/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const cleared = await storage.clearCart(sessionId);
+      
+      if (cleared) {
+        res.status(204).send();
+      } else {
+        res.status(500).json({ error: "Failed to clear cart" });
+      }
+    } catch (error) {
+      console.error("Clear cart error:", error);
+      res.status(500).json({ error: "Failed to clear cart" });
+    }
+  });
+
+  // Batch photo fetching for cart
+  app.post("/api/photos/batch", async (req, res) => {
+    try {
+      const { photoIds } = req.body;
+      
+      if (!Array.isArray(photoIds)) {
+        return res.status(400).json({ error: "Photo IDs must be an array" });
+      }
+      
+      const photos = [];
+      for (const photoId of photoIds) {
+        const photo = await storage.getPhoto(photoId);
+        if (photo) {
+          photos.push(photo);
+        }
+      }
+      
+      res.json(photos);
+    } catch (error) {
+      console.error("Batch photos error:", error);
+      res.status(500).json({ error: "Failed to fetch photos" });
+    }
+  });
+
   // Enhanced photo deletion with cloud storage support
   app.delete("/api/photos/:id", requireAuth, async (req, res) => {
     try {
