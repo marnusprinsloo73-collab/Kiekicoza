@@ -84,14 +84,33 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Serve uploaded files
+  // Serve uploaded files with robust error handling and fallback protection
   app.get('/uploads/:filename', (req, res) => {
     const filename = req.params.filename;
-    const filePath = path.join(process.cwd(), 'uploads', filename);
     
+    // Sanitize filename to prevent directory traversal attacks
+    const sanitizedFilename = path.basename(filename);
+    const filePath = path.join(process.cwd(), 'uploads', sanitizedFilename);
+    
+    // Check if file exists before serving
     if (fs.existsSync(filePath)) {
+      // Set proper headers for image serving
+      const ext = path.extname(sanitizedFilename).toLowerCase();
+      const mimeTypes: { [key: string]: string } = {
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.png': 'image/png',
+        '.gif': 'image/gif',
+        '.webp': 'image/webp'
+      };
+      
+      const mimeType = mimeTypes[ext] || 'application/octet-stream';
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      
       res.sendFile(filePath);
     } else {
+      console.error(`File not found: ${filePath}`);
       res.status(404).json({ error: 'File not found' });
     }
   });
@@ -226,6 +245,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(eventsWithCounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch events" });
+    }
+  });
+
+  // Get user-specific events for dashboard
+  app.get("/api/users/:userId/events", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const sessionUserId = req.session.userId!;
+      
+      // Users can only access their own events
+      if (userId !== sessionUserId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const events = await storage.getUserEvents(userId);
+      
+      // Add photo counts to each event
+      const eventsWithCounts = await Promise.all(
+        events.map(async (event) => {
+          const photos = await storage.getEventPhotos(event.id);
+          return {
+            ...event,
+            photoCount: photos.length
+          };
+        })
+      );
+      
+      res.json(eventsWithCounts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user events" });
+    }
+  });
+
+  // Get user stats for dashboard
+  app.get("/api/users/:userId/stats", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const sessionUserId = req.session.userId!;
+      
+      // Users can only access their own stats
+      if (userId !== sessionUserId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const events = await storage.getUserEvents(userId);
+      const totalEvents = events.length;
+      
+      // Calculate total photos across all user events
+      let totalPhotos = 0;
+      for (const event of events) {
+        const photos = await storage.getEventPhotos(event.id);
+        totalPhotos += photos.length;
+      }
+
+      // Get user orders to calculate sales stats
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const orders = await storage.getUserOrders(user.email);
+      const photosSold = orders.reduce((total, order) => total + order.items.length, 0);
+      const revenue = orders.reduce((total, order) => total + order.totalAmount, 0);
+
+      const stats = {
+        totalEvents,
+        totalPhotos,
+        photosSold,
+        revenue
+      };
+
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user stats" });
     }
   });
 
