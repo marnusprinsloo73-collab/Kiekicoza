@@ -399,6 +399,143 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update event
+  app.patch("/api/events/:id", requireAuth, upload.single('coverImage'), async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.session.userId!;
+      
+      if (isNaN(eventId)) {
+        return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      // Get existing event to verify ownership
+      const existingEvent = await storage.getEvent(eventId);
+      if (!existingEvent) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Verify user owns the event or is a collaborator
+      if (existingEvent.organizerId !== userId && !existingEvent.collaboratorIds?.includes(userId)) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      let updateData: any = {};
+      
+      // Handle both FormData and JSON requests
+      if (req.file) {
+        // FormData with file upload
+        updateData = {
+          name: req.body.name,
+          description: req.body.description,
+          location: req.body.location,
+          startDate: req.body.startDate ? new Date(req.body.startDate) : undefined,
+          endDate: req.body.endDate ? new Date(req.body.endDate) : undefined,
+          isPublic: req.body.isPublic === 'true',
+          status: req.body.status,
+          category: req.body.category,
+          schoolAffiliation: req.body.schoolAffiliation || null,
+          tags: req.body.tags ? JSON.parse(req.body.tags) : undefined
+        };
+        
+        // Process new cover image if uploaded
+        const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
+        updateData.coverImageUrl = uploadResult.url;
+        updateData.coverStorageProvider = cloudStorage.getStorageInfo().provider;
+        updateData.coverStorageKey = uploadResult.key;
+        
+        // Delete old cover image if it exists
+        if (existingEvent.coverStorageKey) {
+          await cloudStorage.deletePhoto(existingEvent.coverStorageKey);
+        }
+      } else {
+        // JSON request
+        updateData = {
+          ...req.body,
+          startDate: req.body.startDate ? new Date(req.body.startDate) : undefined,
+          endDate: req.body.endDate ? new Date(req.body.endDate) : undefined
+        };
+      }
+
+      // Remove undefined values
+      Object.keys(updateData).forEach(key => {
+        if (updateData[key] === undefined) {
+          delete updateData[key];
+        }
+      });
+
+      const updatedEvent = await storage.updateEvent(eventId, updateData);
+      if (!updatedEvent) {
+        return res.status(500).json({ error: "Failed to update event" });
+      }
+
+      res.json(updatedEvent);
+    } catch (error) {
+      console.error("Event update error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid event data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update event" });
+    }
+  });
+
+  // Delete event
+  app.delete("/api/events/:id", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.session.userId!;
+      
+      if (isNaN(eventId)) {
+        return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      // Get existing event to verify ownership and clean up resources
+      const existingEvent = await storage.getEvent(eventId);
+      if (!existingEvent) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Verify user owns the event (only organizer can delete, not collaborators)
+      if (existingEvent.organizerId !== userId) {
+        return res.status(403).json({ error: "Access denied - only event organizer can delete events" });
+      }
+
+      // Get all photos for this event to clean up cloud storage
+      const eventPhotos = await storage.getEventPhotos(eventId);
+      
+      // Delete all photos from cloud storage
+      for (const photo of eventPhotos) {
+        if (photo.storageKey) {
+          try {
+            await cloudStorage.deletePhoto(photo.storageKey, photo.thumbnailKey || undefined);
+          } catch (error) {
+            console.warn(`Failed to delete photo ${photo.id} from cloud storage:`, error);
+          }
+        }
+      }
+
+      // Delete cover image from cloud storage if it exists
+      if (existingEvent.coverStorageKey) {
+        try {
+          await cloudStorage.deletePhoto(existingEvent.coverStorageKey);
+        } catch (error) {
+          console.warn(`Failed to delete cover image from cloud storage:`, error);
+        }
+      }
+
+      // Delete the event (this should cascade delete related photos, folders, etc.)
+      const deleted = await storage.deleteEvent(eventId);
+      if (!deleted) {
+        return res.status(500).json({ error: "Failed to delete event" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      console.error("Event deletion error:", error);
+      res.status(500).json({ error: "Failed to delete event" });
+    }
+  });
+
   // Enhanced photo upload with cloud storage support
   app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
     try {

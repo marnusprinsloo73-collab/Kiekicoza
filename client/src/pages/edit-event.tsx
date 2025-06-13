@@ -120,10 +120,12 @@ export default function EditEvent() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to delete event');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to delete event');
       }
       
-      return response.json();
+      // DELETE returns 204 with no content, so we return null
+      return null;
     },
     onSuccess: () => {
       toast({
