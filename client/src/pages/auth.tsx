@@ -41,7 +41,7 @@ export default function Auth() {
         description: "Successfully logged in!",
         variant: "success"
       });
-      setLocation("/dashboard");
+      setLocation("/");
     } catch (error) {
       toast({
         title: "Error",
