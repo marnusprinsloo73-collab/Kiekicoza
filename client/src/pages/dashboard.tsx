@@ -1,11 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrency } from "@/hooks/use-currency";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { useEffect } from "react";
 import type { Event } from "@shared/schema";
 
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const { formatPrice } = useCurrency();
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
@@ -54,9 +56,19 @@ export default function Dashboard() {
     }
   };
 
+  const handleRefresh = async () => {
+    // Invalidate all dashboard-related queries to force refresh
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/events`] }),
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/stats`] }),
+      queryClient.invalidateQueries({ queryKey: [`/api/events`] })
+    ]);
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PullToRefresh onRefresh={handleRefresh}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8">
           <div>
@@ -246,7 +258,8 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
-      </div>
+        </div>
+      </PullToRefresh>
     </div>
   );
 }
