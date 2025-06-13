@@ -655,5 +655,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Storage configuration endpoint
+  app.get("/api/storage/config", requireAuth, async (req, res) => {
+    try {
+      const storageInfo = cloudStorage.getStorageInfo();
+      res.json(storageInfo);
+    } catch (error) {
+      console.error("Storage config error:", error);
+      res.status(500).json({ error: "Failed to get storage configuration" });
+    }
+  });
+
+  // Enhanced photo deletion with cloud storage support
+  app.delete("/api/photos/:id", requireAuth, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.id);
+      const userId = req.session.userId!;
+      
+      // Get photo details
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+      
+      // Verify ownership
+      if (photo.uploaderId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      // Delete from cloud storage if applicable
+      if (photo.storageKey) {
+        await cloudStorage.deletePhoto(photo.storageKey, photo.thumbnailKey || undefined);
+      }
+      
+      // Delete from database
+      const deleted = await storage.deletePhoto(photoId);
+      if (deleted) {
+        res.status(204).send();
+      } else {
+        res.status(500).json({ error: "Failed to delete photo" });
+      }
+    } catch (error) {
+      console.error("Photo deletion error:", error);
+      res.status(500).json({ error: "Failed to delete photo" });
+    }
+  });
+
   return createServer(app);
 }
