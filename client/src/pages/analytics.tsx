@@ -182,7 +182,7 @@ export default function Analytics() {
                           />
                           <div>
                             <p className="font-medium text-[#2C3E50]">{photo.title || `Photo ${photo.id}`}</p>
-                            <p className="text-sm text-[#6C757D]">{formatPrice(parseFloat(photo.price))}</p>
+                            <p className="text-sm text-[#6C757D]">{formatPrice(parseFloat(photo.price || '0'))}</p>
                           </div>
                         </div>
                         <Badge variant="secondary">#{index + 1}</Badge>

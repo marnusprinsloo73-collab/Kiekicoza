@@ -49,16 +49,22 @@ export class PayfastService {
   private testMode: boolean;
 
   constructor() {
-    this.merchantId = process.env.PAYFAST_MERCHANT_ID!;
-    this.merchantKey = process.env.PAYFAST_MERCHANT_KEY!;
+    this.merchantId = process.env.PAYFAST_MERCHANT_ID || '';
+    this.merchantKey = process.env.PAYFAST_MERCHANT_KEY || '';
     this.passphrase = process.env.PAYFAST_PASSPHRASE || '';
     this.testMode = false; // Using production credentials
+    
+    // Validate required credentials
+    if (!this.merchantId || !this.merchantKey) {
+      console.error('PayFast Service: Missing required credentials. Please set PAYFAST_MERCHANT_ID and PAYFAST_MERCHANT_KEY environment variables.');
+    }
     
     console.log('PayFast Service initialized:', {
       merchantId: this.merchantId ? `${this.merchantId.substring(0, 4)}...` : 'MISSING',
       merchantKey: this.merchantKey ? `${this.merchantKey.substring(0, 4)}...` : 'MISSING',
       passphrase: this.passphrase ? 'SET' : 'EMPTY',
-      testMode: this.testMode
+      testMode: this.testMode,
+      configured: !!(this.merchantId && this.merchantKey)
     });
   }
 
@@ -116,6 +122,9 @@ export class PayfastService {
     notifyUrl: string;
     customData?: Record<string, string>;
   }): PayfastPaymentData & { signature: string } {
+    if (!this.merchantId || !this.merchantKey) {
+      throw new Error('PayFast credentials not configured. Please set PAYFAST_MERCHANT_ID and PAYFAST_MERCHANT_KEY environment variables.');
+    }
     console.log('Creating PayFast payment with merchant credentials:', {
       merchantId: this.merchantId,
       merchantIdLength: this.merchantId.length,

@@ -23,8 +23,8 @@ export default function OMS() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isBlurred, setIsBlurred] = useState(true);
 
-  // Correct password for OMS access
-  const OMS_PASSWORD = "oranje2025";
+  // Note: This should be moved to server-side authentication for better security
+  const OMS_PASSWORD = import.meta.env.VITE_OMS_PASSWORD || "oranje2025";
 
   const { data: omsEvents = [], isLoading } = useQuery<Event[]>({
     queryKey: ["/api/events?schoolAffiliation=oranje_meisieskool"],
