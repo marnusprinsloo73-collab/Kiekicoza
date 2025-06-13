@@ -1759,6 +1759,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Backup monitoring endpoints
+  app.get("/api/backup/status", requireAuth, async (req, res) => {
+    try {
+      // Only allow admin users to access backup status
+      if (req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { backupService } = await import("./backup-service");
+      const status = await backupService.getBackupStatus();
+      res.json(status);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get backup status" });
+    }
+  });
+
+  app.post("/api/backup/verify/:photoId", requireAuth, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      if (isNaN(photoId)) {
+        return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      // Get photo to verify user access
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Check if user has access to this photo
+      const event = await storage.getEvent(photo.eventId);
+      if (!event || (event.organizerId !== req.session.userId && req.session.userRole !== 'admin')) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const { backupService } = await import("./backup-service");
+      const verified = await backupService.verifyBackup(photo.url);
+      
+      res.json({ 
+        photoId, 
+        verified,
+        message: verified ? "Backup verified successfully" : "Backup verification failed"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify backup" });
+    }
+  });
+
+  app.post("/api/backup/recover/:photoId", requireAuth, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      if (isNaN(photoId)) {
+        return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      // Get photo to verify user access
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Check if user has access to this photo
+      const event = await storage.getEvent(photo.eventId);
+      if (!event || (event.organizerId !== req.session.userId && req.session.userRole !== 'admin')) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const { backupService } = await import("./backup-service");
+      const recovered = await backupService.recoverFromBackup(photo.url);
+      
+      res.json({ 
+        photoId, 
+        recovered,
+        message: recovered ? "Photo recovered successfully" : "Photo recovery failed"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to recover photo" });
+    }
+  });
+
+  app.post("/api/backup/create-daily", requireAuth, async (req, res) => {
+    try {
+      // Only allow admin users to trigger manual backups
+      if (req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { backupService } = await import("./backup-service");
+      const success = await backupService.createDailyBackup();
+      
+      res.json({ 
+        success,
+        message: success ? "Daily backup created successfully" : "Daily backup failed"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create daily backup" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

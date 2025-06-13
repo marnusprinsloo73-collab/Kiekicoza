@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
-import chokidar from 'chokidar';
+import * as chokidar from 'chokidar';
 import { storage } from './storage.js';
 
 export interface BackupResult {
