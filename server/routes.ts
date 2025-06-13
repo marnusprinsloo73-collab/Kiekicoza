@@ -306,8 +306,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const orders = await storage.getUserOrders(user.email);
-      const photosSold = orders.reduce((total, order) => total + order.items.length, 0);
-      const revenue = orders.reduce((total, order) => total + order.totalAmount, 0);
+      const photosSold = orders.reduce((total, order) => total + order.photoIds.length, 0);
+      const revenue = orders.reduce((total, order) => total + parseFloat(order.total), 0);
 
       const stats = {
         totalEvents,
@@ -318,6 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(stats);
     } catch (error) {
+      console.error("Stats endpoint error:", error);
       res.status(500).json({ error: "Failed to fetch user stats" });
     }
   });
