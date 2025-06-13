@@ -10,7 +10,7 @@ import {
   type Notification, type InsertNotification
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, desc, isNull } from "drizzle-orm";
+import { eq, and, or, like, desc, isNull, count, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations

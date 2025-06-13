@@ -508,6 +508,169 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced folder operations
+  app.get("/api/folders/:id/path", async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      const path = await storage.getFolderPath(folderId);
+      res.json(path);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch folder path" });
+    }
+  });
+
+  app.get("/api/folders/:id/stats", async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      const stats = await storage.getFolderStats(folderId);
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch folder stats" });
+    }
+  });
+
+  app.put("/api/folders/:id/move", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      const { newParentId } = req.body;
+      
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      // Verify user has permission to modify the folder
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const updatedFolder = await storage.moveFolder(folderId, newParentId || null);
+      res.json(updatedFolder);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to move folder" });
+    }
+  });
+
+  app.post("/api/folders/:id/duplicate", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      const { newEventId, newParentId } = req.body;
+      
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      // Verify user has permission
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const duplicatedFolder = await storage.duplicateFolder(folderId, newEventId, newParentId);
+      res.status(201).json(duplicatedFolder);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to duplicate folder" });
+    }
+  });
+
+  app.patch("/api/folders/:id/archive", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      // Verify user has permission
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const archived = await storage.archiveFolder(folderId);
+      if (!archived) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to archive folder" });
+    }
+  });
+
+  app.get("/api/events/:eventId/folders/search", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const { q: query } = req.query;
+      
+      if (isNaN(eventId)) {
+        return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      if (!query || typeof query !== 'string') {
+        return res.status(400).json({ error: "Search query is required" });
+      }
+
+      const folders = await storage.searchFolders(eventId, query);
+      res.json(folders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to search folders" });
+    }
+  });
+
+  app.post("/api/folders/bulk", requireAuth, async (req, res) => {
+    try {
+      const { folders: folderList } = req.body;
+      
+      if (!Array.isArray(folderList) || folderList.length === 0) {
+        return res.status(400).json({ error: "Invalid folder list" });
+      }
+
+      // Verify user has permission for all events
+      const uniqueEventIds = new Set(folderList.map((f: any) => f.eventId));
+      const eventIds = Array.from(uniqueEventIds);
+      for (const eventId of eventIds) {
+        const event = await storage.getEvent(eventId);
+        if (!event || event.organizerId !== req.session.userId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+      }
+
+      const validatedFolders = folderList.map(folder => insertFolderSchema.parse(folder));
+      const createdFolders = await storage.bulkCreateFolders(validatedFolders);
+      
+      res.status(201).json(createdFolders);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid folder data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create folders" });
+    }
+  });
+
   // Photos routes
   app.get("/api/events/:eventId/photos", async (req, res) => {
     try {
