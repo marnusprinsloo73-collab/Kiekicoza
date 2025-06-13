@@ -80,7 +80,7 @@ export default function Analytics() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-[#2C3E50]">
-                {formatCurrency(analytics?.totalRevenue || 0)}
+                {formatPrice(analytics?.totalRevenue || 0)}
               </div>
               <p className="text-xs text-[#6C757D]">+20.1% from last month</p>
             </CardContent>
@@ -207,7 +207,7 @@ export default function Analytics() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-[#6C757D]">Average Order Value</span>
-                    <span className="font-medium">{formatCurrency(analytics?.averageOrderValue || 0)}</span>
+                    <span className="font-medium">{formatPrice(analytics?.averageOrderValue || 0)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#6C757D]">Total Orders</span>
@@ -234,7 +234,7 @@ export default function Analytics() {
                           <p className="text-sm text-[#6C757D]">{order.buyerEmail}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-medium">{formatCurrency(parseFloat(order.total))}</p>
+                          <p className="font-medium">{formatPrice(parseFloat(order.total))}</p>
                           <Badge variant={order.status === 'completed' ? 'default' : 'secondary'}>
                             {order.status}
                           </Badge>
@@ -291,7 +291,7 @@ export default function Analytics() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#6C757D]">Avg. Price</span>
-                    <span className="font-medium">{formatCurrency(15.50)}</span>
+                    <span className="font-medium">{formatPrice(15.50)}</span>
                   </div>
                 </CardContent>
               </Card>
