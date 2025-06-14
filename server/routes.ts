@@ -1037,7 +1037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         itemDescription: `${order.photoIds.length} high-quality event photos`,
         customerName: order.buyerName,
         customerEmail: order.buyerEmail,
-        returnUrl: `${baseUrl}/api/payment/success`,
+        returnUrl: `${baseUrl}/api/payment/success?orderId=${order.id}`,
         cancelUrl: `${baseUrl}/api/payment/cancel`,
         notifyUrl: `${baseUrl}/api/payment/notify`,
         customData: {
@@ -1107,8 +1107,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/payment/success", async (req, res) => {
     console.log("Payment success callback - query params:", req.query);
     
-    // Try to get order ID from query params first
-    let orderId = req.query.m_payment_id || req.query.orderId;
+    // Try to get order ID from multiple possible sources
+    let orderId = req.query.orderId || req.query.m_payment_id;
     
     // If not in query params, check session
     if (!orderId && req.session && (req.session as any).pendingOrderId) {
@@ -1119,8 +1119,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     if (orderId) {
-      console.log("Redirecting to checkout-success with order ID:", orderId);
-      res.redirect(`/checkout-success?orderId=${orderId}`);
+      console.log("Payment success - redirecting directly to downloads with order ID:", orderId);
+      res.redirect(`/downloads?orderId=${orderId}`);
     } else {
       console.log("No order ID found, redirecting to checkout-success without order ID");
       res.redirect(`/checkout-success`);
