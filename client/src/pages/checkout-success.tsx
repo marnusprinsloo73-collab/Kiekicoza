@@ -7,18 +7,31 @@ import { Link } from "wouter";
 
 export default function CheckoutSuccess() {
   const [orderId, setOrderId] = useState<string>("");
+  const [countdown, setCountdown] = useState<number>(3);
+  const [isRedirecting, setIsRedirecting] = useState<boolean>(false);
   const [, setLocation] = useLocation();
   
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const orderIdParam = params.get("orderId");
+    const orderIdParam = params.get("orderId") || params.get("m_payment_id");
     
     if (orderIdParam && orderIdParam !== "undefined") {
       setOrderId(orderIdParam);
-      // Automatically redirect to downloads page after 2 seconds
-      setTimeout(() => {
-        setLocation(`/downloads?orderId=${orderIdParam}`);
-      }, 2000);
+      setIsRedirecting(true);
+      
+      // Start countdown
+      const countdownInterval = setInterval(() => {
+        setCountdown(prev => {
+          if (prev <= 1) {
+            clearInterval(countdownInterval);
+            setLocation(`/downloads?orderId=${orderIdParam}`);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      
+      return () => clearInterval(countdownInterval);
     } else {
       setOrderId("");
     }
@@ -36,7 +49,7 @@ export default function CheckoutSuccess() {
           </CardHeader>
           <CardContent className="text-center space-y-4">
             <p className="text-gray-600">
-              Your payment has been processed successfully. You will receive an email with download links for your photos shortly.
+              Your payment has been processed successfully. Your photos are ready for download!
             </p>
             
             {orderId && (
@@ -46,27 +59,48 @@ export default function CheckoutSuccess() {
               </div>
             )}
             
-            <div className="flex flex-col gap-3 pt-4">
-              <Button asChild className="bg-[#E74C3C] hover:bg-[#C0392B]">
-                <Link href={`/downloads?orderId=${orderId}`}>
+            {isRedirecting && orderId ? (
+              <div className="space-y-3">
+                <p className="text-sm text-blue-600">
+                  Redirecting to downloads in {countdown} seconds...
+                </p>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-[#E74C3C] h-2 rounded-full transition-all duration-1000"
+                    style={{ width: `${((3 - countdown) / 3) * 100}%` }}
+                  ></div>
+                </div>
+                <Button 
+                  onClick={() => setLocation(`/downloads?orderId=${orderId}`)}
+                  className="w-full bg-[#E74C3C] hover:bg-[#C0392B]"
+                >
                   <Download className="w-4 h-4 mr-2" />
-                  Download Your Photos
-                </Link>
-              </Button>
-              
-              <Button asChild variant="outline">
-                <Link href="/events">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Continue Shopping
-                </Link>
-              </Button>
-              
-              <Button asChild variant="ghost">
-                <Link href="/">
-                  Back to Home
-                </Link>
-              </Button>
-            </div>
+                  Go to Downloads Now
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 pt-4">
+                <Button asChild className="bg-[#E74C3C] hover:bg-[#C0392B]">
+                  <Link href={`/downloads?orderId=${orderId}`}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Download Your Photos
+                  </Link>
+                </Button>
+                
+                <Button asChild variant="outline">
+                  <Link href="/events">
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    Continue Shopping
+                  </Link>
+                </Button>
+                
+                <Button asChild variant="ghost">
+                  <Link href="/">
+                    Back to Home
+                  </Link>
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
