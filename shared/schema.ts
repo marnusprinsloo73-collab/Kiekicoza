@@ -182,6 +182,10 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   createdAt: true,
 });
 
+export const insertPhotoOrderSchema = createInsertSchema(photoOrders).omit({
+  createdAt: true,
+});
+
 export const insertCartSchema = createInsertSchema(carts).omit({
   id: true,
   createdAt: true,
@@ -189,6 +193,11 @@ export const insertCartSchema = createInsertSchema(carts).omit({
 });
 
 export const insertDownloadSchema = createInsertSchema(downloads).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPhotoDownloadSchema = createInsertSchema(photoDownloads).omit({
   id: true,
   createdAt: true,
 });
@@ -213,10 +222,14 @@ export type Photo = typeof photos.$inferSelect;
 export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type PhotoOrder = typeof photoOrders.$inferSelect;
+export type InsertPhotoOrder = z.infer<typeof insertPhotoOrderSchema>;
 export type Cart = typeof carts.$inferSelect;
 export type InsertCart = z.infer<typeof insertCartSchema>;
 export type Download = typeof downloads.$inferSelect;
 export type InsertDownload = z.infer<typeof insertDownloadSchema>;
+export type PhotoDownload = typeof photoDownloads.$inferSelect;
+export type InsertPhotoDownload = z.infer<typeof insertPhotoDownloadSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;

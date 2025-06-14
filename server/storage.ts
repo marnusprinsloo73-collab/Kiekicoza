@@ -1,12 +1,15 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
+  photoOrders, photoDownloads,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
   type Photo, type InsertPhoto,
   type Order, type InsertOrder,
+  type PhotoOrder, type InsertPhotoOrder,
   type Cart, type InsertCart,
   type Download, type InsertDownload,
+  type PhotoDownload, type InsertPhotoDownload,
   type Notification, type InsertNotification,
   type CollaboratorInvite, type InsertCollaboratorInvite
 } from "@shared/schema";
@@ -55,11 +58,11 @@ export interface IStorage {
   searchPhotos(query: string): Promise<Photo[]>;
   
   // Order operations
-  getOrder(id: string): Promise<Order | undefined>;
-  getUserOrders(email: string): Promise<Order[]>;
-  createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: string, order: Partial<Order>): Promise<Order | undefined>;
-  updateOrderStatus(id: string, status: string, paymentId?: string): Promise<Order | undefined>;
+  getOrder(id: string): Promise<PhotoOrder | undefined>;
+  getUserOrders(email: string): Promise<PhotoOrder[]>;
+  createOrder(order: InsertPhotoOrder): Promise<PhotoOrder>;
+  updateOrder(id: string, order: Partial<PhotoOrder>): Promise<PhotoOrder | undefined>;
+  updateOrderStatus(id: string, status: string, paymentId?: string): Promise<PhotoOrder | undefined>;
   
   // Cart operations
   getCart(sessionId: string): Promise<Cart | undefined>;
@@ -70,12 +73,12 @@ export interface IStorage {
   clearCart(sessionId: string): Promise<boolean>;
   
   // Download operations
-  getDownload(orderId: string, photoId: number): Promise<Download | undefined>;
-  getOrderDownloads(orderId: string): Promise<Download[]>;
-  createDownload(download: InsertDownload): Promise<Download>;
-  updateDownload(id: number, download: Partial<Download>): Promise<Download | undefined>;
-  incrementDownloadCount(id: number): Promise<Download | undefined>;
-  validateDownload(downloadUrl: string): Promise<Download | undefined>;
+  getDownload(orderId: string, photoId: number): Promise<PhotoDownload | undefined>;
+  getOrderDownloads(orderId: string): Promise<PhotoDownload[]>;
+  createDownload(download: InsertPhotoDownload): Promise<PhotoDownload>;
+  updateDownload(id: number, download: Partial<PhotoDownload>): Promise<PhotoDownload | undefined>;
+  incrementDownloadCount(id: number): Promise<PhotoDownload | undefined>;
+  validateDownload(downloadUrl: string): Promise<PhotoDownload | undefined>;
   
   // Notification operations
   getNotifications(userId: number): Promise<Notification[]>;
@@ -508,43 +511,43 @@ export class DatabaseStorage implements IStorage {
     );
   }
 
-  // Order operations
-  async getOrder(id: string): Promise<Order | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+  // Order operations - using new photo orders table
+  async getOrder(id: string): Promise<PhotoOrder | undefined> {
+    const [order] = await db.select().from(photoOrders).where(eq(photoOrders.id, id));
     return order || undefined;
   }
 
-  async getUserOrders(email: string): Promise<Order[]> {
-    return await db.select().from(orders).where(eq(orders.buyerEmail, email));
+  async getUserOrders(email: string): Promise<PhotoOrder[]> {
+    return await db.select().from(photoOrders).where(eq(photoOrders.buyerEmail, email));
   }
 
-  async createOrder(insertOrder: InsertOrder): Promise<Order> {
+  async createOrder(insertOrder: InsertPhotoOrder): Promise<PhotoOrder> {
     const [order] = await db
-      .insert(orders)
+      .insert(photoOrders)
       .values(insertOrder)
       .returning();
     return order;
   }
 
-  async updateOrder(id: string, orderUpdate: Partial<Order>): Promise<Order | undefined> {
+  async updateOrder(id: string, orderUpdate: Partial<PhotoOrder>): Promise<PhotoOrder | undefined> {
     const [updatedOrder] = await db
-      .update(orders)
+      .update(photoOrders)
       .set(orderUpdate)
-      .where(eq(orders.id, id))
+      .where(eq(photoOrders.id, id))
       .returning();
     return updatedOrder || undefined;
   }
 
-  async updateOrderStatus(id: string, status: string, paymentId?: string): Promise<Order | undefined> {
-    const updateData: Partial<Order> = { status };
+  async updateOrderStatus(id: string, status: string, paymentId?: string): Promise<PhotoOrder | undefined> {
+    const updateData: Partial<PhotoOrder> = { status };
     if (paymentId) {
       updateData.paymentIntentId = paymentId;
     }
     
     const [updatedOrder] = await db
-      .update(orders)
+      .update(photoOrders)
       .set(updateData)
-      .where(eq(orders.id, id))
+      .where(eq(photoOrders.id, id))
       .returning();
     return updatedOrder || undefined;
   }
@@ -633,46 +636,46 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
-  // Download operations
-  async getDownload(orderId: string, photoId: number): Promise<Download | undefined> {
-    const [download] = await db.select().from(downloads).where(
-      and(eq(downloads.orderId, orderId), eq(downloads.photoId, photoId))
+  // Download operations - using new photo downloads table
+  async getDownload(orderId: string, photoId: number): Promise<PhotoDownload | undefined> {
+    const [download] = await db.select().from(photoDownloads).where(
+      and(eq(photoDownloads.orderId, orderId), eq(photoDownloads.photoId, photoId))
     );
     return download || undefined;
   }
 
-  async getOrderDownloads(orderId: string): Promise<Download[]> {
-    return await db.select().from(downloads).where(eq(downloads.orderId, orderId));
+  async getOrderDownloads(orderId: string): Promise<PhotoDownload[]> {
+    return await db.select().from(photoDownloads).where(eq(photoDownloads.orderId, orderId));
   }
 
-  async createDownload(insertDownload: InsertDownload): Promise<Download> {
+  async createDownload(insertDownload: InsertPhotoDownload): Promise<PhotoDownload> {
     const [download] = await db
-      .insert(downloads)
+      .insert(photoDownloads)
       .values(insertDownload)
       .returning();
     return download;
   }
 
-  async updateDownload(id: number, downloadUpdate: Partial<Download>): Promise<Download | undefined> {
+  async updateDownload(id: number, downloadUpdate: Partial<PhotoDownload>): Promise<PhotoDownload | undefined> {
     const [updatedDownload] = await db
-      .update(downloads)
+      .update(photoDownloads)
       .set(downloadUpdate)
-      .where(eq(downloads.id, id))
+      .where(eq(photoDownloads.id, id))
       .returning();
     return updatedDownload || undefined;
   }
 
-  async incrementDownloadCount(id: number): Promise<Download | undefined> {
+  async incrementDownloadCount(id: number): Promise<PhotoDownload | undefined> {
     const [updatedDownload] = await db
-      .update(downloads)
-      .set({ downloadCount: sql`${downloads.downloadCount} + 1` })
-      .where(eq(downloads.id, id))
+      .update(photoDownloads)
+      .set({ downloadCount: sql`${photoDownloads.downloadCount} + 1` })
+      .where(eq(photoDownloads.id, id))
       .returning();
     return updatedDownload || undefined;
   }
 
-  async validateDownload(downloadUrl: string): Promise<Download | undefined> {
-    const [download] = await db.select().from(downloads).where(eq(downloads.downloadUrl, downloadUrl));
+  async validateDownload(downloadUrl: string): Promise<PhotoDownload | undefined> {
+    const [download] = await db.select().from(photoDownloads).where(eq(photoDownloads.downloadUrl, downloadUrl));
     if (!download || new Date() > download.expiresAt || download.downloadCount >= download.maxDownloads) {
       return undefined;
     }
