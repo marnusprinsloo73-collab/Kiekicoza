@@ -1,12 +1,13 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { cloudinaryStorage, CloudinaryUploadResult } from './cloudinary-storage';
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
 import crypto from 'crypto';
 
 export interface CloudStorageConfig {
-  provider: 'aws' | 'local';
+  provider: 'aws' | 'local' | 'cloudinary';
   aws?: {
     region: string;
     bucket: string;
@@ -29,8 +30,17 @@ export class CloudStorageService {
   private s3Client?: S3Client;
   
   constructor() {
+    // Priority: Cloudinary > AWS > Local
+    let provider: 'aws' | 'local' | 'cloudinary' = 'local';
+    
+    if (cloudinaryStorage.isReady()) {
+      provider = 'cloudinary';
+    } else if (process.env.AWS_S3_BUCKET && process.env.AWS_ACCESS_KEY_ID) {
+      provider = 'aws';
+    }
+    
     this.config = {
-      provider: process.env.STORAGE_PROVIDER as 'aws' | 'local' || 'local',
+      provider,
       aws: {
         region: process.env.AWS_REGION || 'us-east-1',
         bucket: process.env.AWS_S3_BUCKET || '',
@@ -48,12 +58,34 @@ export class CloudStorageService {
         }
       });
     }
+    
+    console.log(`Storage provider: ${this.config.provider}`);
   }
   
   async uploadPhoto(file: Express.Multer.File, type: 'photo' | 'cover' = 'photo'): Promise<UploadResult> {
-    if (this.config.provider === 'aws' && this.s3Client) {
+    if (this.config.provider === 'cloudinary' && cloudinaryStorage.isReady()) {
+      return this.uploadToCloudinary(file, type);
+    } else if (this.config.provider === 'aws' && this.s3Client) {
       return this.uploadToS3(file, type);
     } else {
+      return this.uploadLocally(file, type);
+    }
+  }
+  
+  private async uploadToCloudinary(file: Express.Multer.File, type: 'photo' | 'cover'): Promise<UploadResult> {
+    try {
+      const result = await cloudinaryStorage.uploadPhoto(file, type);
+      
+      return {
+        url: result.secureUrl,
+        key: result.publicId,
+        thumbnailUrl: result.thumbnailUrl,
+        thumbnailKey: result.thumbnailPublicId,
+        size: result.size,
+        contentType: `image/${result.format}`
+      };
+    } catch (error) {
+      console.error('Cloudinary upload failed, falling back to local storage:', error);
       return this.uploadLocally(file, type);
     }
   }
@@ -168,9 +200,11 @@ export class CloudStorageService {
   
   async deletePhoto(key: string, thumbnailKey?: string): Promise<boolean> {
     try {
-      if (this.config.provider === 'aws' && this.s3Client) {
+      if (this.config.provider === 'cloudinary' && cloudinaryStorage.isReady()) {
+        return await cloudinaryStorage.deletePhoto(key, thumbnailKey);
+      } else if (this.config.provider === 'aws' && this.s3Client) {
         // Delete from S3
-        const deleteCommand = new PutObjectCommand({
+        const deleteCommand = new DeleteObjectCommand({
           Bucket: this.config.aws!.bucket,
           Key: key
         });

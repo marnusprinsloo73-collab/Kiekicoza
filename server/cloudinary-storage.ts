@@ -1,0 +1,261 @@
+import { v2 as cloudinary } from 'cloudinary';
+import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
+
+export interface CloudinaryConfig {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+export interface CloudinaryUploadResult {
+  url: string;
+  secureUrl: string;
+  publicId: string;
+  thumbnailUrl?: string;
+  thumbnailPublicId?: string;
+  size: number;
+  format: string;
+  resourceType: string;
+}
+
+export class CloudinaryStorageService {
+  private isConfigured = false;
+
+  constructor() {
+    this.initialize();
+  }
+
+  private initialize() {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (cloudName && apiKey && apiSecret) {
+      cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+        secure: true
+      });
+      this.isConfigured = true;
+      console.log('Cloudinary configured successfully');
+    } else {
+      console.log('Cloudinary not configured - missing environment variables');
+    }
+  }
+
+  isReady(): boolean {
+    return this.isConfigured;
+  }
+
+  async uploadPhoto(file: Express.Multer.File, type: 'photo' | 'cover' = 'photo'): Promise<CloudinaryUploadResult> {
+    if (!this.isConfigured) {
+      throw new Error('Cloudinary not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET');
+    }
+
+    try {
+      const fileExtension = path.extname(file.originalname).toLowerCase();
+      const timestamp = Date.now();
+      const randomSuffix = Math.floor(Math.random() * 1000000000);
+      
+      let processedFilePath = file.path;
+      let shouldCleanup = false;
+
+      // Convert HEIC to JPEG if needed
+      if (['.heic', '.heif'].includes(fileExtension)) {
+        const jpegPath = file.path.replace(/\.(heic|heif)$/i, '.jpg');
+        await sharp(file.path)
+          .jpeg({ quality: 90 })
+          .toFile(jpegPath);
+        
+        processedFilePath = jpegPath;
+        shouldCleanup = true;
+      }
+
+      // Generate unique public ID
+      const publicId = `kieki/${type}s/${timestamp}-${randomSuffix}`;
+
+      // Upload main image to Cloudinary
+      const uploadResult = await cloudinary.uploader.upload(processedFilePath, {
+        public_id: publicId,
+        folder: `kieki/${type}s`,
+        resource_type: 'image',
+        quality: 'auto:good',
+        fetch_format: 'auto',
+        transformation: type === 'cover' ? [
+          { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
+        ] : [
+          { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
+        ]
+      });
+
+      // Create thumbnail
+      let thumbnailResult = null;
+      if (type === 'photo') {
+        thumbnailResult = await cloudinary.uploader.upload(processedFilePath, {
+          public_id: `${publicId}_thumb`,
+          folder: `kieki/${type}s/thumbnails`,
+          resource_type: 'image',
+          transformation: [
+            { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
+          ]
+        });
+      }
+
+      // Clean up local files
+      try {
+        if (fs.existsSync(file.path)) {
+          fs.unlinkSync(file.path);
+        }
+        if (shouldCleanup && fs.existsSync(processedFilePath)) {
+          fs.unlinkSync(processedFilePath);
+        }
+      } catch (cleanupError) {
+        console.warn('Failed to clean up local files:', cleanupError);
+      }
+
+      return {
+        url: uploadResult.url,
+        secureUrl: uploadResult.secure_url,
+        publicId: uploadResult.public_id,
+        thumbnailUrl: thumbnailResult?.secure_url,
+        thumbnailPublicId: thumbnailResult?.public_id,
+        size: uploadResult.bytes,
+        format: uploadResult.format,
+        resourceType: uploadResult.resource_type
+      };
+
+    } catch (error) {
+      // Clean up local file on error
+      try {
+        if (fs.existsSync(file.path)) {
+          fs.unlinkSync(file.path);
+        }
+      } catch (cleanupError) {
+        console.warn('Failed to clean up local file after error:', cleanupError);
+      }
+      
+      console.error('Cloudinary upload error:', error);
+      throw new Error(`Failed to upload image: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async deletePhoto(publicId: string, thumbnailPublicId?: string): Promise<boolean> {
+    if (!this.isConfigured) {
+      console.warn('Cloudinary not configured, cannot delete image');
+      return false;
+    }
+
+    try {
+      // Delete main image
+      const deleteResult = await cloudinary.uploader.destroy(publicId);
+      
+      // Delete thumbnail if exists
+      if (thumbnailPublicId) {
+        await cloudinary.uploader.destroy(thumbnailPublicId);
+      }
+
+      return deleteResult.result === 'ok';
+    } catch (error) {
+      console.error('Cloudinary delete error:', error);
+      return false;
+    }
+  }
+
+  async getImageInfo(publicId: string): Promise<any> {
+    if (!this.isConfigured) {
+      throw new Error('Cloudinary not configured');
+    }
+
+    try {
+      return await cloudinary.api.resource(publicId);
+    } catch (error) {
+      console.error('Cloudinary get info error:', error);
+      return null;
+    }
+  }
+
+  generateTransformedUrl(publicId: string, transformations: any[]): string {
+    if (!this.isConfigured) {
+      throw new Error('Cloudinary not configured');
+    }
+
+    return cloudinary.url(publicId, {
+      transformation: transformations,
+      secure: true
+    });
+  }
+
+  // Get optimized URL for different screen sizes
+  getResponsiveUrl(publicId: string, width: number, height?: number): string {
+    const transformation: any[] = [
+      { width, crop: 'scale', quality: 'auto:good', fetch_format: 'auto' }
+    ];
+
+    if (height) {
+      transformation[0].height = height;
+      transformation[0].crop = 'fill';
+    }
+
+    return this.generateTransformedUrl(publicId, transformation);
+  }
+
+  getStorageInfo() {
+    return {
+      provider: 'cloudinary',
+      configured: this.isConfigured,
+      features: [
+        'Automatic image optimization',
+        'Multiple format support',
+        'Responsive delivery',
+        'Global CDN',
+        'Real-time transformations'
+      ]
+    };
+  }
+
+  // Migration helper to move existing local images to Cloudinary
+  async migrateLocalImage(localPath: string, type: 'photo' | 'cover'): Promise<CloudinaryUploadResult | null> {
+    if (!this.isConfigured) {
+      throw new Error('Cloudinary not configured');
+    }
+
+    const fullPath = path.join(process.cwd(), localPath);
+    
+    if (!fs.existsSync(fullPath)) {
+      console.warn(`Local file not found: ${fullPath}`);
+      return null;
+    }
+
+    try {
+      const timestamp = Date.now();
+      const randomSuffix = Math.floor(Math.random() * 1000000000);
+      const publicId = `kieki/migrated/${type}s/${timestamp}-${randomSuffix}`;
+
+      const uploadResult = await cloudinary.uploader.upload(fullPath, {
+        public_id: publicId,
+        folder: `kieki/migrated/${type}s`,
+        resource_type: 'image',
+        quality: 'auto:good',
+        fetch_format: 'auto'
+      });
+
+      return {
+        url: uploadResult.url,
+        secureUrl: uploadResult.secure_url,
+        publicId: uploadResult.public_id,
+        size: uploadResult.bytes,
+        format: uploadResult.format,
+        resourceType: uploadResult.resource_type
+      };
+
+    } catch (error) {
+      console.error(`Failed to migrate image ${localPath}:`, error);
+      return null;
+    }
+  }
+}
+
+export const cloudinaryStorage = new CloudinaryStorageService();
