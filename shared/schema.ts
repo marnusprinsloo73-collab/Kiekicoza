@@ -72,9 +72,10 @@ export const photos = pgTable("photos", {
 });
 
 export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
+  id: text("id").primaryKey(),
   buyerEmail: text("buyer_email").notNull(),
   buyerName: text("buyer_name").notNull(),
+  phone: text("phone"),
   photoIds: integer("photo_ids").array().notNull(),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
   currency: text("currency").default("USD"),
@@ -96,7 +97,7 @@ export const carts = pgTable("carts", {
 
 export const downloads = pgTable("downloads", {
   id: serial("id").primaryKey(),
-  orderId: integer("order_id").notNull(),
+  orderId: text("order_id").notNull(),
   photoId: integer("photo_id").notNull(),
   downloadUrl: text("download_url").notNull(),
   expiresAt: timestamp("expires_at").notNull(),

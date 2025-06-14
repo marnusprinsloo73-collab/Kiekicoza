@@ -979,6 +979,202 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Checkout endpoint - initiate payment
+  app.post("/api/checkout", async (req, res) => {
+    try {
+      const { sessionId, buyerName, buyerEmail, phone, paymentMethod = 'payfast' } = req.body;
+
+      if (!sessionId || !buyerName || !buyerEmail) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // Get cart data
+      const cart = await storage.getCart(sessionId);
+      if (!cart || cart.photoIds.length === 0) {
+        return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // Create order
+      const orderId = `KK-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      const orderData = {
+        id: orderId,
+        buyerName,
+        buyerEmail,
+        phone: phone || null,
+        photoIds: cart.photoIds,
+        total: cart.total,
+        currency: "ZAR",
+        status: "pending",
+        paymentMethod,
+        paymentIntentId: null,
+        shippingAddress: null
+      };
+
+      const order = await storage.createOrder(orderData);
+
+      // Generate Payfast payment data
+      const paymentData = payfastService.createPaymentData({
+        orderId: order.id,
+        amount: order.total,
+        buyerName: order.buyerName,
+        buyerEmail: order.buyerEmail,
+        description: `Kieki Photos - ${order.photoIds.length} photos`
+      });
+
+      res.json({
+        orderId: order.id,
+        paymentUrl: payfastService.getPaymentUrl(),
+        paymentData
+      });
+    } catch (error) {
+      console.error("Checkout error:", error);
+      res.status(500).json({ error: "Checkout failed" });
+    }
+  });
+
+  // Payfast payment notification (ITN) endpoint
+  app.post("/api/payment/notify", async (req, res) => {
+    try {
+      const itnData = req.body;
+      
+      // Verify payment with Payfast
+      const isValid = await payfastService.validatePayment(itnData);
+      if (!isValid) {
+        return res.status(400).send("Invalid payment notification");
+      }
+
+      const orderId = itnData.m_payment_id;
+      const paymentStatus = itnData.payment_status;
+
+      if (paymentStatus === 'COMPLETE') {
+        // Update order status
+        await storage.updateOrderStatus(orderId, 'completed', itnData.pf_payment_id);
+        
+        // Create download links
+        const order = await storage.getOrder(orderId);
+        if (order) {
+          await createDownloadLinks(order);
+        }
+      } else {
+        await storage.updateOrderStatus(orderId, 'failed');
+      }
+
+      res.status(200).send("OK");
+    } catch (error) {
+      console.error("Payment notification error:", error);
+      res.status(500).send("Error processing payment");
+    }
+  });
+
+  // Payment success return URL
+  app.get("/api/payment/success", (req, res) => {
+    const orderId = req.query.m_payment_id;
+    res.redirect(`/checkout-success?orderId=${orderId}`);
+  });
+
+  // Payment cancel return URL
+  app.get("/api/payment/cancel", (req, res) => {
+    const orderId = req.query.m_payment_id;
+    res.redirect(`/checkout?failed=true&orderId=${orderId}`);
+  });
+
+  // Get order downloads
+  app.get("/api/orders/:orderId/downloads", async (req, res) => {
+    try {
+      const { orderId } = req.params;
+      
+      const order = await storage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      if (order.status !== 'completed') {
+        return res.status(400).json({ error: "Order not completed" });
+      }
+
+      const downloads = await storage.getOrderDownloads(orderId);
+      
+      // Get photo details for each download
+      const downloadsWithPhotos = await Promise.all(
+        downloads.map(async (download) => {
+          const photo = await storage.getPhoto(download.photoId);
+          return { ...download, photo };
+        })
+      );
+
+      res.json({
+        order,
+        downloads: downloadsWithPhotos
+      });
+    } catch (error) {
+      console.error("Download fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch downloads" });
+    }
+  });
+
+  // Download photo endpoint
+  app.get("/api/downloads/:orderId/:photoId", async (req, res) => {
+    try {
+      const { orderId, photoId } = req.params;
+      
+      const download = await storage.getDownload(orderId, parseInt(photoId));
+      if (!download) {
+        return res.status(404).json({ error: "Download not found" });
+      }
+
+      // Check if download is expired
+      if (download.expiresAt < new Date()) {
+        return res.status(410).json({ error: "Download link has expired" });
+      }
+
+      // Check download limit
+      if (download.downloadCount >= download.maxDownloads) {
+        return res.status(429).json({ error: "Download limit exceeded" });
+      }
+
+      // Get photo details
+      const photo = await storage.getPhoto(download.photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Increment download count
+      await storage.incrementDownloadCount(download.id);
+
+      // For cloud storage, redirect to signed URL
+      if (photo.storageProvider === 'cloudinary') {
+        // Generate download URL for original quality
+        const downloadUrl = photo.url.replace('/upload/', '/upload/fl_attachment/');
+        res.redirect(downloadUrl);
+      } else {
+        // For local storage (fallback)
+        res.download(photo.url, `${photo.title || 'photo'}.jpg`);
+      }
+    } catch (error) {
+      console.error("Download error:", error);
+      res.status(500).json({ error: "Download failed" });
+    }
+  });
+
+  // Helper function to create download links after successful payment
+  async function createDownloadLinks(order: any) {
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
+
+    for (const photoId of order.photoIds) {
+      const downloadData = {
+        orderId: order.id,
+        photoId,
+        downloadUrl: `/api/downloads/${order.id}/${photoId}`,
+        expiresAt,
+        downloadCount: 0,
+        maxDownloads: 5
+      };
+      
+      await storage.createDownload(downloadData);
+    }
+  }
+
   // Storage status endpoint
   app.get("/api/storage/status", requireAuth, async (req, res) => {
     try {

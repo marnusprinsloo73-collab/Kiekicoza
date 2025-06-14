@@ -55,10 +55,11 @@ export interface IStorage {
   searchPhotos(query: string): Promise<Photo[]>;
   
   // Order operations
-  getOrder(id: number): Promise<Order | undefined>;
+  getOrder(id: string): Promise<Order | undefined>;
   getUserOrders(email: string): Promise<Order[]>;
   createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: number, order: Partial<Order>): Promise<Order | undefined>;
+  updateOrder(id: string, order: Partial<Order>): Promise<Order | undefined>;
+  updateOrderStatus(id: string, status: string, paymentId?: string): Promise<Order | undefined>;
   
   // Cart operations
   getCart(sessionId: string): Promise<Cart | undefined>;
@@ -69,10 +70,11 @@ export interface IStorage {
   clearCart(sessionId: string): Promise<boolean>;
   
   // Download operations
-  getDownload(id: number): Promise<Download | undefined>;
-  getOrderDownloads(orderId: number): Promise<Download[]>;
+  getDownload(orderId: string, photoId: number): Promise<Download | undefined>;
+  getOrderDownloads(orderId: string): Promise<Download[]>;
   createDownload(download: InsertDownload): Promise<Download>;
   updateDownload(id: number, download: Partial<Download>): Promise<Download | undefined>;
+  incrementDownloadCount(id: number): Promise<Download | undefined>;
   validateDownload(downloadUrl: string): Promise<Download | undefined>;
   
   // Notification operations
