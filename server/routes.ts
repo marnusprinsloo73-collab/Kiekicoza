@@ -1039,10 +1039,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customerEmail: order.buyerEmail,
         returnUrl: `${baseUrl}/api/payment/success`,
         cancelUrl: `${baseUrl}/api/payment/cancel`,
-        notifyUrl: `${baseUrl}/api/payment/notify`
+        notifyUrl: `${baseUrl}/api/payment/notify`,
+        customData: {
+          str1: order.id // Store order ID in custom field
+        }
       });
 
       console.log("Payment data generated successfully");
+
+      // Store order ID in session for later retrieval
+      if (req.session) {
+        (req.session as any).pendingOrderId = order.id;
+        console.log("Stored order ID in session:", order.id);
+      }
 
       res.json({
         orderId: order.id,
@@ -1095,15 +1104,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payment success return URL
-  app.get("/api/payment/success", (req, res) => {
-    const orderId = req.query.m_payment_id;
-    console.log("Payment success redirect for order:", orderId);
+  app.get("/api/payment/success", async (req, res) => {
+    console.log("Payment success callback - query params:", req.query);
     
-    if (!orderId) {
-      console.error("No order ID received in payment success callback");
-      res.redirect(`/checkout-success?orderId=undefined`);
+    // Try to get order ID from query params first
+    let orderId = req.query.m_payment_id || req.query.orderId;
+    
+    // If not in query params, check session
+    if (!orderId && req.session && (req.session as any).pendingOrderId) {
+      orderId = (req.session as any).pendingOrderId;
+      console.log("Retrieved order ID from session:", orderId);
+      // Clear the session order ID
+      delete (req.session as any).pendingOrderId;
+    }
+    
+    if (orderId) {
+      console.log("Redirecting to checkout-success with order ID:", orderId);
+      res.redirect(`/checkout-success?orderId=${orderId}`);
     } else {
-      res.redirect(`/downloads?orderId=${orderId}`);
+      console.log("No order ID found, redirecting to checkout-success without order ID");
+      res.redirect(`/checkout-success`);
     }
   });
 
