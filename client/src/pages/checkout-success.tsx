@@ -17,14 +17,20 @@ export default function CheckoutSuccess() {
     
     if (orderIdParam && orderIdParam !== "undefined") {
       setOrderId(orderIdParam);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!orderId) return;
+    
+    const startRedirect = () => {
       setIsRedirecting(true);
       
-      // Start countdown
       const countdownInterval = setInterval(() => {
         setCountdown(prev => {
           if (prev <= 1) {
             clearInterval(countdownInterval);
-            setLocation(`/downloads?orderId=${orderIdParam}`);
+            setLocation(`/downloads?orderId=${orderId}`);
             return 0;
           }
           return prev - 1;
@@ -32,10 +38,12 @@ export default function CheckoutSuccess() {
       }, 1000);
       
       return () => clearInterval(countdownInterval);
-    } else {
-      setOrderId("");
-    }
-  }, [setLocation]);
+    };
+    
+    // Start redirect process after component is mounted
+    const timeoutId = setTimeout(startRedirect, 500);
+    return () => clearTimeout(timeoutId);
+  }, [orderId, setLocation]);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">

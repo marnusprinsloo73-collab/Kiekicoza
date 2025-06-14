@@ -50,8 +50,8 @@ function Router() {
           <Route path="/events/:eventId/folders" component={EnhancedFolderManagement} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
-          <Route path="/checkout/success" component={CheckoutSuccess} />
-          <Route path="/checkout/cancel" component={CheckoutCancel} />
+          <Route path="/checkout-success" component={CheckoutSuccess} />
+          <Route path="/checkout-cancel" component={CheckoutCancel} />
           <Route path="/downloads" component={Downloads} />
           <Route path="/oms" component={OMS} />
           <Route path="/analytics" component={Analytics} />
