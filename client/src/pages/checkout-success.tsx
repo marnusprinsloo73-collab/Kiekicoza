@@ -7,14 +7,22 @@ import { Link } from "wouter";
 
 export default function CheckoutSuccess() {
   const [orderId, setOrderId] = useState<string>("");
+  const [, setLocation] = useLocation();
   
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const orderIdParam = params.get("orderId");
-    if (orderIdParam) {
+    
+    if (orderIdParam && orderIdParam !== "undefined") {
       setOrderId(orderIdParam);
+      // Automatically redirect to downloads page after 2 seconds
+      setTimeout(() => {
+        setLocation(`/downloads?orderId=${orderIdParam}`);
+      }, 2000);
+    } else {
+      setOrderId("");
     }
-  }, []);
+  }, [setLocation]);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">

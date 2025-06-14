@@ -1101,7 +1101,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Payment success return URL
   app.get("/api/payment/success", (req, res) => {
     const orderId = req.query.m_payment_id;
-    res.redirect(`/checkout-success?orderId=${orderId}`);
+    console.log("Payment success redirect for order:", orderId);
+    
+    if (!orderId) {
+      console.error("No order ID received in payment success callback");
+      res.redirect(`/checkout-success?orderId=undefined`);
+    } else {
+      res.redirect(`/downloads?orderId=${orderId}`);
+    }
   });
 
   // Payment cancel return URL
@@ -1190,20 +1197,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Helper function to create download links after successful payment
   async function createDownloadLinks(order: any) {
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
+    try {
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
 
-    for (const photoId of order.photoIds) {
-      const downloadData = {
-        orderId: order.id,
-        photoId,
-        downloadUrl: `/api/downloads/${order.id}/${photoId}`,
-        expiresAt,
-        downloadCount: 0,
-        maxDownloads: 5
-      };
-      
-      await storage.createDownload(downloadData);
+      console.log(`Creating download links for order ${order.id} with ${order.photoIds.length} photos`);
+
+      for (const photoId of order.photoIds) {
+        // Check if download link already exists
+        const existingDownload = await storage.getDownload(order.id, photoId);
+        if (existingDownload) {
+          console.log(`Download link already exists for photo ${photoId} in order ${order.id}`);
+          continue;
+        }
+
+        const downloadData = {
+          orderId: order.id,
+          photoId,
+          downloadUrl: `/api/downloads/${order.id}/${photoId}`,
+          expiresAt,
+          downloadCount: 0,
+          maxDownloads: 5
+        };
+        
+        await storage.createDownload(downloadData);
+        console.log(`Created download link for photo ${photoId} in order ${order.id}`);
+      }
+    } catch (error) {
+      console.error(`Error creating download links for order ${order.id}:`, error);
+      throw error;
     }
   }
 
