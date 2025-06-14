@@ -55,6 +55,7 @@ function Router() {
           <Route path="/downloads" component={Downloads} />
           <Route path="/oms" component={OMS} />
           <Route path="/analytics" component={Analytics} />
+          <Route path="/admin/migration" component={AdminMigration} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
           <Route path="/auth" component={Auth} />
