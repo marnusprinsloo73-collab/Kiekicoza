@@ -29,6 +29,7 @@ import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
 import OMS from "@/pages/oms";
+import AdminMigration from "@/pages/admin-migration";
 import Collaborators from "@/pages/collaborators";
 import { ShareEventPage } from "@/pages/share-event";
 import EnhancedFolderManagement from "@/pages/enhanced-folder-management";

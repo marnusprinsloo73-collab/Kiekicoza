@@ -18,6 +18,7 @@ import {
   insertNotificationSchema
 } from "@shared/schema";
 import { payfastService } from "./payfast";
+import { imageMigration } from "./image-migration";
 import { cloudStorage } from "./cloud-storage";
 
 const upload = multer({
@@ -929,6 +930,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Photo deletion error:", error);
       res.status(500).json({ error: "Failed to delete photo" });
+    }
+  });
+
+  // Image migration endpoints for admin
+  app.post("/api/admin/migrate-images", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const result = await imageMigration.migrateAllImages();
+      res.json({
+        message: "Migration completed",
+        ...result
+      });
+    } catch (error) {
+      console.error("Migration error:", error);
+      res.status(500).json({ 
+        error: "Migration failed", 
+        details: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
+  app.get("/api/admin/validate-images", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const result = await imageMigration.validateImages();
+      res.json(result);
+    } catch (error) {
+      console.error("Validation error:", error);
+      res.status(500).json({ 
+        error: "Validation failed", 
+        details: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
+  app.post("/api/admin/cleanup-local-files", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const result = await imageMigration.cleanupLocalFiles();
+      res.json({
+        message: "Cleanup completed",
+        ...result
+      });
+    } catch (error) {
+      console.error("Cleanup error:", error);
+      res.status(500).json({ 
+        error: "Cleanup failed", 
+        details: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
+  // Storage status endpoint
+  app.get("/api/storage/status", requireAuth, async (req, res) => {
+    try {
+      const storageInfo = cloudStorage.getStorageInfo();
+      res.json(storageInfo);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get storage status" });
     }
   });
 
