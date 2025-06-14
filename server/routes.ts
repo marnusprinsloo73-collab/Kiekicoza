@@ -1013,12 +1013,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const order = await storage.createOrder(orderData);
 
       // Generate Payfast payment data
+      const baseUrl = process.env.REPLIT_DOMAINS 
+        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+        : `http://localhost:5000`;
+      
       const paymentData = payfastService.createPaymentData({
         orderId: order.id,
-        amount: order.total,
-        buyerName: order.buyerName,
-        buyerEmail: order.buyerEmail,
-        description: `Kieki Photos - ${order.photoIds.length} photos`
+        amount: parseFloat(order.total),
+        itemName: `Kieki Photos`,
+        itemDescription: `${order.photoIds.length} high-quality event photos`,
+        customerName: order.buyerName,
+        customerEmail: order.buyerEmail,
+        returnUrl: `${baseUrl}/api/payment/success`,
+        cancelUrl: `${baseUrl}/api/payment/cancel`,
+        notifyUrl: `${baseUrl}/api/payment/notify`
       });
 
       res.json({
@@ -1035,28 +1043,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Payfast payment notification (ITN) endpoint
   app.post("/api/payment/notify", async (req, res) => {
     try {
+      console.log("PayFast ITN received:", req.body);
       const itnData = req.body;
       
       // Verify payment with Payfast
       const isValid = await payfastService.validatePayment(itnData);
       if (!isValid) {
+        console.error("Invalid PayFast payment notification:", itnData);
         return res.status(400).send("Invalid payment notification");
       }
 
       const orderId = itnData.m_payment_id;
       const paymentStatus = itnData.payment_status;
+      
+      console.log(`Processing payment for order ${orderId}, status: ${paymentStatus}`);
 
       if (paymentStatus === 'COMPLETE') {
         // Update order status
         await storage.updateOrderStatus(orderId, 'completed', itnData.pf_payment_id);
+        console.log(`Order ${orderId} marked as completed`);
         
         // Create download links
         const order = await storage.getOrder(orderId);
         if (order) {
           await createDownloadLinks(order);
+          console.log(`Download links created for order ${orderId}`);
+        } else {
+          console.error(`Order ${orderId} not found after payment completion`);
         }
       } else {
         await storage.updateOrderStatus(orderId, 'failed');
+        console.log(`Order ${orderId} marked as failed, status: ${paymentStatus}`);
       }
 
       res.status(200).send("OK");
