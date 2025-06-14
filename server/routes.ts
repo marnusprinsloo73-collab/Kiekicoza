@@ -983,19 +983,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/checkout", async (req, res) => {
     try {
       const { sessionId, buyerName, buyerEmail, phone, paymentMethod = 'payfast' } = req.body;
+      console.log("Checkout request:", { sessionId, buyerName, buyerEmail, phone, paymentMethod });
 
       if (!sessionId || !buyerName || !buyerEmail) {
+        console.error("Missing required fields:", { sessionId: !!sessionId, buyerName: !!buyerName, buyerEmail: !!buyerEmail });
         return res.status(400).json({ error: "Missing required fields" });
       }
 
       // Get cart data
       const cart = await storage.getCart(sessionId);
+      console.log("Cart retrieved:", cart);
+      
       if (!cart || cart.photoIds.length === 0) {
+        console.error("Cart is empty or not found");
         return res.status(400).json({ error: "Cart is empty" });
       }
 
       // Create order
       const orderId = `KK-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      console.log("Creating order with ID:", orderId);
+      
       const orderData = {
         id: orderId,
         buyerName,
@@ -1010,12 +1017,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shippingAddress: null
       };
 
+      console.log("Order data:", orderData);
       const order = await storage.createOrder(orderData);
+      console.log("Order created successfully:", order.id);
 
       // Generate Payfast payment data
       const baseUrl = process.env.REPLIT_DOMAINS 
         ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
         : `http://localhost:5000`;
+      
+      console.log("Base URL for callbacks:", baseUrl);
+      console.log("Order total type:", typeof order.total, "Value:", order.total);
       
       const paymentData = payfastService.createPaymentData({
         orderId: order.id,
@@ -1029,6 +1041,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         notifyUrl: `${baseUrl}/api/payment/notify`
       });
 
+      console.log("Payment data generated successfully");
+
       res.json({
         orderId: order.id,
         paymentUrl: payfastService.getPaymentUrl(),
@@ -1036,7 +1050,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Checkout error:", error);
-      res.status(500).json({ error: "Checkout failed" });
+      console.error("Error stack:", error.stack);
+      res.status(500).json({ error: "Checkout failed", details: error.message });
     }
   });
 
