@@ -111,15 +111,37 @@ export default function Downloads() {
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle className="text-center text-[#2C3E50]">Order Not Found</CardTitle>
+            <CardTitle className="text-center text-[#2C3E50]">
+              {orderId ? "Processing Your Order" : "Order Not Found"}
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-center">
-            <p className="text-[#6C757D] mb-4">
-              We couldn't find the order you're looking for.
-            </p>
-            <Button asChild className="bg-[#E74C3C] hover:bg-[#C0392B]">
-              <Link href="/events">Browse Events</Link>
-            </Button>
+            {orderId ? (
+              <div className="space-y-4">
+                <p className="text-[#6C757D]">
+                  Your payment is being processed. This usually takes a few moments.
+                </p>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-sm text-gray-500">Order ID</p>
+                  <p className="font-mono text-sm font-medium">{orderId}</p>
+                </div>
+                <Button 
+                  onClick={() => window.location.reload()} 
+                  className="bg-[#E74C3C] hover:bg-[#C0392B]"
+                >
+                  Refresh Status
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-[#6C757D] mb-4">
+                  We couldn't find the order you're looking for.
+                </p>
+                <Button asChild className="bg-[#E74C3C] hover:bg-[#C0392B]">
+                  <Link href="/events">Browse Events</Link>
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
