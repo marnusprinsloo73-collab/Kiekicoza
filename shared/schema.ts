@@ -72,15 +72,29 @@ export const photos = pgTable("photos", {
 });
 
 export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  buyerEmail: text("buyer_email").notNull(),
+  buyerName: text("buyer_name").notNull(),
+  photoIds: integer("photo_ids").array().notNull(),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").default("USD"),
+  status: text("status").notNull(), // "pending", "completed", "failed"
+  paymentMethod: text("payment_method"), // "stripe", "paypal", etc.
+  paymentIntentId: text("payment_intent_id"),
+  shippingAddress: text("shipping_address"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const photoOrders = pgTable("photo_orders", {
   id: text("id").primaryKey(),
   buyerEmail: text("buyer_email").notNull(),
   buyerName: text("buyer_name").notNull(),
   phone: text("phone"),
   photoIds: integer("photo_ids").array().notNull(),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
-  currency: text("currency").default("USD"),
+  currency: text("currency").default("ZAR"),
   status: text("status").notNull(), // "pending", "completed", "failed"
-  paymentMethod: text("payment_method"), // "stripe", "paypal", etc.
+  paymentMethod: text("payment_method").default("payfast"),
   paymentIntentId: text("payment_intent_id"),
   shippingAddress: text("shipping_address"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -97,12 +111,23 @@ export const carts = pgTable("carts", {
 
 export const downloads = pgTable("downloads", {
   id: serial("id").primaryKey(),
-  orderId: text("order_id").notNull(),
+  orderId: integer("order_id").notNull(),
   photoId: integer("photo_id").notNull(),
   downloadUrl: text("download_url").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
   downloadCount: integer("download_count").notNull().default(0),
   maxDownloads: integer("max_downloads").notNull().default(3),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const photoDownloads = pgTable("photo_downloads", {
+  id: serial("id").primaryKey(),
+  orderId: text("order_id").notNull(),
+  photoId: integer("photo_id").notNull(),
+  downloadUrl: text("download_url").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  downloadCount: integer("download_count").notNull().default(0),
+  maxDownloads: integer("max_downloads").notNull().default(5),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

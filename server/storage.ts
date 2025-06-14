@@ -509,7 +509,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Order operations
-  async getOrder(id: number): Promise<Order | undefined> {
+  async getOrder(id: string): Promise<Order | undefined> {
     const [order] = await db.select().from(orders).where(eq(orders.id, id));
     return order || undefined;
   }
@@ -526,10 +526,24 @@ export class DatabaseStorage implements IStorage {
     return order;
   }
 
-  async updateOrder(id: number, orderUpdate: Partial<Order>): Promise<Order | undefined> {
+  async updateOrder(id: string, orderUpdate: Partial<Order>): Promise<Order | undefined> {
     const [updatedOrder] = await db
       .update(orders)
       .set(orderUpdate)
+      .where(eq(orders.id, id))
+      .returning();
+    return updatedOrder || undefined;
+  }
+
+  async updateOrderStatus(id: string, status: string, paymentId?: string): Promise<Order | undefined> {
+    const updateData: Partial<Order> = { status };
+    if (paymentId) {
+      updateData.paymentIntentId = paymentId;
+    }
+    
+    const [updatedOrder] = await db
+      .update(orders)
+      .set(updateData)
       .where(eq(orders.id, id))
       .returning();
     return updatedOrder || undefined;
@@ -620,12 +634,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Download operations
-  async getDownload(id: number): Promise<Download | undefined> {
-    const [download] = await db.select().from(downloads).where(eq(downloads.id, id));
+  async getDownload(orderId: string, photoId: number): Promise<Download | undefined> {
+    const [download] = await db.select().from(downloads).where(
+      and(eq(downloads.orderId, orderId), eq(downloads.photoId, photoId))
+    );
     return download || undefined;
   }
 
-  async getOrderDownloads(orderId: number): Promise<Download[]> {
+  async getOrderDownloads(orderId: string): Promise<Download[]> {
     return await db.select().from(downloads).where(eq(downloads.orderId, orderId));
   }
 
@@ -641,6 +657,15 @@ export class DatabaseStorage implements IStorage {
     const [updatedDownload] = await db
       .update(downloads)
       .set(downloadUpdate)
+      .where(eq(downloads.id, id))
+      .returning();
+    return updatedDownload || undefined;
+  }
+
+  async incrementDownloadCount(id: number): Promise<Download | undefined> {
+    const [updatedDownload] = await db
+      .update(downloads)
+      .set({ downloadCount: sql`${downloads.downloadCount} + 1` })
       .where(eq(downloads.id, id))
       .returning();
     return updatedDownload || undefined;
