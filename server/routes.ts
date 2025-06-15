@@ -1184,6 +1184,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get purchase history for a user
+  app.get("/api/users/:email/purchase-history", async (req, res) => {
+    try {
+      const { email } = req.params;
+      
+      // Get all orders for this user
+      const orders = await storage.getUserOrders(email);
+      
+      // Calculate totals
+      const totalPurchases = orders.length;
+      const totalSpent = orders.reduce((sum, order) => sum + parseFloat(order.total), 0).toFixed(2);
+
+      res.json({
+        orders: orders.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        }),
+        totalPurchases,
+        totalSpent
+      });
+    } catch (error) {
+      console.error("Purchase history fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch purchase history" });
+    }
+  });
+
+  // Photo validation endpoints
+  app.post("/api/photos/:id/validate", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.id);
+      const { status, note } = req.body;
+      
+      if (!['approved', 'rejected'].includes(status)) {
+        return res.status(400).json({ error: "Invalid validation status" });
+      }
+
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Update photo validation status
+      const updatedPhoto = await storage.updatePhoto(photoId, {
+        validationStatus: status,
+        validationNote: note,
+        lastValidated: new Date(),
+        isAvailable: status === 'approved'
+      });
+
+      if (updatedPhoto) {
+        res.json({ message: "Photo validation updated", photo: updatedPhoto });
+      } else {
+        res.status(500).json({ error: "Failed to update photo validation" });
+      }
+    } catch (error) {
+      console.error("Photo validation error:", error);
+      res.status(500).json({ error: "Failed to validate photo" });
+    }
+  });
+
+  // Get photos pending validation
+  app.get("/api/photos/pending-validation", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const photos = await storage.getPhotosByValidationStatus('pending');
+      res.json(photos);
+    } catch (error) {
+      console.error("Pending validation fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch pending photos" });
+    }
+  });
+
+  // Validate photo availability before purchase
+  app.post("/api/photos/validate-availability", async (req, res) => {
+    try {
+      const { photoIds } = req.body;
+      
+      if (!Array.isArray(photoIds)) {
+        return res.status(400).json({ error: "Photo IDs must be an array" });
+      }
+
+      const unavailablePhotos = [];
+      for (const photoId of photoIds) {
+        const photo = await storage.getPhoto(photoId);
+        if (!photo || !photo.isAvailable || photo.validationStatus !== 'approved') {
+          unavailablePhotos.push({
+            id: photoId,
+            reason: !photo ? 'Photo not found' : 
+                   !photo.isAvailable ? 'Photo not available for purchase' :
+                   'Photo not yet validated for sale'
+          });
+        }
+      }
+
+      res.json({
+        valid: unavailablePhotos.length === 0,
+        unavailablePhotos
+      });
+    } catch (error) {
+      console.error("Photo availability validation error:", error);
+      res.status(500).json({ error: "Failed to validate photo availability" });
+    }
+  });
+
   // Download photo endpoint
   app.get("/api/downloads/:orderId/:photoId", async (req, res) => {
     try {

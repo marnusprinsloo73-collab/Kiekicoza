@@ -28,6 +28,7 @@ import EditEvent from "@/pages/edit-event-fixed";
 import CheckoutSuccess from "@/pages/checkout-success";
 import CheckoutCancel from "@/pages/checkout-cancel";
 import Downloads from "@/pages/downloads";
+import PurchaseHistory from "@/pages/purchase-history";
 import OMS from "@/pages/oms";
 import AdminMigration from "@/pages/admin-migration";
 import Collaborators from "@/pages/collaborators";
@@ -53,6 +54,7 @@ function Router() {
           <Route path="/checkout-success" component={CheckoutSuccess} />
           <Route path="/checkout-cancel" component={CheckoutCancel} />
           <Route path="/downloads" component={Downloads} />
+          <Route path="/purchase-history" component={PurchaseHistory} />
           <Route path="/oms" component={OMS} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/admin/migration" component={AdminMigration} />
