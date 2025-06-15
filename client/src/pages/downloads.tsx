@@ -232,7 +232,7 @@ export default function Downloads() {
                 <div className="flex items-center gap-4">
                   {/* Photo Preview */}
                   <div className="w-20 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    {download.photo.thumbnailUrl ? (
+                    {download.photo?.thumbnailUrl ? (
                       <img
                         src={download.photo.thumbnailUrl}
                         alt={download.photo.title || 'Photo'}
@@ -246,7 +246,7 @@ export default function Downloads() {
                   {/* Photo Details */}
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-[#2C3E50] truncate">
-                      {download.photo.title || `Photo ${download.photoId}`}
+                      {download.photo?.title || `Photo ${download.photoId}`}
                     </h4>
                     <div className="flex items-center gap-4 mt-1">
                       <span className="text-sm text-[#6C757D]">

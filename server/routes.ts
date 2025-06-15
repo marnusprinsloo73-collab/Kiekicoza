@@ -1163,17 +1163,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const downloads = await storage.getOrderDownloads(orderId);
       
-      // Get photo details for each download
-      const downloadsWithPhotos = await Promise.all(
-        downloads.map(async (download) => {
-          const photo = await storage.getPhoto(download.photoId);
-          return { ...download, photo };
-        })
-      );
+      // Get photo details for each download and filter out missing photos
+      const validDownloads = [];
+      for (const download of downloads) {
+        const photo = await storage.getPhoto(download.photoId);
+        if (photo) {
+          validDownloads.push({ ...download, photo });
+        } else {
+          console.warn(`Photo ${download.photoId} not found for download ${download.id}, skipping`);
+        }
+      }
 
       res.json({
         order,
-        downloads: downloadsWithPhotos
+        downloads: validDownloads
       });
     } catch (error) {
       console.error("Download fetch error:", error);
