@@ -64,7 +64,7 @@ export default function PriceManagement() {
 
   // Fetch user events
   const { data: events, isLoading: eventsLoading, error: eventsError } = useQuery({
-    queryKey: ["/api/users", user?.id, "events"],
+    queryKey: [`/api/users/${user?.id}/events`],
     enabled: !!user?.id
   });
 
@@ -79,31 +79,31 @@ export default function PriceManagement() {
 
   // Fetch event folders
   const { data: folders } = useQuery({
-    queryKey: ["/api/events", selectedEventId, "folders"],
+    queryKey: [`/api/events/${selectedEventId}/folders`],
     enabled: !!selectedEventId
   });
 
   // Fetch event photos
   const { data: eventPhotos, isLoading: photosLoading } = useQuery({
-    queryKey: ["/api/events", selectedEventId, "photos"],
+    queryKey: [`/api/events/${selectedEventId}/photos`],
     enabled: !!selectedEventId
   });
 
   // Fetch folder photos
   const { data: folderPhotos } = useQuery({
-    queryKey: ["/api/folders", selectedFolderId, "photos"],
+    queryKey: [`/api/folders/${selectedFolderId}/photos`],
     enabled: !!selectedFolderId
   });
 
   // Fetch event pricing summary
   const { data: eventPricingSummary } = useQuery({
-    queryKey: ["/api/events", selectedEventId, "pricing-summary"],
+    queryKey: [`/api/events/${selectedEventId}/pricing-summary`],
     enabled: !!selectedEventId
   });
 
   // Fetch folder pricing summary
   const { data: folderPricingSummary } = useQuery({
-    queryKey: ["/api/folders", selectedFolderId, "pricing-summary"],
+    queryKey: [`/api/folders/${selectedFolderId}/pricing-summary`],
     enabled: !!selectedFolderId
   });
 
@@ -125,8 +125,8 @@ export default function PriceManagement() {
         description: "Photo price updated successfully",
         variant: "success"
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "photos"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "pricing-summary"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/pricing-summary`] });
       setEditingPhoto(null);
       setPhotoPrice("");
     },
@@ -157,8 +157,8 @@ export default function PriceManagement() {
         description: `Updated price for ${data.updatedCount} photos`,
         variant: "success"
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "photos"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "pricing-summary"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/pricing-summary`] });
       setIsDialogOpen(false);
       setBulkPrice("");
     },
@@ -189,10 +189,10 @@ export default function PriceManagement() {
         description: `Updated price for ${data.updatedCount} photos`,
         variant: "success"
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "photos"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/folders", selectedFolderId, "photos"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "pricing-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/folders", selectedFolderId, "pricing-summary"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/folders/${selectedFolderId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/pricing-summary`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/folders/${selectedFolderId}/pricing-summary`] });
       setIsDialogOpen(false);
       setBulkPrice("");
     },
@@ -223,8 +223,8 @@ export default function PriceManagement() {
         description: `Updated price for ${data.updatedCount} photos`,
         variant: "success"
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "photos"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "pricing-summary"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/pricing-summary`] });
       setSelectedPhotos(new Set());
       setIsDialogOpen(false);
       setBulkPrice("");
