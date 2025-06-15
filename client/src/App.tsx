@@ -34,6 +34,7 @@ import AdminMigration from "@/pages/admin-migration";
 import Collaborators from "@/pages/collaborators";
 import { ShareEventPage } from "@/pages/share-event";
 import EnhancedFolderManagement from "@/pages/enhanced-folder-management";
+import PriceManagement from "@/pages/price-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {

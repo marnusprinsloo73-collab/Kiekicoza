@@ -1393,5 +1393,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Price management endpoints
+  
+  // Update individual photo price
+  app.patch("/api/photos/:id/price", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.id);
+      const { price } = req.body;
+      
+      if (!price || isNaN(parseFloat(price))) {
+        return res.status(400).json({ error: "Valid price is required" });
+      }
+      
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+      
+      // Check if user owns the photo's event
+      const event = await storage.getEvent(photo.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const updatedPhoto = await storage.updatePhotoPrice(photoId, price.toString());
+      if (updatedPhoto) {
+        res.json({ message: "Photo price updated", photo: updatedPhoto });
+      } else {
+        res.status(500).json({ error: "Failed to update photo price" });
+      }
+    } catch (error) {
+      console.error("Photo price update error:", error);
+      res.status(500).json({ error: "Failed to update photo price" });
+    }
+  });
+
+  // Bulk update event prices
+  app.patch("/api/events/:id/prices", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { price } = req.body;
+      
+      if (!price || isNaN(parseFloat(price))) {
+        return res.status(400).json({ error: "Valid price is required" });
+      }
+      
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      
+      // Check if user owns the event
+      if (event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const updatedCount = await storage.bulkUpdateEventPrices(eventId, price.toString());
+      res.json({ message: `Updated price for ${updatedCount} photos`, updatedCount });
+    } catch (error) {
+      console.error("Event bulk price update error:", error);
+      res.status(500).json({ error: "Failed to update event prices" });
+    }
+  });
+
+  // Bulk update folder prices
+  app.patch("/api/folders/:id/prices", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      const { price } = req.body;
+      
+      if (!price || isNaN(parseFloat(price))) {
+        return res.status(400).json({ error: "Valid price is required" });
+      }
+      
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+      
+      // Check if user owns the folder's event
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const updatedCount = await storage.bulkUpdateFolderPrices(folderId, price.toString());
+      res.json({ message: `Updated price for ${updatedCount} photos`, updatedCount });
+    } catch (error) {
+      console.error("Folder bulk price update error:", error);
+      res.status(500).json({ error: "Failed to update folder prices" });
+    }
+  });
+
+  // Bulk update selected photos prices
+  app.patch("/api/photos/bulk/prices", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const { photoIds, price } = req.body;
+      
+      if (!Array.isArray(photoIds) || photoIds.length === 0) {
+        return res.status(400).json({ error: "Photo IDs array is required" });
+      }
+      
+      if (!price || isNaN(parseFloat(price))) {
+        return res.status(400).json({ error: "Valid price is required" });
+      }
+      
+      // Verify user owns all photos by checking their events
+      const photos = await Promise.all(photoIds.map(id => storage.getPhoto(id)));
+      const invalidPhotos = photos.filter(photo => !photo);
+      
+      if (invalidPhotos.length > 0) {
+        return res.status(404).json({ error: "Some photos not found" });
+      }
+      
+      // Check ownership for all photos
+      const eventIds = [...new Set(photos.map(photo => photo!.eventId))];
+      const events = await Promise.all(eventIds.map(id => storage.getEvent(id)));
+      const unauthorizedEvents = events.filter(event => !event || event.organizerId !== req.session.userId);
+      
+      if (unauthorizedEvents.length > 0) {
+        return res.status(403).json({ error: "Access denied to some photos" });
+      }
+      
+      const updatedCount = await storage.bulkUpdatePhotoPrices(photoIds, price.toString());
+      res.json({ message: `Updated price for ${updatedCount} photos`, updatedCount });
+    } catch (error) {
+      console.error("Bulk photo price update error:", error);
+      res.status(500).json({ error: "Failed to update photo prices" });
+    }
+  });
+
+  // Get event pricing summary
+  app.get("/api/events/:id/pricing-summary", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      
+      // Check if user owns the event
+      if (event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const summary = await storage.getEventPricingSummary(eventId);
+      res.json(summary);
+    } catch (error) {
+      console.error("Event pricing summary error:", error);
+      res.status(500).json({ error: "Failed to get pricing summary" });
+    }
+  });
+
+  // Get folder pricing summary
+  app.get("/api/folders/:id/pricing-summary", requireAuth, requirePhotographer, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.id);
+      
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+      
+      // Check if user owns the folder's event
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || event.organizerId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const summary = await storage.getFolderPricingSummary(folderId);
+      res.json(summary);
+    } catch (error) {
+      console.error("Folder pricing summary error:", error);
+      res.status(500).json({ error: "Failed to get pricing summary" });
+    }
+  });
+
   return createServer(app);
 }

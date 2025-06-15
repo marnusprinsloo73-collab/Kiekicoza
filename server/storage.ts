@@ -58,6 +58,14 @@ export interface IStorage {
   searchPhotos(query: string): Promise<Photo[]>;
   getPhotosByValidationStatus(status: string): Promise<Photo[]>;
   
+  // Price management operations
+  updatePhotoPrice(id: number, price: string): Promise<Photo | undefined>;
+  bulkUpdateEventPrices(eventId: number, price: string): Promise<number>;
+  bulkUpdateFolderPrices(folderId: number, price: string): Promise<number>;
+  bulkUpdatePhotoPrices(photoIds: number[], price: string): Promise<number>;
+  getEventPricingSummary(eventId: number): Promise<{ minPrice: string; maxPrice: string; avgPrice: string; totalPhotos: number }>;
+  getFolderPricingSummary(folderId: number): Promise<{ minPrice: string; maxPrice: string; avgPrice: string; totalPhotos: number }>;
+  
   // Order operations
   getOrder(id: string): Promise<PhotoOrder | undefined>;
   getUserOrders(email: string): Promise<PhotoOrder[]>;
@@ -514,6 +522,80 @@ export class DatabaseStorage implements IStorage {
 
   async getPhotosByValidationStatus(status: string): Promise<Photo[]> {
     return await db.select().from(photos).where(eq(photos.validationStatus, status));
+  }
+
+  // Price management operations
+  async updatePhotoPrice(id: number, price: string): Promise<Photo | undefined> {
+    const [updatedPhoto] = await db
+      .update(photos)
+      .set({ price })
+      .where(eq(photos.id, id))
+      .returning();
+    return updatedPhoto || undefined;
+  }
+
+  async bulkUpdateEventPrices(eventId: number, price: string): Promise<number> {
+    const result = await db
+      .update(photos)
+      .set({ price })
+      .where(eq(photos.eventId, eventId));
+    return result.rowCount || 0;
+  }
+
+  async bulkUpdateFolderPrices(folderId: number, price: string): Promise<number> {
+    const result = await db
+      .update(photos)
+      .set({ price })
+      .where(eq(photos.folderId, folderId));
+    return result.rowCount || 0;
+  }
+
+  async bulkUpdatePhotoPrices(photoIds: number[], price: string): Promise<number> {
+    if (photoIds.length === 0) return 0;
+    
+    const result = await db
+      .update(photos)
+      .set({ price })
+      .where(inArray(photos.id, photoIds));
+    return result.rowCount || 0;
+  }
+
+  async getEventPricingSummary(eventId: number): Promise<{ minPrice: string; maxPrice: string; avgPrice: string; totalPhotos: number }> {
+    const [summary] = await db
+      .select({
+        minPrice: sql<string>`MIN(${photos.price})`,
+        maxPrice: sql<string>`MAX(${photos.price})`,
+        avgPrice: sql<string>`AVG(${photos.price})`,
+        totalPhotos: sql<number>`COUNT(*)`
+      })
+      .from(photos)
+      .where(eq(photos.eventId, eventId));
+    
+    return {
+      minPrice: summary?.minPrice || "0.00",
+      maxPrice: summary?.maxPrice || "0.00", 
+      avgPrice: parseFloat(summary?.avgPrice || "0").toFixed(2),
+      totalPhotos: summary?.totalPhotos || 0
+    };
+  }
+
+  async getFolderPricingSummary(folderId: number): Promise<{ minPrice: string; maxPrice: string; avgPrice: string; totalPhotos: number }> {
+    const [summary] = await db
+      .select({
+        minPrice: sql<string>`MIN(${photos.price})`,
+        maxPrice: sql<string>`MAX(${photos.price})`,
+        avgPrice: sql<string>`AVG(${photos.price})`,
+        totalPhotos: sql<number>`COUNT(*)`
+      })
+      .from(photos)
+      .where(eq(photos.folderId, folderId));
+    
+    return {
+      minPrice: summary?.minPrice || "0.00",
+      maxPrice: summary?.maxPrice || "0.00",
+      avgPrice: parseFloat(summary?.avgPrice || "0").toFixed(2),
+      totalPhotos: summary?.totalPhotos || 0
+    };
   }
 
   // Order operations - using new photo orders table
