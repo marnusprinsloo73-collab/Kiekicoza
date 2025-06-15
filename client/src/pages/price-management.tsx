@@ -286,7 +286,16 @@ export default function PriceManagement() {
 
   const displayPhotos = selectedFolderId ? folderPhotos : eventPhotos;
 
-  if (!user) {
+  // Handle authentication state
+  useEffect(() => {
+    if (user === null) {
+      // User is explicitly not authenticated, redirect to auth
+      setLocation("/auth");
+      return;
+    }
+  }, [user, setLocation]);
+
+  if (user === undefined) {
     return (
       <div className="container mx-auto py-8">
         <Card>
@@ -299,6 +308,10 @@ export default function PriceManagement() {
         </Card>
       </div>
     );
+  }
+
+  if (!user) {
+    return null; // Will redirect via useEffect
   }
 
   if (user.role !== "photographer") {
