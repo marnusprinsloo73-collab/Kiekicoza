@@ -68,14 +68,7 @@ export default function PriceManagement() {
     enabled: !!user?.id
   });
 
-  // Debug logging
-  console.log("Price Management Debug:", {
-    user: user,
-    userId: user?.id,
-    events: events,
-    eventsLoading: eventsLoading,
-    eventsError: eventsError
-  });
+
 
   // Fetch event folders
   const { data: folders } = useQuery({
@@ -342,27 +335,6 @@ export default function PriceManagement() {
       </div>
 
       <div className="grid gap-6">
-        {/* Debug Info Card - Remove in production */}
-        <Card className="bg-blue-50 border-blue-200">
-          <CardHeader>
-            <CardTitle className="text-blue-800">Debug Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 text-sm">
-              <p><strong>User:</strong> {user ? `${user.firstName} ${user.lastName} (${user.email})` : 'Not authenticated'}</p>
-              <p><strong>Role:</strong> {user?.role || 'None'}</p>
-              <p><strong>Events Loading:</strong> {eventsLoading ? 'Yes' : 'No'}</p>
-              <p><strong>Events Count:</strong> {(events as Event[])?.length || 0}</p>
-              <p><strong>Error:</strong> {eventsError ? String(eventsError) : 'None'}</p>
-              {!user && (
-                <Button onClick={() => setLocation("/auth")} className="mt-2">
-                  Sign In to Access Price Management
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Event Selection */}
         <Card>
           <CardHeader>
