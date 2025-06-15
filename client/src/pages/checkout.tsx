@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, CreditCard, Shield, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, CreditCard, Shield, Download, Loader2, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +20,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { cart, clearCart, sessionId } = useCart();
+  const { cart, clearCart, removeFromCart, sessionId } = useCart();
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
@@ -34,6 +34,23 @@ export default function Checkout() {
   });
 
   const [processing, setProcessing] = useState(false);
+
+  const handleRemoveFromCart = async (photoId: number) => {
+    try {
+      await removeFromCart(photoId);
+      toast({
+        title: "Photo removed",
+        description: "Photo removed from your cart",
+        variant: "success"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to remove photo from cart",
+        variant: "destructive"
+      });
+    }
+  };
 
   const checkoutMutation = useMutation({
     mutationFn: async (orderData: any) => {
@@ -299,7 +316,7 @@ export default function Checkout() {
                 {/* Cart Items */}
                 <div className="space-y-3">
                   {cart.map((photo) => (
-                    <div key={photo.id} className="flex items-center space-x-3">
+                    <div key={photo.id} className="flex items-center space-x-3 group">
                       <img
                         src={photo.thumbnailUrl || photo.url}
                         alt={photo.title || 'Photo'}
@@ -316,6 +333,15 @@ export default function Checkout() {
                       <span className="text-sm font-medium">
                         {formatPrice(parseFloat(photo.price))}
                       </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveFromCart(photo.id)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-8 w-8"
+                        title="Remove from cart"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   ))}
                 </div>

@@ -102,14 +102,21 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
               {!isPhotographerView && (
                 <div className="absolute bottom-2 left-2 z-10">
                   {isInCart(photo.id) ? (
-                    <Button
-                      size="sm"
-                      onClick={(e) => handleRemoveFromCart(e, photo.id)}
-                      className="bg-green-600 hover:bg-green-700 text-white h-8 px-3 touch-manipulation"
-                    >
-                      <Check className="w-3 h-3 mr-1" />
-                      <span className="hidden sm:inline">Added</span>
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => handleRemoveFromCart(e, photo.id)}
+                        className="bg-white/90 hover:bg-red-50 text-red-600 hover:text-red-700 border-red-200 h-8 px-2 touch-manipulation"
+                        title="Remove from cart"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                      <Badge className="bg-green-600 text-white text-xs px-2 py-1 h-8 flex items-center">
+                        <Check className="w-3 h-3 mr-1" />
+                        In Cart
+                      </Badge>
+                    </div>
                   ) : (
                     <Button
                       size="sm"
