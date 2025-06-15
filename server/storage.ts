@@ -56,6 +56,7 @@ export interface IStorage {
   updatePhoto(id: number, photo: Partial<Photo>): Promise<Photo | undefined>;
   deletePhoto(id: number): Promise<boolean>;
   searchPhotos(query: string): Promise<Photo[]>;
+  getPhotosByValidationStatus(status: string): Promise<Photo[]>;
   
   // Order operations
   getOrder(id: string): Promise<PhotoOrder | undefined>;
@@ -509,6 +510,10 @@ export class DatabaseStorage implements IStorage {
         // Note: For array field search, would need custom SQL or jsonb operators
       )
     );
+  }
+
+  async getPhotosByValidationStatus(status: string): Promise<Photo[]> {
+    return await db.select().from(photos).where(eq(photos.validationStatus, status));
   }
 
   // Order operations - using new photo orders table
