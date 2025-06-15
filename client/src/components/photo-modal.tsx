@@ -169,26 +169,30 @@ export function PhotoModal({
 
             {/* Purchase Options */}
             <div className="space-y-4">
-              <Button
-                onClick={handleCartAction}
-                className={`w-full ${
-                  isInCart
-                    ? 'bg-green-600 hover:bg-green-700'
-                    : 'bg-[#F39C12] hover:bg-[#F39C12]/90'
-                }`}
-              >
-                {isInCart ? (
-                  <>
+              {isInCart ? (
+                <div className="space-y-2">
+                  <Button
+                    variant="outline"
+                    onClick={handleCartAction}
+                    className="w-full border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Remove from Cart
+                  </Button>
+                  <div className="flex items-center justify-center text-sm text-green-600 bg-green-50 py-2 rounded">
                     <Check className="w-4 h-4 mr-2" />
                     Added to Cart
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart className="w-4 h-4 mr-2" />
-                    Add to Cart - {formatPrice(parseFloat(photo.price))}
-                  </>
-                )}
-              </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  onClick={handleCartAction}
+                  className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
+                >
+                  <ShoppingCart className="w-4 h-4 mr-2" />
+                  Add to Cart - {formatPrice(parseFloat(photo.price))}
+                </Button>
+              )}
 
               <Button
                 variant="outline"
