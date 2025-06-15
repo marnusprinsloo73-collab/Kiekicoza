@@ -324,7 +324,7 @@ export default function PriceManagement() {
                 <SelectValue placeholder="Select an event" />
               </SelectTrigger>
               <SelectContent>
-                {events?.map((event: Event) => (
+                {(events as Event[])?.map((event: Event) => (
                   <SelectItem key={event.id} value={event.id.toString()}>
                     {event.name} ({event.photoCount} photos)
                   </SelectItem>
@@ -346,23 +346,23 @@ export default function PriceManagement() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {eventPricingSummary && (
+                  {(eventPricingSummary as PricingSummary) && (
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-sm text-muted-foreground">Min Price</Label>
-                        <p className="text-2xl font-bold">R{eventPricingSummary.minPrice}</p>
+                        <p className="text-2xl font-bold">R{(eventPricingSummary as PricingSummary).minPrice}</p>
                       </div>
                       <div>
                         <Label className="text-sm text-muted-foreground">Max Price</Label>
-                        <p className="text-2xl font-bold">R{eventPricingSummary.maxPrice}</p>
+                        <p className="text-2xl font-bold">R{(eventPricingSummary as PricingSummary).maxPrice}</p>
                       </div>
                       <div>
                         <Label className="text-sm text-muted-foreground">Average Price</Label>
-                        <p className="text-2xl font-bold">R{eventPricingSummary.avgPrice}</p>
+                        <p className="text-2xl font-bold">R{(eventPricingSummary as PricingSummary).avgPrice}</p>
                       </div>
                       <div>
                         <Label className="text-sm text-muted-foreground">Total Photos</Label>
-                        <p className="text-2xl font-bold">{eventPricingSummary.totalPhotos}</p>
+                        <p className="text-2xl font-bold">{(eventPricingSummary as PricingSummary).totalPhotos}</p>
                       </div>
                     </div>
                   )}
@@ -458,7 +458,7 @@ export default function PriceManagement() {
             </div>
 
             {/* Folder Selection */}
-            {folders && folders.length > 0 && (
+            {(folders as Folder[]) && (folders as Folder[]).length > 0 && (
               <Card>
                 <CardHeader>
                   <CardTitle>Filter by Folder (Optional)</CardTitle>
@@ -476,7 +476,7 @@ export default function PriceManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">All photos</SelectItem>
-                      {folders.map((folder: Folder) => (
+                      {(folders as Folder[]).map((folder: Folder) => (
                         <SelectItem key={folder.id} value={folder.id.toString()}>
                           {folder.name}
                         </SelectItem>
@@ -503,9 +503,9 @@ export default function PriceManagement() {
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-8 w-8 animate-spin" />
                   </div>
-                ) : displayPhotos && displayPhotos.length > 0 ? (
+                ) : (displayPhotos as Photo[]) && (displayPhotos as Photo[]).length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {displayPhotos.map((photo: Photo) => (
+                    {(displayPhotos as Photo[]).map((photo: Photo) => (
                       <div key={photo.id} className="border rounded-lg p-4 space-y-3">
                         <div className="flex items-start justify-between">
                           <Checkbox

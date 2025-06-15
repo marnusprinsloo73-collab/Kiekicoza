@@ -65,6 +65,7 @@ function Router() {
           <Route path="/create-event" component={CreateEvent} />
           <Route path="/edit-event/:id" component={EditEvent} />
           <Route path="/events/:eventId/collaborators" component={Collaborators} />
+          <Route path="/price-management" component={PriceManagement} />
           <Route component={NotFound} />
         </Switch>
       </main>

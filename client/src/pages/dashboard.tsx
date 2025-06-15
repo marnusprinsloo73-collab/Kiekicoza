@@ -92,6 +92,12 @@ export default function Dashboard() {
                 Create Event
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href="/price-management">
+                <DollarSign className="w-4 h-4 mr-2" />
+                Manage Prices
+              </Link>
+            </Button>
           </div>
         </div>
 
