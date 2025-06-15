@@ -510,9 +510,9 @@ export default function PriceManagement() {
                 </CardHeader>
                 <CardContent>
                   <Select 
-                    value={selectedFolderId?.toString() || ""} 
+                    value={selectedFolderId?.toString() || "all"} 
                     onValueChange={(value) => {
-                      setSelectedFolderId(value ? parseInt(value) : null);
+                      setSelectedFolderId(value === "all" ? null : parseInt(value));
                       setSelectedPhotos(new Set());
                     }}
                   >
@@ -520,7 +520,7 @@ export default function PriceManagement() {
                       <SelectValue placeholder="All photos (no folder filter)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All photos</SelectItem>
+                      <SelectItem value="all">All photos</SelectItem>
                       {(folders as Folder[]).map((folder: Folder) => (
                         <SelectItem key={folder.id} value={folder.id.toString()}>
                           {folder.name}

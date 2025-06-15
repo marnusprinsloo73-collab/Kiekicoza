@@ -1060,8 +1060,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Checkout error:", error);
-      console.error("Error stack:", error.stack);
-      res.status(500).json({ error: "Checkout failed", details: error.message });
+      console.error("Error stack:", (error as Error).stack);
+      res.status(500).json({ error: "Checkout failed", details: (error as Error).message });
     }
   });
 
@@ -1507,7 +1507,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check ownership for all photos
-      const eventIds = [...new Set(photos.map(photo => photo!.eventId))];
+      const uniqueEventIds = new Set<number>();
+      photos.forEach(photo => uniqueEventIds.add(photo!.eventId));
+      const eventIds = Array.from(uniqueEventIds);
       const events = await Promise.all(eventIds.map(id => storage.getEvent(id)));
       const unauthorizedEvents = events.filter(event => !event || event.organizerId !== req.session.userId);
       
