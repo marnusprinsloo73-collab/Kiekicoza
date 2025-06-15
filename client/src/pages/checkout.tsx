@@ -109,8 +109,7 @@ export default function Checkout() {
   }
 
   const subtotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
-  const tax = subtotal * 0.15; // 15% tax
-  const total = subtotal + tax;
+  const total = subtotal;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -350,17 +349,8 @@ export default function Checkout() {
 
                 {/* Pricing Breakdown */}
                 <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Subtotal ({cart.length} items)</span>
-                    <span>{formatPrice(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Tax (15%)</span>
-                    <span>{formatPrice(tax)}</span>
-                  </div>
-                  <Separator />
                   <div className="flex justify-between font-medium text-lg">
-                    <span>Total</span>
+                    <span>Total ({cart.length} items)</span>
                     <span>{formatPrice(total)}</span>
                   </div>
                 </div>

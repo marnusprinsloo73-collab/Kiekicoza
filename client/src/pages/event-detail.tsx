@@ -174,7 +174,7 @@ export default function EventDetail() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
         {/* Back Button */}
         <Button asChild variant="ghost" className="mb-6">
           <Link href="/events">
@@ -232,7 +232,7 @@ export default function EventDetail() {
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               {isAuthenticated && user && (user.id === event.organizerId || event.collaboratorIds?.includes(user.id)) && (
                 <>
                   <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
@@ -256,14 +256,14 @@ export default function EventDetail() {
                 imageUrl={event.coverImageUrl}
                 hashtags={['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]}
                 trigger={
-                  <Button variant="outline" className="border-[#6C757D]">
-                    Share
+                  <Button variant="outline" className="border-[#6C757D] mb-2 sm:mb-0">
+                    Share Event
                   </Button>
                 }
               />
               {cart.length > 0 && (
-                <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-                  Cart ({cart.length}) - ${cartTotal.toFixed(2)}
+                <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90 hidden sm:flex">
+                  Cart ({cart.length}) - R{cartTotal.toFixed(2)}
                 </Button>
               )}
             </div>
@@ -337,7 +337,7 @@ export default function EventDetail() {
 
       {/* Fixed Cart Summary */}
       {cart.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-[#2C3E50] text-white p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 bg-[#2C3E50] text-white p-4 shadow-lg z-50">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
               <span className="font-semibold">
