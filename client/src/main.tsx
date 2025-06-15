@@ -11,13 +11,12 @@ import { MobileOptimizationManager } from "./lib/mobile-optimizations";
 MobileOptimizationManager.init();
 DataPersistenceManager.init();
 
-// Handle app updates and data migration
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // App has been updated, backup current data
-    DataPersistenceManager.backupToIndexedDB();
-    window.location.reload();
-  });
-}
+// Service worker disabled to fix routing issues
+// if ('serviceWorker' in navigator) {
+//   navigator.serviceWorker.addEventListener('controllerchange', () => {
+//     DataPersistenceManager.backupToIndexedDB();
+//     window.location.reload();
+//   });
+// }
 
 createRoot(document.getElementById("root")!).render(<App />);

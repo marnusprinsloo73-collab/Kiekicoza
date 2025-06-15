@@ -68,6 +68,11 @@ export const photos = pgTable("photos", {
   thumbnailKey: text("thumbnail_key"), // Thumbnail key in cloud storage
   fileSize: integer("file_size"), // File size in bytes
   contentType: text("content_type"), // MIME type
+  // Photo validation and availability
+  isAvailable: boolean("is_available").default(true), // Can the photo be sold?
+  validationStatus: text("validation_status").default("pending"), // "pending", "approved", "rejected"
+  validationNote: text("validation_note"), // Reason for rejection or notes
+  lastValidated: timestamp("last_validated"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
