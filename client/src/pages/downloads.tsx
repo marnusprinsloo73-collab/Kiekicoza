@@ -47,12 +47,11 @@ export default function Downloads() {
       }
 
       const blob = await response.blob();
-      
-      // Create download link
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
+      a.style.display = 'none';
       a.href = url;
-      a.download = download.photo.title || `photo-${download.photoId}.jpg`;
+      a.download = `${download.photo?.title || 'photo'}.jpg`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -62,19 +61,23 @@ export default function Downloads() {
       
       toast({
         title: "Download Complete",
-        description: `${download.photo.title || 'Photo'} has been downloaded successfully.`,
+        description: `${download.photo?.title || 'Photo'} has been downloaded successfully.`,
       });
+
+      // Remove progress after a delay
+      setTimeout(() => {
+        setDownloadProgress(prev => {
+          const newProgress = { ...prev };
+          delete newProgress[download.id];
+          return newProgress;
+        });
+      }, 2000);
+
     } catch (error) {
-      console.error('Download error:', error);
-      setDownloadProgress(prev => {
-        const newProgress = { ...prev };
-        delete newProgress[download.id];
-        return newProgress;
-      });
-      
+      console.error("Download error:", error);
       toast({
         title: "Download Failed",
-        description: "There was an error downloading the photo. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to download photo",
         variant: "destructive",
       });
     }
@@ -318,11 +321,11 @@ export default function Downloads() {
             </div>
             <div className="flex items-start gap-2">
               <div className="w-1.5 h-1.5 bg-[#E74C3C] rounded-full mt-2 flex-shrink-0"></div>
-              <p>Each photo can be downloaded up to 5 times. Please save your photos securely.</p>
+              <p>Each photo can be downloaded up to 5 times before the link expires.</p>
             </div>
             <div className="flex items-start gap-2">
               <div className="w-1.5 h-1.5 bg-[#E74C3C] rounded-full mt-2 flex-shrink-0"></div>
-              <p>For any issues with downloads, please contact our support team with your order ID.</p>
+              <p>For technical support, please contact our customer service team.</p>
             </div>
           </CardContent>
         </Card>

@@ -182,7 +182,17 @@ async function handleImageRequest(request) {
 // Handle navigation requests
 async function handleNavigationRequest(request) {
   try {
-    // Try network first
+    // For SPA routes, always serve the main index.html
+    const url = new URL(request.url);
+    
+    // If it's a client-side route (not an API or asset), serve index.html
+    if (!url.pathname.startsWith('/api/') && 
+        !url.pathname.includes('.') && 
+        request.headers.get('accept')?.includes('text/html')) {
+      return fetch('/');
+    }
+    
+    // Try network first for other requests
     const networkResponse = await fetch(request);
     
     // Cache the response
@@ -192,6 +202,19 @@ async function handleNavigationRequest(request) {
     return networkResponse;
   } catch (error) {
     console.log('Service Worker: Navigation failed, serving offline page');
+    
+    // For SPA routes, serve index.html from cache or network
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/') && 
+        !url.pathname.includes('.') && 
+        request.headers.get('accept')?.includes('text/html')) {
+      try {
+        return await fetch('/');
+      } catch {
+        // Fallback to cached index
+        return await caches.match('/');
+      }
+    }
     
     // Try to serve cached version
     const cachedResponse = await caches.match(request);
