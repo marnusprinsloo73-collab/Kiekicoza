@@ -63,9 +63,18 @@ export default function PriceManagement() {
   const [bulkUpdateType, setBulkUpdateType] = useState<"event" | "folder" | "selected">("event");
 
   // Fetch user events
-  const { data: events, isLoading: eventsLoading } = useQuery({
+  const { data: events, isLoading: eventsLoading, error: eventsError } = useQuery({
     queryKey: ["/api/users", user?.id, "events"],
     enabled: !!user?.id
+  });
+
+  // Debug logging
+  console.log("Price Management Debug:", {
+    user: user,
+    userId: user?.id,
+    events: events,
+    eventsLoading: eventsLoading,
+    eventsError: eventsError
   });
 
   // Fetch event folders
@@ -277,12 +286,30 @@ export default function PriceManagement() {
 
   const displayPhotos = selectedFolderId ? folderPhotos : eventPhotos;
 
-  if (!user || user.role !== "photographer") {
+  if (!user) {
+    return (
+      <div className="container mx-auto py-8">
+        <Card>
+          <CardContent className="p-6 text-center">
+            <div className="space-y-4">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+              <p>Loading user authentication...</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (user.role !== "photographer") {
     return (
       <div className="container mx-auto py-8">
         <Card>
           <CardContent className="p-6 text-center">
             <p>Access denied. Only photographers can manage pricing.</p>
+            <Button onClick={() => setLocation("/auth")} className="mt-4">
+              Sign In
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -302,6 +329,27 @@ export default function PriceManagement() {
       </div>
 
       <div className="grid gap-6">
+        {/* Debug Info Card - Remove in production */}
+        <Card className="bg-blue-50 border-blue-200">
+          <CardHeader>
+            <CardTitle className="text-blue-800">Debug Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 text-sm">
+              <p><strong>User:</strong> {user ? `${user.firstName} ${user.lastName} (${user.email})` : 'Not authenticated'}</p>
+              <p><strong>Role:</strong> {user?.role || 'None'}</p>
+              <p><strong>Events Loading:</strong> {eventsLoading ? 'Yes' : 'No'}</p>
+              <p><strong>Events Count:</strong> {(events as Event[])?.length || 0}</p>
+              <p><strong>Error:</strong> {eventsError ? String(eventsError) : 'None'}</p>
+              {!user && (
+                <Button onClick={() => setLocation("/auth")} className="mt-2">
+                  Sign In to Access Price Management
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Event Selection */}
         <Card>
           <CardHeader>
@@ -319,16 +367,28 @@ export default function PriceManagement() {
                 setSelectedFolderId(null);
                 setSelectedPhotos(new Set());
               }}
+              disabled={eventsLoading}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select an event" />
+                <SelectValue placeholder={eventsLoading ? "Loading events..." : "Select an event"} />
               </SelectTrigger>
               <SelectContent>
-                {(events as Event[])?.map((event: Event) => (
-                  <SelectItem key={event.id} value={event.id.toString()}>
-                    {event.name} ({event.photoCount} photos)
-                  </SelectItem>
-                ))}
+                {eventsLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Loading events...
+                  </div>
+                ) : (events as Event[])?.length > 0 ? (
+                  (events as Event[]).map((event: Event) => (
+                    <SelectItem key={event.id} value={event.id.toString()}>
+                      {event.name} ({event.photoCount} photos)
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground">
+                    No events found. Create an event first.
+                  </div>
+                )}
               </SelectContent>
             </Select>
           </CardContent>

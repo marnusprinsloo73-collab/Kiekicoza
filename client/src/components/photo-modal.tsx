@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, ShoppingCart, Check, Heart, Download } from "lucide-react";
+import { X, ShoppingCart, Check, Heart, Download, Trash2 } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useToast } from "@/hooks/use-toast";
 import { SocialShare } from "@/components/social-share";
