@@ -9,7 +9,7 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrency } from "@/hooks/use-currency";
-import type { Download as DownloadType, Photo, Order } from "@shared/schema";
+import type { PhotoDownload as DownloadType, Photo, PhotoOrder as Order } from "@shared/schema";
 
 interface DownloadData {
   order: Order;
