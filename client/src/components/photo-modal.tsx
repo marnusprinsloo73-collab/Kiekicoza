@@ -135,7 +135,7 @@ export function PhotoModal({
               <div className="flex justify-between items-center">
                 <span className="text-[#6C757D] font-medium">Price:</span>
                 <span className="text-2xl font-bold text-[#2C3E50]">
-                  ${photo.price}
+                  R{photo.price}
                 </span>
               </div>
 
