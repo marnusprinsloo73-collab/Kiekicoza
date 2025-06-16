@@ -341,7 +341,7 @@ export default function Checkout() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveFromCart(photo.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-8 w-8"
+                        className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 h-8 w-8"
                         title="Remove from cart"
                       >
                         <Trash2 className="h-4 w-4" />
