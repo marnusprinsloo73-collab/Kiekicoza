@@ -276,7 +276,7 @@ export default function Checkout() {
                         id="gdprConsent"
                         checked={formData.gdprConsent}
                         onCheckedChange={(checked) => setFormData({...formData, gdprConsent: checked as boolean})}
-                        className="border-2 border-gray-400 data-[state=checked]:border-[#F39C12] data-[state=checked]:bg-[#F39C12]"
+                        className="border-2 border-[#F39C12] bg-white w-5 h-5 data-[state=checked]:border-[#F39C12] data-[state=checked]:bg-[#F39C12] data-[state=checked]:text-white"
                       />
                       <div className="grid gap-1.5 leading-none">
                         <label
