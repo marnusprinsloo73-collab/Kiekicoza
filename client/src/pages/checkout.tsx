@@ -28,7 +28,7 @@ export default function Checkout() {
     buyerName: "",
     buyerEmail: "",
     phone: "",
-    paymentMethod: "stripe",
+    paymentMethod: "payfast",
     shippingAddress: "",
     gdprConsent: false
   });
