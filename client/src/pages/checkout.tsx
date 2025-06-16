@@ -276,7 +276,11 @@ export default function Checkout() {
                         id="gdprConsent"
                         checked={formData.gdprConsent}
                         onCheckedChange={(checked) => setFormData({...formData, gdprConsent: checked as boolean})}
-                        className="border-[3px] border-[#F39C12] bg-white w-6 h-6 rounded-md data-[state=checked]:border-[#F39C12] data-[state=checked]:bg-[#F39C12] data-[state=checked]:text-white flex-shrink-0"
+                        className="w-6 h-6 rounded-md flex-shrink-0 data-[state=checked]:!bg-[#F39C12] data-[state=checked]:!text-white"
+                        style={{
+                          border: '3px solid #F39C12',
+                          backgroundColor: formData.gdprConsent ? '#F39C12' : 'white'
+                        }}
                       />
                       <div className="grid gap-1.5 leading-none">
                         <label
