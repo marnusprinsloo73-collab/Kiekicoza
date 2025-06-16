@@ -271,11 +271,12 @@ export default function Checkout() {
 
                   {/* Terms and Consent */}
                   <div className="space-y-4">
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-start space-x-2 p-3 border border-gray-200 rounded-lg bg-gray-50">
                       <Checkbox
                         id="gdprConsent"
                         checked={formData.gdprConsent}
                         onCheckedChange={(checked) => setFormData({...formData, gdprConsent: checked as boolean})}
+                        className="border-2 border-gray-400 data-[state=checked]:border-[#F39C12] data-[state=checked]:bg-[#F39C12]"
                       />
                       <div className="grid gap-1.5 leading-none">
                         <label
