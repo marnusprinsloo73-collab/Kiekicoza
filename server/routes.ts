@@ -25,7 +25,7 @@ import { cloudStorage } from "./cloud-storage";
 const upload = multer({
   dest: 'uploads/',
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB limit
+    fileSize: 25 * 1024 * 1024, // 25MB limit
   },
   fileFilter: (req, file, cb) => {
     const allowedMimes = [

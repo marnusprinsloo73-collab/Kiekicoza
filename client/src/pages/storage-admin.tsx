@@ -199,7 +199,7 @@ export default function StorageAdmin() {
             <div className="space-y-2">
               <Label>Upload Limits</Label>
               <div className="text-sm text-muted-foreground space-y-1">
-                <div>• Maximum file size: 50MB</div>
+                <div>• Maximum file size: 25MB</div>
                 <div>• Supported formats: JPEG, PNG, WebP, HEIC</div>
                 <div>• Automatic HEIC conversion</div>
                 <div>• Thumbnail generation: 300x300px</div>
