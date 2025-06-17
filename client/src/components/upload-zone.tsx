@@ -183,12 +183,9 @@ export function UploadZone({
               className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation();
-                console.log('Camera button clicked');
                 const input = document.getElementById('camera-input') as HTMLInputElement;
                 if (input) {
                   input.click();
-                } else {
-                  console.error('Camera input not found');
                 }
               }}
             >
