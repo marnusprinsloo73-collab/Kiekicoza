@@ -94,13 +94,11 @@ export function UploadZone({
     setIsDragOver(false);
 
     const files = Array.from(e.dataTransfer.files);
-    console.log('Files dropped:', files.length, files.map(f => f.name));
     handleFilesChange(files);
   }, [handleFilesChange]);
 
   const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    console.log('Files selected via input:', files.length, files.map(f => f.name));
     handleFilesChange(files);
     // Reset input
     e.target.value = '';
@@ -170,12 +168,9 @@ export function UploadZone({
               className="bg-[#F39C12] hover:bg-[#F39C12]/90 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation();
-                console.log('Gallery button clicked');
                 const input = document.getElementById('file-input') as HTMLInputElement;
                 if (input) {
                   input.click();
-                } else {
-                  console.error('File input not found');
                 }
               }}
             >
@@ -254,14 +249,32 @@ export function UploadZone({
                   
                   {uploadProgress[file.name] !== undefined && (
                     <div className="space-y-1">
-                      <Progress 
-                        value={uploadProgress[file.name]} 
-                        className="h-2"
-                      />
-                      <div className="flex justify-between text-xs text-[#6C757D]">
-                        <span>Uploading...</span>
-                        <span>{uploadProgress[file.name]}%</span>
-                      </div>
+                      {uploadProgress[file.name] === -1 ? (
+                        <div className="flex items-center gap-2">
+                          <div className="w-full bg-red-100 rounded-full h-2">
+                            <div className="bg-red-500 h-2 rounded-full w-full"></div>
+                          </div>
+                          <span className="text-xs text-red-600 font-medium">Failed</span>
+                        </div>
+                      ) : uploadProgress[file.name] === 100 ? (
+                        <div className="flex items-center gap-2">
+                          <div className="w-full bg-green-100 rounded-full h-2">
+                            <div className="bg-green-500 h-2 rounded-full w-full"></div>
+                          </div>
+                          <span className="text-xs text-green-600 font-medium">Complete</span>
+                        </div>
+                      ) : (
+                        <>
+                          <Progress 
+                            value={uploadProgress[file.name]} 
+                            className="h-2"
+                          />
+                          <div className="flex justify-between text-xs text-[#6C757D]">
+                            <span>Uploading...</span>
+                            <span>{uploadProgress[file.name]}%</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>

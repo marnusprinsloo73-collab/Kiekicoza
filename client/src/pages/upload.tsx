@@ -23,6 +23,8 @@ export default function Upload() {
   const [defaultTags, setDefaultTags] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [failedUploads, setFailedUploads] = useState<{file: File, error: string}[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
 
@@ -119,7 +121,7 @@ export default function Upload() {
     setFiles(selectedFiles);
   };
 
-  const uploadFile = async (file: File): Promise<string> => {
+  const uploadFile = async (file: File): Promise<{success: boolean, url?: string, error?: string}> => {
     const formData = new FormData();
     formData.append('photo', file);
     formData.append('metadata', JSON.stringify({
@@ -133,19 +135,29 @@ export default function Upload() {
     const fileName = file.name;
     setUploadProgress(prev => ({ ...prev, [fileName]: 0 }));
 
-    const response = await fetch('/api/photos/upload', {
-      method: 'POST',
-      body: formData,
-      credentials: 'include'
-    });
+    try {
+      const response = await fetch('/api/photos/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
 
-    if (!response.ok) {
-      throw new Error(`Upload failed: ${response.statusText}`);
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Upload failed (${response.status}): ${errorText || response.statusText}`);
+      }
+
+      const result = await response.json();
+      setUploadProgress(prev => ({ ...prev, [fileName]: 100 }));
+      return { success: true, url: result.url };
+    } catch (error) {
+      console.error(`Failed to upload ${fileName}:`, error);
+      setUploadProgress(prev => ({ ...prev, [fileName]: -1 })); // Mark as failed
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error occurred'
+      };
     }
-
-    const result = await response.json();
-    setUploadProgress(prev => ({ ...prev, [fileName]: 100 }));
-    return result.url;
   };
 
   const handleUpload = async () => {
@@ -158,34 +170,83 @@ export default function Upload() {
       return;
     }
 
+    setIsUploading(true);
+    setFailedUploads([]);
+    const uploadResults: {success: boolean, file: File, error?: string}[] = [];
+
     try {
-      for (const file of files) {
-        // Upload actual file using the real upload endpoint
-        await uploadFile(file);
+      console.log(`Starting upload of ${files.length} files...`);
+      
+      // Process all files in the queue, continuing even if some fail
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        console.log(`Uploading file ${i + 1}/${files.length}: ${file.name}`);
+        
+        const result = await uploadFile(file);
+        uploadResults.push({
+          success: result.success,
+          file,
+          error: result.error
+        });
+        
+        if (!result.success) {
+          console.error(`Failed to upload ${file.name}:`, result.error);
+        }
       }
       
-      // Clear files after successful upload
-      setFiles([]);
-      setUploadProgress({});
+      const successfulUploads = uploadResults.filter(r => r.success);
+      const failedUploadsList = uploadResults.filter(r => !r.success);
       
-      toast({
-        title: "Success",
-        description: "Photos uploaded successfully!",
-        variant: "success",
-      });
+      // Update failed uploads state
+      setFailedUploads(failedUploadsList.map(r => ({
+        file: r.file,
+        error: r.error || 'Unknown error'
+      })));
       
-      // Refresh the events data
-      queryClient.invalidateQueries({ queryKey: ['/api/events'] });
-      if (selectedEventId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+      // Show summary toast
+      if (failedUploadsList.length === 0) {
+        toast({
+          title: "Success",
+          description: `All ${files.length} photos uploaded successfully!`,
+          variant: "success",
+        });
+        // Clear files only if all succeeded
+        setFiles([]);
+        setUploadProgress({});
+      } else if (successfulUploads.length === 0) {
+        toast({
+          title: "Upload Failed",
+          description: `All ${files.length} photos failed to upload. Check the errors below.`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Partial Success",
+          description: `${successfulUploads.length} of ${files.length} photos uploaded successfully. ${failedUploadsList.length} failed.`,
+          variant: "destructive",
+        });
+        // Remove only successful files from the queue
+        const failedFileNames = failedUploadsList.map(r => r.file.name);
+        setFiles(prev => prev.filter(file => failedFileNames.includes(file.name)));
       }
+      
+      // Refresh the events data if any uploads succeeded
+      if (successfulUploads.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+        if (selectedEventId) {
+          queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+        }
+      }
+      
     } catch (error) {
-      console.error('Upload failed:', error);
+      console.error('Upload batch failed:', error);
       toast({
         title: "Error",
-        description: "Failed to upload photos. Please try again.",
+        description: "Upload process failed. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -339,6 +400,48 @@ export default function Upload() {
               </div>
             </div>
 
+            {/* Failed Uploads Display */}
+            {failedUploads.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium text-red-600">Failed Uploads ({failedUploads.length})</h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFailedUploads([])}
+                    className="text-xs"
+                  >
+                    Clear Failed
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {failedUploads.map((failed, index) => (
+                    <div
+                      key={`failed-${index}`}
+                      className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-red-800 truncate">{failed.file.name}</p>
+                        <p className="text-sm text-red-600 truncate">{failed.error}</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          // Re-add file to queue for retry
+                          setFiles(prev => [...prev, failed.file]);
+                          setFailedUploads(prev => prev.filter((_, i) => i !== index));
+                        }}
+                        className="text-red-600 hover:text-red-800 ml-2"
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Upload Actions */}
             <div className="flex flex-col sm:flex-row gap-4 justify-end pt-4">
               <Button
@@ -347,22 +450,23 @@ export default function Upload() {
                 onClick={() => {
                   setFiles([]);
                   setUploadProgress({});
+                  setFailedUploads([]);
                 }}
-                disabled={files.length === 0}
+                disabled={files.length === 0 && failedUploads.length === 0}
               >
-                Clear
+                Clear All
               </Button>
               <Button
                 onClick={handleUpload}
                 disabled={
                   !selectedEventId || 
                   files.length === 0 || 
-                  uploadPhotosMutation.isPending
+                  isUploading
                 }
                 className="bg-[#F39C12] hover:bg-[#F39C12]/90"
               >
                 <UploadIcon className="w-4 h-4 mr-2" />
-                {uploadPhotosMutation.isPending ? "Uploading..." : "Upload Photos"}
+                {isUploading ? "Uploading..." : "Upload Photos"}
               </Button>
             </div>
           </CardContent>
