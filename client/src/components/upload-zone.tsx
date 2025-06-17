@@ -94,11 +94,13 @@ export function UploadZone({
     setIsDragOver(false);
 
     const files = Array.from(e.dataTransfer.files);
+    console.log('Files dropped:', files.length, files.map(f => f.name));
     handleFilesChange(files);
   }, [handleFilesChange]);
 
   const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    console.log('Files selected via input:', files.length, files.map(f => f.name));
     handleFilesChange(files);
     // Reset input
     e.target.value = '';
@@ -139,6 +141,7 @@ export function UploadZone({
           accept="image/*,.heic,.heif"
           onChange={handleFileInputChange}
           className="hidden"
+          key="file-input"
         />
         <input
           type="file"
@@ -148,6 +151,7 @@ export function UploadZone({
           capture="environment"
           onChange={handleFileInputChange}
           className="hidden"
+          key="camera-input"
         />
         
         <div className="max-w-sm mx-auto">
@@ -166,7 +170,13 @@ export function UploadZone({
               className="bg-[#F39C12] hover:bg-[#F39C12]/90 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation();
-                document.getElementById('file-input')?.click();
+                console.log('Gallery button clicked');
+                const input = document.getElementById('file-input') as HTMLInputElement;
+                if (input) {
+                  input.click();
+                } else {
+                  console.error('File input not found');
+                }
               }}
             >
               <ImageIcon className="w-4 h-4" />
@@ -178,7 +188,13 @@ export function UploadZone({
               className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation();
-                document.getElementById('camera-input')?.click();
+                console.log('Camera button clicked');
+                const input = document.getElementById('camera-input') as HTMLInputElement;
+                if (input) {
+                  input.click();
+                } else {
+                  console.error('Camera input not found');
+                }
               }}
             >
               <Camera className="w-4 h-4" />
