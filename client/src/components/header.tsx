@@ -22,6 +22,7 @@ export function Header() {
     { name: "Browse Events", href: "/events" },
     { name: "OMS", href: "/oms" },
     ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
+    { name: "Admin", href: "/admin/dashboard" },
   ];
 
   const isActive = (href: string) => {
