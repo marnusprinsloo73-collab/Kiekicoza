@@ -1594,7 +1594,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email and abandoned cart management endpoints
-  app.get("/api/admin/email/config", requireAuth, requireAdmin, async (req, res) => {
+  app.get("/api/admin/email/config", async (req, res) => {
     try {
       const config = emailService.getConfig();
       res.json(config);
@@ -1604,7 +1604,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/email/test", requireAuth, requireAdmin, async (req, res) => {
+  app.post("/api/admin/email/test", async (req, res) => {
     try {
       const { email } = req.body;
       

@@ -31,6 +31,7 @@ import Downloads from "@/pages/downloads";
 import PurchaseHistory from "@/pages/purchase-history";
 import OMS from "@/pages/oms";
 import AdminMigration from "@/pages/admin-migration";
+import AdminDashboard from "@/pages/admin-dashboard";
 import Collaborators from "@/pages/collaborators";
 import { ShareEventPage } from "@/pages/share-event";
 import EnhancedFolderManagement from "@/pages/enhanced-folder-management";
@@ -59,6 +60,7 @@ function Router() {
           <Route path="/oms" component={OMS} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/admin/migration" component={AdminMigration} />
+          <Route path="/admin/dashboard" component={AdminDashboard} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
           <Route path="/auth" component={Auth} />
