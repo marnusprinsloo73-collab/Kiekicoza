@@ -830,13 +830,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/cart/:sessionId/add", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      const { photoId } = req.body;
+      const { photoId, buyerEmail, buyerName } = req.body;
       
       if (!photoId) {
         return res.status(400).json({ error: "Photo ID is required" });
       }
       
       const cart = await storage.addToCart(sessionId, photoId);
+      
+      // Track abandoned cart for email reminders
+      if (buyerEmail && cart.photoIds.length > 0) {
+        await abandonedCartService.trackAbandonedCart({
+          sessionId,
+          buyerEmail,
+          buyerName,
+          photoIds: cart.photoIds,
+          total: parseFloat(cart.total)
+        });
+      }
+      
       res.json(cart);
     } catch (error) {
       console.error("Add to cart error:", error);
@@ -1090,6 +1102,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const success = await paymentFlowService.completePayment(orderId, itnData.pf_payment_id);
         if (success) {
           console.log(`Payment completed successfully for order ${orderId}`);
+          
+          // Mark abandoned cart as converted
+          const order = await storage.getOrder(orderId);
+          if (order && order.sessionId) {
+            await abandonedCartService.markCartAsConverted(order.sessionId);
+          }
         } else {
           console.error(`Failed to complete payment for order ${orderId}`);
         }
