@@ -1,6 +1,6 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
-  photoOrders, photoDownloads,
+  photoOrders, photoDownloads, abandonedCarts,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -11,7 +11,8 @@ import {
   type Download, type InsertDownload,
   type PhotoDownload, type InsertPhotoDownload,
   type Notification, type InsertNotification,
-  type CollaboratorInvite, type InsertCollaboratorInvite
+  type CollaboratorInvite, type InsertCollaboratorInvite,
+  type AbandonedCart, type InsertAbandonedCart
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";
@@ -102,6 +103,13 @@ export interface IStorage {
   getUserPendingInvites(email: string): Promise<CollaboratorInvite[]>;
   respondToCollaboratorInvite(token: string, status: 'accepted' | 'declined', userId?: number): Promise<CollaboratorInvite | undefined>;
   getEventCollaborators(eventId: number): Promise<User[]>;
+  
+  // Abandoned cart operations
+  createAbandonedCart(cart: InsertAbandonedCart): Promise<AbandonedCart>;
+  getAbandonedCartBySession(sessionId: string): Promise<AbandonedCart | undefined>;
+  updateAbandonedCart(id: number, updates: Partial<AbandonedCart>): Promise<AbandonedCart | undefined>;
+  getAbandonedCartsForReminders(): Promise<AbandonedCart[]>;
+  getAbandonedCartStats(): Promise<{ totalAbandoned: number; converted: number; conversionRate: number; remindersSent: number }>;
 }
 
 export class DatabaseStorage implements IStorage {

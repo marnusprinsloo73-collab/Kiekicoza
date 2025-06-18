@@ -230,6 +230,11 @@ export const insertCollaboratorInviteSchema = createInsertSchema(collaboratorInv
   createdAt: true,
 });
 
+export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Event = typeof events.$inferSelect;
@@ -252,3 +257,5 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;
 export type InsertCollaboratorInvite = z.infer<typeof insertCollaboratorInviteSchema>;
+export type AbandonedCart = typeof abandonedCarts.$inferSelect;
+export type InsertAbandonedCart = z.infer<typeof insertAbandonedCartSchema>;

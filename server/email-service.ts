@@ -111,7 +111,7 @@ export class EmailService {
   }
 
   async sendAbandonedCartReminder(cartData: AbandonedCartEmailData): Promise<boolean> {
-    if (!this.isConfigured) {
+    if (!this.isConfigured || !this.transporter) {
       console.warn('Email not configured, skipping abandoned cart reminder');
       return false;
     }
