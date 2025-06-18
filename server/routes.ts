@@ -21,6 +21,8 @@ import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
 import { imageMigration } from "./image-migration";
 import { cloudStorage } from "./cloud-storage";
+import { emailService } from "./email-service";
+import { abandonedCartService } from "./abandoned-cart-service";
 
 const upload = multer({
   dest: 'uploads/',

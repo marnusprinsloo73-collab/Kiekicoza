@@ -883,6 +883,66 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .where(inArray(users.id, event.collaboratorIds));
   }
+
+  // Abandoned cart operations
+  async createAbandonedCart(cart: InsertAbandonedCart): Promise<AbandonedCart> {
+    const [abandonedCart] = await db
+      .insert(abandonedCarts)
+      .values(cart)
+      .returning();
+    return abandonedCart;
+  }
+
+  async getAbandonedCartBySession(sessionId: string): Promise<AbandonedCart | undefined> {
+    const [cart] = await db
+      .select()
+      .from(abandonedCarts)
+      .where(eq(abandonedCarts.sessionId, sessionId));
+    return cart || undefined;
+  }
+
+  async updateAbandonedCart(id: number, updates: Partial<AbandonedCart>): Promise<AbandonedCart | undefined> {
+    const [cart] = await db
+      .update(abandonedCarts)
+      .set(updates)
+      .where(eq(abandonedCarts.id, id))
+      .returning();
+    return cart || undefined;
+  }
+
+  async getAbandonedCartsForReminders(): Promise<AbandonedCart[]> {
+    return await db
+      .select()
+      .from(abandonedCarts)
+      .where(eq(abandonedCarts.converted, false));
+  }
+
+  async getAbandonedCartStats(): Promise<{ totalAbandoned: number; converted: number; conversionRate: number; remindersSent: number }> {
+    const [totalStats] = await db
+      .select({
+        total: count(),
+        converted: sql<number>`count(case when converted = true then 1 end)`,
+      })
+      .from(abandonedCarts);
+
+    const [reminderStats] = await db
+      .select({
+        remindersSent: sql<number>`count(case when array_length(reminders_sent, 1) > 0 then 1 end)`,
+      })
+      .from(abandonedCarts);
+
+    const totalAbandoned = totalStats.total || 0;
+    const converted = totalStats.converted || 0;
+    const conversionRate = totalAbandoned > 0 ? (converted / totalAbandoned) * 100 : 0;
+    const remindersSent = reminderStats.remindersSent || 0;
+
+    return {
+      totalAbandoned,
+      converted,
+      conversionRate: Math.round(conversionRate * 100) / 100,
+      remindersSent
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

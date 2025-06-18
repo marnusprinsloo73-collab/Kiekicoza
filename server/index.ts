@@ -5,6 +5,8 @@ const require = createRequire(import.meta.url);
 const MemoryStore = require("memorystore")(session);
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { emailService } from "./email-service";
+import { abandonedCartService } from "./abandoned-cart-service";
 
 const app = express();
 app.use(express.json());

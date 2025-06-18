@@ -1,4 +1,5 @@
 import { storage } from "./storage";
+import { emailService } from "./email-service";
 
 /**
  * Complete payment processing workflow
@@ -27,6 +28,9 @@ export class PaymentFlowService {
       // 3. Create download links for all photos in the order
       await this.createDownloadLinks(order);
       console.log(`Download links created for order ${orderId}`);
+
+      // 4. Send order confirmation email
+      await this.sendOrderConfirmationEmail(order);
 
       return true;
     } catch (error) {
@@ -61,6 +65,48 @@ export class PaymentFlowService {
       
       await storage.createDownload(downloadData);
       console.log(`Created download link for photo ${photoId}`);
+    }
+  }
+
+  /**
+   * Send order confirmation email with download links
+   */
+  private async sendOrderConfirmationEmail(order: any): Promise<void> {
+    try {
+      // Get download links for the order
+      const downloads = await storage.getOrderDownloads(order.id);
+      
+      // Get photo details for email
+      const photos = await storage.getPhotosByIds(order.photoIds);
+      
+      const downloadLinks = downloads.map((download: any) => {
+        const photo = photos.find((p: any) => p.id === download.photoId);
+        return {
+          photoId: download.photoId,
+          photoTitle: photo?.title || `Photo ${download.photoId}`,
+          downloadUrl: download.downloadUrl,
+          expiresAt: download.expiresAt
+        };
+      });
+
+      const emailData = {
+        orderId: order.id,
+        buyerName: order.buyerName,
+        buyerEmail: order.buyerEmail,
+        photoIds: order.photoIds,
+        total: order.total,
+        currency: 'R',
+        downloadLinks
+      };
+
+      const success = await emailService.sendOrderConfirmation(emailData);
+      if (success) {
+        console.log(`Order confirmation email sent to ${order.buyerEmail}`);
+      } else {
+        console.error(`Failed to send order confirmation email to ${order.buyerEmail}`);
+      }
+    } catch (error) {
+      console.error('Error sending order confirmation email:', error);
     }
   }
 
