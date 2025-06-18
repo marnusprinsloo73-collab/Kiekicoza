@@ -160,6 +160,19 @@ export const collaboratorInvites = pgTable("collaborator_invites", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const abandonedCarts = pgTable("abandoned_carts", {
+  id: serial("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  buyerEmail: text("buyer_email"),
+  buyerName: text("buyer_name"),
+  photoIds: integer("photo_ids").array().notNull(),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  remindersSent: text("reminders_sent").array().default([]), // ['1hour', '24hours', '3days', '7days']
+  converted: boolean("converted").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
