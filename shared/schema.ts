@@ -92,6 +92,7 @@ export const orders = pgTable("orders", {
 
 export const photoOrders = pgTable("photo_orders", {
   id: text("id").primaryKey(),
+  sessionId: text("session_id"),
   buyerEmail: text("buyer_email").notNull(),
   buyerName: text("buyer_name").notNull(),
   phone: text("phone"),

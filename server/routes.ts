@@ -1020,6 +1020,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const orderData = {
         id: orderId,
+        sessionId,
         buyerName,
         buyerEmail,
         phone: phone || null,
@@ -1589,6 +1590,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Folder pricing summary error:", error);
       res.status(500).json({ error: "Failed to get pricing summary" });
+    }
+  });
+
+  // Email and abandoned cart management endpoints
+  app.get("/api/admin/email/config", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const config = emailService.getConfig();
+      res.json(config);
+    } catch (error) {
+      console.error("Email config error:", error);
+      res.status(500).json({ error: "Failed to get email configuration" });
+    }
+  });
+
+  app.post("/api/admin/email/test", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ error: "Email address is required" });
+      }
+
+      const testOrderData = {
+        orderId: `TEST-${Date.now()}`,
+        buyerName: "Test Customer",
+        buyerEmail: email,
+        photoIds: [1, 2, 3],
+        total: "150.00",
+        currency: "R",
+        downloadLinks: [
+          {
+            photoId: 1,
+            photoTitle: "Test Photo 1",
+            downloadUrl: "/api/downloads/test/1",
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          },
+          {
+            photoId: 2,
+            photoTitle: "Test Photo 2", 
+            downloadUrl: "/api/downloads/test/2",
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          }
+        ]
+      };
+
+      const success = await emailService.sendOrderConfirmation(testOrderData);
+      
+      if (success) {
+        res.json({ message: "Test email sent successfully", success: true });
+      } else {
+        res.status(500).json({ error: "Failed to send test email", success: false });
+      }
+    } catch (error) {
+      console.error("Test email error:", error);
+      res.status(500).json({ error: "Failed to send test email" });
+    }
+  });
+
+  app.get("/api/admin/abandoned-carts/stats", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const stats = await abandonedCartService.getAbandonedCartStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Abandoned cart stats error:", error);
+      res.status(500).json({ error: "Failed to get abandoned cart statistics" });
+    }
+  });
+
+  app.post("/api/admin/abandoned-carts/process-reminders", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const result = await abandonedCartService.processReminders();
+      res.json({ 
+        message: "Reminders processed successfully", 
+        processed: result.processed,
+        sent: result.sent
+      });
+    } catch (error) {
+      console.error("Process reminders error:", error);
+      res.status(500).json({ error: "Failed to process reminders" });
     }
   });
 
