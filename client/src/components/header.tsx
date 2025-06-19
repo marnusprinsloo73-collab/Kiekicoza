@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
-import { Search, Menu, User, LogOut, ShoppingCart } from "lucide-react";
+import { Search, Menu, User, LogOut, ShoppingCart, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
@@ -15,6 +15,7 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const { totalItems } = useCart();
 
   const navigation = [
@@ -22,7 +23,6 @@ export function Header() {
     { name: "Browse Events", href: "/events" },
     { name: "OMS", href: "/oms" },
     ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
-    { name: "Admin", href: "/admin/dashboard" },
   ];
 
   const isActive = (href: string) => {
@@ -81,6 +81,15 @@ export function Header() {
             
             {/* Notification Bell */}
             <NotificationBell />
+            
+            {/* Admin icon - only for admin users */}
+            {isAdmin && (
+              <Button asChild variant="ghost" size="sm" className="p-2" title="Admin Dashboard">
+                <Link href="/admin/dashboard">
+                  <Shield className="w-4 h-4 text-red-600" />
+                </Link>
+              </Button>
+            )}
             
             {/* Cart indicator */}
             <Button asChild variant="ghost" size="sm" className="relative p-2">
