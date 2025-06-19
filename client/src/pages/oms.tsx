@@ -27,7 +27,7 @@ export default function OMS() {
   const OMS_PASSWORD = import.meta.env.VITE_OMS_PASSWORD || "oranje2025";
 
   const { data: omsEvents = [], isLoading } = useQuery<Event[]>({
-    queryKey: ["/api/events?schoolAffiliation=oranje_meisieskool"],
+    queryKey: ["/api/events", { schoolAffiliation: "oranje_meisieskool" }],
     enabled: isAuthenticated,
   });
 
