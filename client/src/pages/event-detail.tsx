@@ -24,6 +24,7 @@ export default function EventDetail() {
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -165,6 +166,27 @@ export default function EventDetail() {
       toast({
         title: "Error",
         description: "Failed to remove photo from cart",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBuyNow = async (photo: Photo) => {
+    try {
+      // Add photo to cart
+      await addToCart(photo);
+      toast({
+        title: "Added to cart",
+        description: `${photo.title || 'Photo'} added to your cart`,
+        variant: "success"
+      });
+      
+      // Redirect to checkout
+      setLocation('/checkout');
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add photo to cart",
         variant: "destructive"
       });
     }
@@ -319,6 +341,7 @@ export default function EventDetail() {
                 photos={photos}
                 onAddToCart={handleAddToCart}
                 onRemoveFromCart={handleRemoveFromCart}
+                onBuyNow={handleBuyNow}
                 cart={cart}
                 isPhotographerView={canManagePhotos}
                 onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}

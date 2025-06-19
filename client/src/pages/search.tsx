@@ -13,6 +13,7 @@ import { EventCard } from "@/components/event-card";
 import { Search, Filter, Calendar, MapPin, DollarSign } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
 import type { Photo, Event } from "@shared/schema";
 
@@ -30,6 +31,7 @@ export default function SearchPage() {
   
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   // Search photos
   const { data: searchResults = [], isLoading: photosLoading, refetch: refetchPhotos } = useQuery<Photo[]>({
@@ -85,6 +87,27 @@ export default function SearchPage() {
       toast({
         title: "Error",
         description: "Failed to remove photo from cart",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBuyNow = async (photo: Photo) => {
+    try {
+      // Add photo to cart
+      await addToCart(photo);
+      toast({
+        title: "Added to cart",
+        description: `${photo.title || 'Photo'} added to your cart`,
+        variant: "success"
+      });
+      
+      // Redirect to checkout
+      setLocation('/checkout');
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add photo to cart",
         variant: "destructive"
       });
     }
@@ -256,6 +279,7 @@ export default function SearchPage() {
                   photos={searchResults}
                   onAddToCart={handleAddToCart}
                   onRemoveFromCart={handleRemoveFromCart}
+                  onBuyNow={handleBuyNow}
                   cart={cart}
                 />
               ) : (searchQuery || Object.values(filters).some(v => v && v.toString())) ? (
