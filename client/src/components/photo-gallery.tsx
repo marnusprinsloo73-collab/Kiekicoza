@@ -12,6 +12,7 @@ interface PhotoGalleryProps {
   photos: Photo[];
   onAddToCart: (photo: Photo) => void;
   onRemoveFromCart: (photoId: number) => void;
+  onBuyNow: (photo: Photo) => void;
   cart: Photo[];
   isPhotographerView?: boolean;
   onDeletePhoto?: (photoId: number) => void;
@@ -24,7 +25,7 @@ interface PhotoGalleryProps {
   };
 }
 
-export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const { formatPrice } = useCurrency();
 
@@ -239,6 +240,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, cart, isPh
           onClose={() => setSelectedPhoto(null)}
           onAddToCart={onAddToCart}
           onRemoveFromCart={onRemoveFromCart}
+          onBuyNow={onBuyNow}
           isInCart={isInCart(selectedPhoto.id)}
         />
       )}

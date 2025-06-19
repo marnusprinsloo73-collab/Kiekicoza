@@ -14,6 +14,7 @@ interface PhotoModalProps {
   onClose: () => void;
   onAddToCart: (photo: Photo) => void;
   onRemoveFromCart: (photoId: number) => void;
+  onBuyNow: (photo: Photo) => void;
   isInCart: boolean;
 }
 
@@ -23,6 +24,7 @@ export function PhotoModal({
   onClose,
   onAddToCart,
   onRemoveFromCart,
+  onBuyNow,
   isInCart,
 }: PhotoModalProps) {
   let metadata: any = {};
@@ -197,9 +199,10 @@ export function PhotoModal({
               <Button
                 variant="outline"
                 className="w-full border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5"
+                onClick={() => onBuyNow(photo)}
               >
                 <Download className="w-4 h-4 mr-2" />
-                Buy Now
+                Buy Now - {formatPrice(parseFloat(photo.price))}
               </Button>
 
               <div className="flex space-x-3">
