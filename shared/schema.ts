@@ -6,9 +6,15 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
-  role: text("role").notNull(), // "organizer", "photographer", "buyer"
+  role: text("role").notNull(), // "organizer", "photographer", "buyer", "admin"
   firstName: text("first_name"),
   lastName: text("last_name"),
+  isBlocked: boolean("is_blocked").default(false),
+  blockReason: text("block_reason"),
+  blockedAt: timestamp("blocked_at"),
+  blockedBy: integer("blocked_by"), // Admin user ID who blocked this user
+  lastLogin: timestamp("last_login"),
+  failedLoginAttempts: integer("failed_login_attempts").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -174,6 +180,18 @@ export const abandonedCarts = pgTable("abandoned_carts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const adminLogs = pgTable("admin_logs", {
+  id: serial("id").primaryKey(),
+  adminUserId: integer("admin_user_id").notNull(),
+  action: text("action").notNull(), // "user_blocked", "user_unblocked", "password_reset", "content_deleted", etc.
+  targetType: text("target_type").notNull(), // "user", "event", "photo", "folder"
+  targetId: text("target_id").notNull(),
+  details: text("details"), // JSON string with additional details
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -236,6 +254,11 @@ export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit
   createdAt: true,
 });
 
+export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Event = typeof events.$inferSelect;
@@ -260,3 +283,5 @@ export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;
 export type InsertCollaboratorInvite = z.infer<typeof insertCollaboratorInviteSchema>;
 export type AbandonedCart = typeof abandonedCarts.$inferSelect;
 export type InsertAbandonedCart = z.infer<typeof insertAbandonedCartSchema>;
+export type AdminLog = typeof adminLogs.$inferSelect;
+export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
