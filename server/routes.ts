@@ -23,6 +23,7 @@ import { imageMigration } from "./image-migration";
 import { cloudStorage } from "./cloud-storage";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
+import { registerAdminRoutes } from "./admin-routes";
 
 const upload = multer({
   dest: 'uploads/',
@@ -1671,6 +1672,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to process reminders" });
     }
   });
+
+  // Register admin routes
+  registerAdminRoutes(app);
 
   return createServer(app);
 }

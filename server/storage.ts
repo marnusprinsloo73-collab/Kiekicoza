@@ -1,6 +1,6 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
-  photoOrders, photoDownloads, abandonedCarts,
+  photoOrders, photoDownloads, abandonedCarts, adminLogs,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -12,7 +12,8 @@ import {
   type PhotoDownload, type InsertPhotoDownload,
   type Notification, type InsertNotification,
   type CollaboratorInvite, type InsertCollaboratorInvite,
-  type AbandonedCart, type InsertAbandonedCart
+  type AbandonedCart, type InsertAbandonedCart,
+  type AdminLog, type InsertAdminLog
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";

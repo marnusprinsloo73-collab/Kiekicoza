@@ -1,382 +1,781 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Mail, 
-  ShoppingCart, 
-  TrendingUp, 
-  Users, 
-  Send, 
-  CheckCircle, 
-  AlertCircle,
-  Clock,
-  BarChart3
-} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2 } from "lucide-react";
 
-interface EmailConfig {
-  configured: boolean;
-  host: string;
-  port: string;
-  user: string;
+interface AdminStats {
+  users: {
+    total: number;
+    blocked: number;
+    admins: number;
+    photographers: number;
+    organizers: number;
+    buyers: number;
+  };
+  events: {
+    total: number;
+    active: number;
+    archived: number;
+    upcoming: number;
+  };
+  photos: {
+    total: number;
+  };
+  orders: {
+    total: number;
+    completed: number;
+    pending: number;
+    failed: number;
+  };
 }
 
-interface AbandonedCartStats {
-  totalAbandoned: number;
-  converted: number;
-  conversionRate: number;
-  remindersSent: number;
+interface User {
+  id: number;
+  email: string;
+  role: string;
+  firstName: string;
+  lastName: string;
+  isBlocked: boolean;
+  blockReason: string | null;
+  blockedAt: string | null;
+  lastLogin: string | null;
+  failedLoginAttempts: number;
+  createdAt: string;
+}
+
+interface Event {
+  id: number;
+  name: string;
+  description: string;
+  location: string;
+  status: string;
+  createdAt: string;
+  userId: number;
+}
+
+interface AdminLog {
+  id: number;
+  adminUserId: number;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
 }
 
 export default function AdminDashboard() {
-  const [testEmail, setTestEmail] = useState("ddpvanwyk@gmail.com");
+  const [activeTab, setActiveTab] = useState("overview");
+  const [searchUsers, setSearchUsers] = useState("");
+  const [searchEvents, setSearchEvents] = useState("");
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [blockReason, setBlockReason] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [editUser, setEditUser] = useState<User | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Email configuration query
-  const { data: emailConfig, isLoading: emailLoading } = useQuery<EmailConfig>({
-    queryKey: ['/api/admin/email/config'],
-    retry: false
+  // Fetch admin overview stats
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/admin/overview"],
+    queryFn: () => apiRequest("/api/admin/overview")
   });
 
-  // Abandoned cart stats query
-  const { data: cartStats, isLoading: statsLoading } = useQuery<AbandonedCartStats>({
-    queryKey: ['/api/admin/abandoned-carts/stats'],
-    refetchInterval: 30000 // Refresh every 30 seconds
+  // Fetch users with search
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ["/api/admin/users", searchUsers],
+    queryFn: () => apiRequest(`/api/admin/users?search=${encodeURIComponent(searchUsers)}&limit=50`)
   });
 
-  // Test email mutation
-  const testEmailMutation = useMutation({
-    mutationFn: async (email: string) => {
-      const response = await fetch('/api/admin/email/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email })
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to send test email');
-      }
-      
-      return response.json();
-    },
+  // Fetch events with search
+  const { data: eventsData, isLoading: eventsLoading } = useQuery({
+    queryKey: ["/api/admin/events", searchEvents],
+    queryFn: () => apiRequest(`/api/admin/events?search=${encodeURIComponent(searchEvents)}&limit=50`)
+  });
+
+  // Fetch admin logs
+  const { data: logsData, isLoading: logsLoading } = useQuery({
+    queryKey: ["/api/admin/logs"],
+    queryFn: () => apiRequest("/api/admin/logs?limit=100")
+  });
+
+  // Fetch security alerts
+  const { data: securityData, isLoading: securityLoading } = useQuery({
+    queryKey: ["/api/admin/security"],
+    queryFn: () => apiRequest("/api/admin/security")
+  });
+
+  // Block user mutation
+  const blockUserMutation = useMutation({
+    mutationFn: ({ userId, reason }: { userId: number; reason: string }) =>
+      apiRequest(`/api/admin/users/${userId}/block`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+        headers: { "Content-Type": "application/json" }
+      }),
     onSuccess: () => {
-      toast({
-        title: "Test Email Sent",
-        description: `Order confirmation test email sent to ${testEmail}`,
-      });
+      toast({ title: "Success", description: "User blocked successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      setSelectedUser(null);
+      setBlockReason("");
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Email Test Failed",
-        description: error.message,
-        variant: "destructive",
-      });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to block user", variant: "destructive" });
     }
   });
 
-  // Process reminders mutation
-  const processRemindersMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch('/api/admin/abandoned-carts/process-reminders', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to process reminders');
-      }
-      
-      return response.json();
+  // Unblock user mutation
+  const unblockUserMutation = useMutation({
+    mutationFn: (userId: number) =>
+      apiRequest(`/api/admin/users/${userId}/unblock`, { method: "POST" }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "User unblocked successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
     },
-    onSuccess: (data) => {
-      toast({
-        title: "Reminders Processed",
-        description: `Processed ${data.processed} carts, sent ${data.sent} reminder emails`,
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/abandoned-carts/stats'] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Processing Failed",
-        description: error.message,
-        variant: "destructive",
-      });
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to unblock user", variant: "destructive" });
     }
   });
 
-  const handleSendTestEmail = () => {
-    if (!testEmail.trim()) {
-      toast({
-        title: "Invalid Email",
-        description: "Please enter a valid email address",
-        variant: "destructive",
-      });
-      return;
+  // Reset password mutation
+  const resetPasswordMutation = useMutation({
+    mutationFn: ({ userId, newPassword }: { userId: number; newPassword: string }) =>
+      apiRequest(`/api/admin/users/${userId}/reset-password`, {
+        method: "POST",
+        body: JSON.stringify({ newPassword }),
+        headers: { "Content-Type": "application/json" }
+      }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "Password reset successfully" });
+      setNewPassword("");
+      setSelectedUser(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to reset password", variant: "destructive" });
     }
-    testEmailMutation.mutate(testEmail);
+  });
+
+  // Update user mutation
+  const updateUserMutation = useMutation({
+    mutationFn: ({ userId, updates }: { userId: number; updates: Partial<User> }) =>
+      apiRequest(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify(updates),
+        headers: { "Content-Type": "application/json" }
+      }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "User updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      setEditUser(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update user", variant: "destructive" });
+    }
+  });
+
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: (userId: number) =>
+      apiRequest(`/api/admin/users/${userId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "User deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    }
+  });
+
+  // Delete event mutation
+  const deleteEventMutation = useMutation({
+    mutationFn: (eventId: number) =>
+      apiRequest(`/api/admin/events/${eventId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "Event deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete event", variant: "destructive" });
+    }
+  });
+
+  const handleBlockUser = () => {
+    if (!selectedUser || !blockReason.trim()) return;
+    blockUserMutation.mutate({ userId: selectedUser.id, reason: blockReason });
   };
 
-  if (emailLoading || statsLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] p-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center justify-center h-64">
-            <div className="text-[#6C757D]">Loading admin dashboard...</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const handleResetPassword = () => {
+    if (!selectedUser || !newPassword.trim()) return;
+    resetPasswordMutation.mutate({ userId: selectedUser.id, newPassword });
+  };
+
+  const handleUpdateUser = () => {
+    if (!editUser) return;
+    updateUserMutation.mutate({ 
+      userId: editUser.id, 
+      updates: {
+        firstName: editUser.firstName,
+        lastName: editUser.lastName,
+        email: editUser.email,
+        role: editUser.role
+      }
+    });
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getRoleBadgeColor = (role: string) => {
+    switch (role) {
+      case 'admin': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      case 'photographer': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+      case 'organizer': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'buyer': return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] p-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-[#2C3E50] mb-2">Admin Dashboard</h1>
-          <p className="text-[#6C757D]">Monitor email system and abandoned cart performance</p>
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">Comprehensive system management and oversight</p>
         </div>
-
-        <Tabs defaultValue="email" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="email">Email System</TabsTrigger>
-            <TabsTrigger value="abandoned-carts">Abandoned Carts</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          </TabsList>
-
-          {/* Email System Tab */}
-          <TabsContent value="email" className="space-y-6">
-            {/* Email Configuration Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Mail className="w-5 h-5" />
-                  Email Service Configuration
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <p className="text-sm text-[#6C757D]">Status</p>
-                    <Badge variant={emailConfig?.configured ? "default" : "destructive"}>
-                      {emailConfig?.configured ? "Configured" : "Not Configured"}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-sm text-[#6C757D]">SMTP Host</p>
-                    <p className="font-mono text-sm">{emailConfig?.host || "Not set"}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-sm text-[#6C757D]">Port</p>
-                    <p className="font-mono text-sm">{emailConfig?.port || "Not set"}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-sm text-[#6C757D]">From Address</p>
-                    <p className="font-mono text-sm">{emailConfig?.user || "Not set"}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Test Email Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Send className="w-5 h-5" />
-                  Test Email Functionality
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex gap-4">
-                  <Input
-                    type="email"
-                    placeholder="Enter email address"
-                    value={testEmail}
-                    onChange={(e) => setTestEmail(e.target.value)}
-                    className="flex-1"
-                  />
-                  <Button 
-                    onClick={handleSendTestEmail}
-                    disabled={testEmailMutation.isPending || !emailConfig?.configured}
-                    className="bg-[#E74C3C] hover:bg-[#C0392B]"
-                  >
-                    {testEmailMutation.isPending ? "Sending..." : "Send Test Email"}
-                  </Button>
-                </div>
-                <p className="text-sm text-[#6C757D]">
-                  This will send a sample order confirmation email with test data
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Abandoned Carts Tab */}
-          <TabsContent value="abandoned-carts" className="space-y-6">
-            {/* Abandoned Cart Statistics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Abandoned</CardTitle>
-                  <ShoppingCart className="w-4 h-4 text-[#6C757D]" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-[#2C3E50]">
-                    {cartStats?.totalAbandoned || 0}
-                  </div>
-                  <p className="text-xs text-[#6C757D]">Shopping carts abandoned</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Converted</CardTitle>
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">
-                    {cartStats?.converted || 0}
-                  </div>
-                  <p className="text-xs text-[#6C757D]">Carts converted to sales</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Conversion Rate</CardTitle>
-                  <TrendingUp className="w-4 h-4 text-[#F39C12]" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-[#F39C12]">
-                    {cartStats?.conversionRate?.toFixed(1) || 0}%
-                  </div>
-                  <p className="text-xs text-[#6C757D]">Success rate</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Reminders Sent</CardTitle>
-                  <Mail className="w-4 h-4 text-[#E74C3C]" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-[#E74C3C]">
-                    {cartStats?.remindersSent || 0}
-                  </div>
-                  <p className="text-xs text-[#6C757D]">Email reminders sent</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Reminder Management */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="w-5 h-5" />
-                  Abandoned Cart Reminders
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-[#F8F9FA] rounded-lg">
-                  <div className="text-center">
-                    <div className="font-semibold text-[#2C3E50]">1 Hour</div>
-                    <div className="text-sm text-[#6C757D]">Initial reminder</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-semibold text-[#2C3E50]">24 Hours</div>
-                    <div className="text-sm text-[#6C757D]">Follow-up reminder</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-semibold text-[#2C3E50]">3 Days</div>
-                    <div className="text-sm text-[#6C757D]">Persistence reminder</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-semibold text-[#2C3E50]">7 Days</div>
-                    <div className="text-sm text-[#6C757D]">Final reminder</div>
-                  </div>
-                </div>
-                
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-[#6C757D]">
-                    Reminders are processed automatically every 15 minutes
-                  </p>
-                  <Button 
-                    onClick={() => processRemindersMutation.mutate()}
-                    disabled={processRemindersMutation.isPending}
-                    variant="outline"
-                  >
-                    {processRemindersMutation.isPending ? "Processing..." : "Process Now"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Analytics Tab */}
-          <TabsContent value="analytics" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5" />
-                  Email Performance Overview
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="text-center p-6 bg-[#F8F9FA] rounded-lg">
-                    <div className="text-3xl font-bold text-[#2C3E50] mb-2">
-                      {emailConfig?.configured ? "Active" : "Inactive"}
-                    </div>
-                    <div className="text-[#6C757D]">Email Service Status</div>
-                  </div>
-                  
-                  <div className="text-center p-6 bg-[#F8F9FA] rounded-lg">
-                    <div className="text-3xl font-bold text-[#E74C3C] mb-2">
-                      {cartStats?.totalAbandoned || 0}
-                    </div>
-                    <div className="text-[#6C757D]">Total Opportunities</div>
-                  </div>
-                  
-                  <div className="text-center p-6 bg-[#F8F9FA] rounded-lg">
-                    <div className="text-3xl font-bold text-green-600 mb-2">
-                      {cartStats?.conversionRate?.toFixed(1) || 0}%
-                    </div>
-                    <div className="text-[#6C757D]">Recovery Success Rate</div>
-                  </div>
-                </div>
-                
-                <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                  <h4 className="font-semibold text-[#2C3E50] mb-2">System Status</h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2">
-                      {emailConfig?.configured ? (
-                        <CheckCircle className="w-4 h-4 text-green-600" />
-                      ) : (
-                        <AlertCircle className="w-4 h-4 text-red-600" />
-                      )}
-                      <span>SMTP Email Service: {emailConfig?.configured ? "Connected" : "Not Connected"}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span>Abandoned Cart Tracking: Active</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#F39C12]" />
-                      <span>Reminder Processing: Every 15 minutes</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        <div className="flex items-center space-x-2">
+          <Shield className="h-8 w-8 text-red-600" />
+          <Badge variant="destructive">Admin Access</Badge>
+        </div>
       </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
+          <TabsTrigger value="logs">Activity Logs</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.users?.total || 0}</div>
+                <div className="text-xs text-muted-foreground mt-2">
+                  <div>Admins: {stats?.users?.admins || 0}</div>
+                  <div>Photographers: {stats?.users?.photographers || 0}</div>
+                  <div>Organizers: {stats?.users?.organizers || 0}</div>
+                  <div>Buyers: {stats?.users?.buyers || 0}</div>
+                  <div className="text-red-600">Blocked: {stats?.users?.blocked || 0}</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Events</CardTitle>
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.events?.total || 0}</div>
+                <div className="text-xs text-muted-foreground mt-2">
+                  <div>Active: {stats?.events?.active || 0}</div>
+                  <div>Upcoming: {stats?.events?.upcoming || 0}</div>
+                  <div>Archived: {stats?.events?.archived || 0}</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Photos</CardTitle>
+                <Image className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.photos?.total || 0}</div>
+                <p className="text-xs text-muted-foreground">Total uploaded</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Orders</CardTitle>
+                <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.orders?.total || 0}</div>
+                <div className="text-xs text-muted-foreground mt-2">
+                  <div>Completed: {stats?.orders?.completed || 0}</div>
+                  <div>Pending: {stats?.orders?.pending || 0}</div>
+                  <div className="text-red-600">Failed: {stats?.orders?.failed || 0}</div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="users">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>User Management</CardTitle>
+                <div className="flex items-center space-x-2">
+                  <Input
+                    placeholder="Search users..."
+                    value={searchUsers}
+                    onChange={(e) => setSearchUsers(e.target.value)}
+                    className="w-64"
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {usersLoading ? (
+                <div className="text-center py-4">Loading users...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last Login</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {usersData?.users?.map((user: User) => (
+                      <TableRow key={user.id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{user.firstName} {user.lastName}</div>
+                            <div className="text-sm text-muted-foreground">{user.email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={getRoleBadgeColor(user.role)}>
+                            {user.role}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {user.isBlocked ? (
+                            <Badge variant="destructive">Blocked</Badge>
+                          ) : (
+                            <Badge variant="outline">Active</Badge>
+                          )}
+                          {user.failedLoginAttempts > 0 && (
+                            <div className="text-xs text-red-600 mt-1">
+                              {user.failedLoginAttempts} failed attempts
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setEditUser(user)}>
+                                  <Settings className="h-4 w-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Edit User</DialogTitle>
+                                </DialogHeader>
+                                {editUser && (
+                                  <div className="space-y-4">
+                                    <div>
+                                      <Label htmlFor="firstName">First Name</Label>
+                                      <Input
+                                        id="firstName"
+                                        value={editUser.firstName}
+                                        onChange={(e) => setEditUser({...editUser, firstName: e.target.value})}
+                                      />
+                                    </div>
+                                    <div>
+                                      <Label htmlFor="lastName">Last Name</Label>
+                                      <Input
+                                        id="lastName"
+                                        value={editUser.lastName}
+                                        onChange={(e) => setEditUser({...editUser, lastName: e.target.value})}
+                                      />
+                                    </div>
+                                    <div>
+                                      <Label htmlFor="email">Email</Label>
+                                      <Input
+                                        id="email"
+                                        value={editUser.email}
+                                        onChange={(e) => setEditUser({...editUser, email: e.target.value})}
+                                      />
+                                    </div>
+                                    <div>
+                                      <Label htmlFor="role">Role</Label>
+                                      <Select value={editUser.role} onValueChange={(value) => setEditUser({...editUser, role: value})}>
+                                        <SelectTrigger>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="buyer">Buyer</SelectItem>
+                                          <SelectItem value="organizer">Organizer</SelectItem>
+                                          <SelectItem value="photographer">Photographer</SelectItem>
+                                          <SelectItem value="admin">Admin</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <Button onClick={handleUpdateUser} disabled={updateUserMutation.isPending}>
+                                      Update User
+                                    </Button>
+                                  </div>
+                                )}
+                              </DialogContent>
+                            </Dialog>
+
+                            {user.isBlocked ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => unblockUserMutation.mutate(user.id)}
+                                disabled={unblockUserMutation.isPending}
+                              >
+                                <RotateCcw className="h-4 w-4" />
+                              </Button>
+                            ) : (
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button variant="outline" size="sm" onClick={() => setSelectedUser(user)}>
+                                    <Ban className="h-4 w-4" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>Block User</DialogTitle>
+                                  </DialogHeader>
+                                  <div className="space-y-4">
+                                    <div>
+                                      <Label htmlFor="blockReason">Reason for blocking</Label>
+                                      <Textarea
+                                        id="blockReason"
+                                        placeholder="Enter reason for blocking this user..."
+                                        value={blockReason}
+                                        onChange={(e) => setBlockReason(e.target.value)}
+                                      />
+                                    </div>
+                                    <Button 
+                                      onClick={handleBlockUser} 
+                                      disabled={blockUserMutation.isPending || !blockReason.trim()}
+                                      variant="destructive"
+                                    >
+                                      Block User
+                                    </Button>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
+                            )}
+
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setSelectedUser(user)}>
+                                  <Key className="h-4 w-4" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Reset Password</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4">
+                                  <div>
+                                    <Label htmlFor="newPassword">New Password</Label>
+                                    <Input
+                                      id="newPassword"
+                                      type="password"
+                                      placeholder="Enter new password..."
+                                      value={newPassword}
+                                      onChange={(e) => setNewPassword(e.target.value)}
+                                    />
+                                  </div>
+                                  <Button 
+                                    onClick={handleResetPassword} 
+                                    disabled={resetPasswordMutation.isPending || !newPassword.trim()}
+                                  >
+                                    Reset Password
+                                  </Button>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+
+                            {user.role !== 'admin' && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="outline" size="sm">
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete User</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will permanently delete the user and all their content. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => deleteUserMutation.mutate(user.id)}
+                                      className="bg-red-600 hover:bg-red-700"
+                                    >
+                                      Delete
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="events">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Event Management</CardTitle>
+                <Input
+                  placeholder="Search events..."
+                  value={searchEvents}
+                  onChange={(e) => setSearchEvents(e.target.value)}
+                  className="w-64"
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {eventsLoading ? (
+                <div className="text-center py-4">Loading events...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {eventsData?.events?.map((event: Event) => (
+                      <TableRow key={event.id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{event.name}</div>
+                            <div className="text-sm text-muted-foreground">{event.description}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{event.location}</TableCell>
+                        <TableCell>
+                          <Badge variant={event.status === 'active' ? 'default' : 'secondary'}>
+                            {event.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{formatDate(event.createdAt)}</TableCell>
+                        <TableCell>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="outline" size="sm">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Event</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will permanently delete the event and all its photos. This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => deleteEventMutation.mutate(event.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <AlertTriangle className="h-5 w-5 text-orange-600" />
+                  <span>Suspicious Users</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {securityLoading ? (
+                  <div className="text-center py-4">Loading security data...</div>
+                ) : (
+                  <div className="space-y-3">
+                    {securityData?.suspiciousUsers?.length > 0 ? (
+                      securityData.suspiciousUsers.map((user: any) => (
+                        <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <div className="font-medium">{user.email}</div>
+                            <div className="text-sm text-red-600">
+                              {user.failedLoginAttempts} failed login attempts
+                            </div>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedUser(user)}
+                          >
+                            Review
+                          </Button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-muted-foreground py-4">
+                        No suspicious activity detected
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Ban className="h-5 w-5 text-red-600" />
+                  <span>Recently Blocked Users</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {securityLoading ? (
+                  <div className="text-center py-4">Loading security data...</div>
+                ) : (
+                  <div className="space-y-3">
+                    {securityData?.recentlyBlocked?.length > 0 ? (
+                      securityData.recentlyBlocked.map((user: any) => (
+                        <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <div className="font-medium">{user.email}</div>
+                            <div className="text-sm text-muted-foreground">
+                              Blocked {formatDate(user.blockedAt)}
+                            </div>
+                            <div className="text-sm text-red-600">{user.blockReason}</div>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => unblockUserMutation.mutate(user.id)}
+                          >
+                            Unblock
+                          </Button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-muted-foreground py-4">
+                        No recent blocks
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="logs">
+          <Card>
+            <CardHeader>
+              <CardTitle>Admin Activity Logs</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {logsLoading ? (
+                <div className="text-center py-4">Loading logs...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Timestamp</TableHead>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Target</TableHead>
+                      <TableHead>Details</TableHead>
+                      <TableHead>IP Address</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {logsData?.logs?.map((log: AdminLog) => (
+                      <TableRow key={log.id}>
+                        <TableCell>{formatDate(log.createdAt)}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{log.action}</Badge>
+                        </TableCell>
+                        <TableCell>{log.targetType}:{log.targetId}</TableCell>
+                        <TableCell>
+                          {log.details ? (
+                            <pre className="text-xs max-w-xs overflow-hidden">
+                              {JSON.stringify(JSON.parse(log.details), null, 2)}
+                            </pre>
+                          ) : (
+                            '-'
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-sm">{log.ipAddress || '-'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
