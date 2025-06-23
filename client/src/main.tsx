@@ -11,12 +11,13 @@ import { MobileOptimizationManager } from "./lib/mobile-optimizations";
 MobileOptimizationManager.init();
 DataPersistenceManager.init();
 
-// Service worker disabled to fix routing issues
-// if ('serviceWorker' in navigator) {
-//   navigator.serviceWorker.addEventListener('controllerchange', () => {
-//     DataPersistenceManager.backupToIndexedDB();
-//     window.location.reload();
-//   });
-// }
+// Enable service worker with proper handling
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    DataPersistenceManager.backupToIndexedDB();
+    // Don't auto-reload, just show update notification
+    window.dispatchEvent(new CustomEvent('sw-updated'));
+  });
+}
 
 createRoot(document.getElementById("root")!).render(<App />);

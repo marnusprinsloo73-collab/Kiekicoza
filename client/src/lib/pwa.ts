@@ -57,9 +57,8 @@ export class PWAManager {
   }
 
   private async registerServiceWorker() {
-    // Service worker disabled to fix routing issues
-    console.log('Service Worker registration disabled');
-    return;
+    // Enable service worker with proper routing
+    console.log('Registering Service Worker...');
     
     if (!('serviceWorker' in navigator)) {
       console.log('Service Worker not supported');
