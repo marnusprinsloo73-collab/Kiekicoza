@@ -118,6 +118,19 @@ export default function AdminDashboard() {
     queryFn: () => apiRequest("/api/admin/security")
   });
 
+  // Check super admin status
+  const { data: superAdminStatus } = useQuery({
+    queryKey: ["/api/admin/super-admin-status"],
+    queryFn: () => apiRequest("/api/admin/super-admin-status")
+  });
+
+  // Fetch system health (super admin only)
+  const { data: systemHealth } = useQuery({
+    queryKey: ["/api/admin/system/health"],
+    queryFn: () => apiRequest("/api/admin/system/health"),
+    enabled: superAdminStatus?.isSuperAdmin
+  });
+
   // Block user mutation
   const blockUserMutation = useMutation({
     mutationFn: ({ userId, reason }: { userId: number; reason: string }) =>
@@ -264,17 +277,27 @@ export default function AdminDashboard() {
         </div>
         <div className="flex items-center space-x-2">
           <Shield className="h-8 w-8 text-red-600" />
-          <Badge variant="destructive">Admin Access</Badge>
+          <Badge variant="destructive">
+            {superAdminStatus?.isSuperAdmin ? 'Super Admin' : 'Admin Access'}
+          </Badge>
+          {superAdminStatus?.isSuperAdmin && (
+            <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-200">
+              {superAdminStatus.email}
+            </Badge>
+          )}
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className={`grid w-full ${superAdminStatus?.isSuperAdmin ? 'grid-cols-6' : 'grid-cols-5'}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="logs">Activity Logs</TabsTrigger>
+          {superAdminStatus?.isSuperAdmin && (
+            <TabsTrigger value="system">System Control</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="overview">
@@ -775,6 +798,149 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {superAdminStatus?.isSuperAdmin && (
+          <TabsContent value="system">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Shield className="h-5 w-5 text-red-600" />
+                    <span>Super Admin System Control</span>
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    Restricted access for Dana van Wyk & Marnus Prinsloo only
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* System Health */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-lg">System Health</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {systemHealth ? (
+                          <div className="space-y-3">
+                            <div className="flex justify-between">
+                              <span>Database:</span>
+                              <Badge className="bg-green-100 text-green-800">
+                                {systemHealth.database}
+                              </Badge>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Storage:</span>
+                              <Badge className="bg-green-100 text-green-800">
+                                {systemHealth.storage}
+                              </Badge>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Email Service:</span>
+                              <Badge className="bg-green-100 text-green-800">
+                                {systemHealth.email}
+                              </Badge>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Uptime:</span>
+                              <span className="text-sm">
+                                {Math.floor(systemHealth.uptime / 3600)}h {Math.floor((systemHealth.uptime % 3600) / 60)}m
+                              </span>
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-2">
+                              Last check: {new Date(systemHealth.timestamp).toLocaleString()}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-4">Loading system health...</div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* System Controls */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-lg">System Controls</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" className="w-full">
+                              <RotateCcw className="h-4 w-4 mr-2" />
+                              Restart System
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Restart System</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will restart the entire application. All active sessions will be terminated.
+                                Are you sure you want to proceed?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => {
+                                  // System restart logic would go here
+                                  toast({ 
+                                    title: "System Restart", 
+                                    description: "System restart initiated. Please wait..." 
+                                  });
+                                }}
+                              >
+                                Restart
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+
+                        <Button variant="outline" className="w-full">
+                          <Settings className="h-4 w-4 mr-2" />
+                          System Configuration
+                        </Button>
+
+                        <Button variant="outline" className="w-full">
+                          <Image className="h-4 w-4 mr-2" />
+                          Storage Management
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Super Admin Actions Log */}
+                  <Card className="mt-6">
+                    <CardHeader>
+                      <CardTitle>Super Admin Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2 max-h-64 overflow-y-auto">
+                        {logsData?.logs?.filter((log: AdminLog) => 
+                          ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(log.adminUserId?.toString())
+                        )?.slice(0, 10)?.map((log: AdminLog) => (
+                          <div key={log.id} className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                            <div>
+                              <span className="font-medium">{log.action}</span>
+                              <span className="text-sm text-muted-foreground ml-2">
+                                on {log.targetType} #{log.targetId}
+                              </span>
+                            </div>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDate(log.createdAt)}
+                            </span>
+                          </div>
+                        )) || (
+                          <div className="text-center py-4 text-muted-foreground">
+                            No super admin actions recorded
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
