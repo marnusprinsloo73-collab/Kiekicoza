@@ -120,7 +120,14 @@ export default function AdminDashboard() {
   });
 
   // Debug logging
-  console.log("Admin Dashboard Debug:", { stats, statsLoading, statsError });
+  console.log("Admin Dashboard Debug:", { 
+    stats, 
+    statsLoading, 
+    statsError, 
+    isAuthenticated, 
+    isAdmin,
+    user: user?.email 
+  });
 
   // Fetch users with search
   const { data: usersData, isLoading: usersLoading } = useQuery({
