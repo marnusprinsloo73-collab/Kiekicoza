@@ -541,12 +541,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced photo upload with cloud storage support
+  // Enhanced photo upload with cloud storage support and photographer attribution
   app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
     try {
       const file = req.file;
       if (!file) {
         return res.status(400).json({ error: "No photo uploaded" });
+      }
+
+      const userId = req.session.userId!;
+      const { eventId, folderId, title, tags } = req.body;
+
+      // Validate folder upload permissions if folderId provided
+      if (folderId) {
+        const canUpload = await collaborationService.canUploadToFolder(userId, parseInt(folderId));
+        if (!canUpload) {
+          return res.status(403).json({ error: "Permission denied: Cannot upload to this folder" });
+        }
       }
 
       let metadata: any = {};

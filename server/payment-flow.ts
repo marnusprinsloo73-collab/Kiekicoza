@@ -1,5 +1,6 @@
 import { storage } from "./storage";
 import { emailService } from "./email-service";
+import { collaborationService } from "./collaboration-service";
 
 /**
  * Complete payment processing workflow
@@ -40,7 +41,7 @@ export class PaymentFlowService {
   }
 
   /**
-   * Create download links for order photos
+   * Create download links for order photos and record photographer sales
    */
   private async createDownloadLinks(order: any): Promise<void> {
     const expiresAt = new Date();
