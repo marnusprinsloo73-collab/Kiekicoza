@@ -57,6 +57,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, []);
 
+  // Force re-check auth on mount and when user changes
+  useEffect(() => {
+    // Set up a visibility change listener to re-check auth when tab becomes visible
+    const handleVisibilityChange = () => {
+      if (!document.hidden && !user) {
+        console.log('Tab visible, rechecking auth...');
+        checkAuth();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user]);
+
   const login = async (email: string, password: string): Promise<User> => {
     const response = await fetch('/api/auth/login', {
       method: 'POST',

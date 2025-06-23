@@ -96,6 +96,10 @@ export default function AdminDashboard() {
       <div className="container mx-auto px-4 py-8 text-center">
         <h1 className="text-2xl font-bold mb-4">Loading...</h1>
         <p className="text-gray-600">Checking authentication status...</p>
+        <div className="text-sm text-gray-500 mt-2">
+          Loading: {loading ? 'Yes' : 'No'} | 
+          User: {user?.email || 'None'}
+        </div>
       </div>
     );
   }
