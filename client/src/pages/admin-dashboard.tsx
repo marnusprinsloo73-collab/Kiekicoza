@@ -79,7 +79,7 @@ interface AdminLog {
 }
 
 export default function AdminDashboard() {
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, loading } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [searchUsers, setSearchUsers] = useState("");
   const [searchEvents, setSearchEvents] = useState("");
@@ -342,10 +342,31 @@ export default function AdminDashboard() {
 
         <TabsContent value="overview">
           {statsLoading ? (
-            <div className="text-center py-8">Loading dashboard data...</div>
+            <div className="text-center py-8">
+              <div>Loading dashboard data...</div>
+              <div className="text-sm text-gray-500 mt-2">
+                Auth Status: {isAuthenticated ? 'Authenticated' : 'Not authenticated'} | 
+                Admin: {isAdmin ? 'Yes' : 'No'} | 
+                User: {user?.email || 'None'}
+              </div>
+            </div>
           ) : statsError ? (
             <div className="text-center py-8 text-red-600">
-              Error loading data: {statsError.message || 'Please ensure you are logged in as an admin'}
+              <div>Error loading data: {statsError.message || 'Please ensure you are logged in as an admin'}</div>
+              <div className="text-sm text-gray-500 mt-2">
+                Auth Status: {isAuthenticated ? 'Authenticated' : 'Not authenticated'} | 
+                Admin: {isAdmin ? 'Yes' : 'No'} | 
+                User: {user?.email || 'None'}
+              </div>
+            </div>
+          ) : !stats ? (
+            <div className="text-center py-8">
+              <div>No data available</div>
+              <div className="text-sm text-gray-500 mt-2">
+                Auth Status: {isAuthenticated ? 'Authenticated' : 'Not authenticated'} | 
+                Admin: {isAdmin ? 'Yes' : 'No'} | 
+                User: {user?.email || 'None'}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
