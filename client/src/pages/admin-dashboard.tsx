@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -89,10 +89,13 @@ export default function AdminDashboard() {
   const queryClient = useQueryClient();
 
   // Fetch admin overview stats
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ["/api/admin/overview"],
     queryFn: () => apiRequest("/api/admin/overview")
   });
+
+  // Debug logging
+  console.log("Admin Dashboard Debug:", { stats, statsLoading, statsError });
 
   // Fetch users with search
   const { data: usersData, isLoading: usersLoading } = useQuery({
@@ -301,7 +304,14 @@ export default function AdminDashboard() {
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {statsLoading ? (
+            <div className="text-center py-8">Loading dashboard data...</div>
+          ) : statsError ? (
+            <div className="text-center py-8 text-red-600">
+              Error loading data: {statsError.message || 'Please ensure you are logged in as an admin'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Users</CardTitle>
@@ -359,7 +369,8 @@ export default function AdminDashboard() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="users">
