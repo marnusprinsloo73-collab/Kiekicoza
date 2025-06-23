@@ -90,12 +90,24 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Show loading while checking authentication
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8 text-center">
+        <h1 className="text-2xl font-bold mb-4">Loading...</h1>
+        <p className="text-gray-600">Checking authentication status...</p>
+      </div>
+    );
+  }
+
   // Redirect if not authenticated or not admin
   if (!isAuthenticated || !isAdmin) {
     return (
       <div className="container mx-auto px-4 py-8 text-center">
         <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
         <p className="text-gray-600">Admin access required. Please log in with admin credentials.</p>
+        <p className="text-sm text-gray-500 mt-2">Current user: {user?.email || 'Not logged in'}</p>
+        <p className="text-sm text-gray-500">Role: {user?.role || 'None'}</p>
       </div>
     );
   }
