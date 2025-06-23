@@ -25,12 +25,12 @@ export default function Dashboard() {
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isAuthenticated,
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: [`/api/users/${user?.id}/stats`],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isAuthenticated,
   });
 
   useEffect(() => {
@@ -39,6 +39,7 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, setLocation]);
 
+  // All hooks must be called before any conditional returns
   if (!isAuthenticated) {
     return null; // Will redirect to auth
   }

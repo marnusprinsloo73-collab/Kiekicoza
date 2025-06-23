@@ -26,23 +26,19 @@ export default function Collaborators() {
   const queryClient = useQueryClient();
   const [newCollaboratorEmail, setNewCollaboratorEmail] = useState("");
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
   const { data: event } = useQuery({
     queryKey: ['/api/events', eventId],
-    enabled: !!eventId
+    enabled: !!eventId && isAuthenticated
   });
 
   const { data: invites = [] } = useQuery({
     queryKey: ['/api/events', eventId, 'invites'],
-    enabled: !!eventId && event?.organizerId === user?.id
+    enabled: !!eventId && event?.organizerId === user?.id && isAuthenticated
   });
 
   const { data: collaborators = [] } = useQuery({
     queryKey: ['/api/events', eventId, 'collaborators'],
-    enabled: !!eventId
+    enabled: !!eventId && isAuthenticated
   });
 
   const inviteCollaboratorMutation = useMutation({
@@ -74,6 +70,11 @@ export default function Collaborators() {
       });
     }
   });
+
+  // All hooks must be called before any conditional returns
+  if (!isAuthenticated) {
+    return null;
+  }
 
   const handleInviteCollaborator = (e: React.FormEvent) => {
     e.preventDefault();
