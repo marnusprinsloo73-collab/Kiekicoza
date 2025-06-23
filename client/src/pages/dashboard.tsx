@@ -3,11 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit, BarChart3, FileImage } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrency } from "@/hooks/use-currency";
 import { PullToRefresh } from "@/components/pull-to-refresh";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Event } from "@shared/schema";
 
 interface Stats {
@@ -17,11 +19,26 @@ interface Stats {
   revenue: number;
 }
 
+interface PhotoSale {
+  id: number;
+  photoId: number;
+  photoTitle: string;
+  photoUrl: string;
+  thumbnailUrl: string;
+  eventName: string;
+  saleAmount: number;
+  photographerEarnings: number;
+  platformCommission: number;
+  orderDate: string;
+  buyerName: string;
+}
+
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const { formatPrice } = useCurrency();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  const [salesModalOpen, setSalesModalOpen] = useState(false);
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
@@ -31,6 +48,11 @@ export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: [`/api/users/${user?.id}/stats`],
     enabled: !!user?.id && isAuthenticated,
+  });
+
+  const { data: photoSales = [], isLoading: salesLoading } = useQuery<PhotoSale[]>({
+    queryKey: [`/api/photographers/${user?.id}/sales`],
+    enabled: !!user?.id && isAuthenticated && salesModalOpen,
   });
 
   useEffect(() => {
@@ -146,19 +168,125 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-[#6C757D]">
-                Revenue
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-purple-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-[#2C3E50]">
-                {statsLoading ? "..." : formatPrice(stats?.revenue || 0)}
+          <Dialog open={salesModalOpen} onOpenChange={setSalesModalOpen}>
+            <DialogTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-[#6C757D]">
+                    Revenue
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-3 w-3 text-gray-400" />
+                    <DollarSign className="h-4 w-4 text-purple-600" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-[#2C3E50]">
+                    {statsLoading ? "..." : formatPrice(stats?.revenue || 0)}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Click to view sales details
+                  </p>
+                </CardContent>
+              </Card>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Photo Sales Statistics
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                {salesLoading ? (
+                  <div className="text-center py-8">Loading sales data...</div>
+                ) : photoSales.length === 0 ? (
+                  <div className="text-center py-8">
+                    <FileImage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-medium mb-2">No Sales Yet</h3>
+                    <p className="text-muted-foreground">
+                      Your photo sales will appear here once customers make purchases.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Sales Summary */}
+                    <div className="grid md:grid-cols-3 gap-4 mb-6">
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Total Sales</div>
+                          <div className="text-xl font-bold">
+                            {formatPrice(photoSales.reduce((sum, sale) => sum + parseFloat(sale.saleAmount.toString()), 0))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Your Earnings (75%)</div>
+                          <div className="text-xl font-bold text-green-600">
+                            {formatPrice(photoSales.reduce((sum, sale) => sum + parseFloat(sale.photographerEarnings.toString()), 0))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Photos Sold</div>
+                          <div className="text-xl font-bold">{photoSales.length}</div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Sales Table */}
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Photo</TableHead>
+                          <TableHead>Event</TableHead>
+                          <TableHead>Sale Date</TableHead>
+                          <TableHead className="text-right">Sale Amount</TableHead>
+                          <TableHead className="text-right">Your Earnings</TableHead>
+                          <TableHead>Buyer</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {photoSales.map((sale) => (
+                          <TableRow key={sale.id}>
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={sale.thumbnailUrl || sale.photoUrl}
+                                  alt={sale.photoTitle || "Photo"}
+                                  className="w-12 h-12 object-cover rounded"
+                                />
+                                <div>
+                                  <div className="font-medium">{sale.photoTitle || `Photo #${sale.photoId}`}</div>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-medium">{sale.eventName}</div>
+                            </TableCell>
+                            <TableCell>
+                              {new Date(sale.orderDate).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatPrice(parseFloat(sale.saleAmount.toString()))}
+                            </TableCell>
+                            <TableCell className="text-right font-medium text-green-600">
+                              {formatPrice(parseFloat(sale.photographerEarnings.toString()))}
+                            </TableCell>
+                            <TableCell>
+                              <div className="text-sm">{sale.buyerName}</div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </>
+                )}
               </div>
-            </CardContent>
-          </Card>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Recent Events */}

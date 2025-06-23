@@ -353,13 +353,15 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className={`grid w-full ${superAdminStatus?.isSuperAdmin ? 'grid-cols-7' : 'grid-cols-6'}`}>
+        <TabsList className={`grid w-full ${superAdminStatus?.isSuperAdmin ? 'grid-cols-7' : 'grid-cols-5'}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="accounting">Accounting</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="logs">Activity Logs</TabsTrigger>
+          {superAdminStatus?.isSuperAdmin && (
+            <TabsTrigger value="accounting">Accounting</TabsTrigger>
+          )}
           {superAdminStatus?.isSuperAdmin && (
             <TabsTrigger value="system">System Control</TabsTrigger>
           )}

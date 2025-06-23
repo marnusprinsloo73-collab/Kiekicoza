@@ -14,7 +14,8 @@ import {
   insertFolderSchema, 
   insertPhotoSchema,
   insertOrderSchema,
-  insertNotificationSchema
+  insertNotificationSchema,
+  photographerSales
 } from "@shared/schema";
 import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
