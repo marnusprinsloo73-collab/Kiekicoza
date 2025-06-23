@@ -11,6 +11,9 @@ import { Footer } from "@/components/footer";
 import { NotificationToast } from "@/components/notification-toast";
 import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import { PWAInstallPrompt, PWAUpdatePrompt } from "@/components/pwa-install-prompt";
+import { PWAInstallButton } from "@/components/pwa-install-button";
+import { PWAUpdateNotification } from "@/components/pwa-update-notification";
+import { OfflineIndicator } from "@/components/offline-indicator";
 import { AppUpdatePrompt } from "@/components/app-update-prompt";
 import { NetworkStatus, OfflineBanner } from "@/components/network-status";
 import Home from "@/pages/home";
@@ -74,7 +77,10 @@ function Router() {
       <Footer />
       <NotificationToast />
       <PWAInstallPrompt />
+      <PWAInstallButton />
       <PWAUpdatePrompt />
+      <PWAUpdateNotification />
+      <OfflineIndicator />
       <AppUpdatePrompt />
       <NetworkStatus />
       <OfflineBanner />

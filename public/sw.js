@@ -183,39 +183,34 @@ async function handleImageRequest(request) {
 
 // Handle navigation requests
 async function handleNavigationRequest(request) {
+  const url = new URL(request.url);
+  
   try {
-    // For SPA routes, always serve the main index.html
-    const url = new URL(request.url);
-    
-    // If it's a client-side route (not an API or asset), serve index.html
-    if (!url.pathname.startsWith('/api/') && 
-        !url.pathname.includes('.') && 
-        request.headers.get('accept')?.includes('text/html')) {
-      return fetch('/');
-    }
-    
-    // Try network first for other requests
+    // Try network first for navigation
     const networkResponse = await fetch(request);
     
-    // Cache the response
-    const cache = await caches.open(DYNAMIC_CACHE);
-    cache.put(request, networkResponse.clone());
+    // Cache successful navigation responses
+    if (networkResponse.ok) {
+      const cache = await caches.open(DYNAMIC_CACHE);
+      cache.put(request, networkResponse.clone());
+    }
     
     return networkResponse;
   } catch (error) {
-    console.log('Service Worker: Navigation failed, serving offline page');
+    console.log('Service Worker: Navigation request failed, checking cache');
     
-    // For SPA routes, serve index.html from cache or network
-    const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/') && 
-        !url.pathname.includes('.') && 
-        request.headers.get('accept')?.includes('text/html')) {
-      try {
-        return await fetch('/');
-      } catch {
-        // Fallback to cached index
-        return await caches.match('/');
+    // For SPA routes, always return the cached root page to let client router handle it
+    if (url.pathname !== '/' && !url.pathname.startsWith('/api/') && !url.pathname.includes('.')) {
+      const rootResponse = await caches.match('/');
+      if (rootResponse) {
+        return rootResponse;
       }
+    }
+    
+    // Check if we have a cached version of the requested page
+    const cachedResponse = await caches.match(request);
+    if (cachedResponse) {
+      return cachedResponse;
     }
     
     // Try to serve cached version
