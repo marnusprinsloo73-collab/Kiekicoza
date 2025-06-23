@@ -70,7 +70,7 @@ export const photos = pgTable("photos", {
   tags: text("tags").array(),
   metadata: text("metadata"), // JSON string
   uploaderId: integer("uploader_id").notNull(),
-  photographerId: integer("photographer_id").notNull(), // Photo ownership attribution
+  photographerId: integer("photographer_id"), // Photo ownership attribution
   folderOwnerId: integer("folder_owner_id"), // Owner of the folder when uploaded
   // Cloud storage fields
   storageProvider: text("storage_provider").default("local"), // "local", "aws", "gcp", etc
@@ -252,6 +252,68 @@ export const insertCollaboratorInviteSchema = createInsertSchema(collaboratorInv
   id: true,
   createdAt: true,
 });
+
+// New tables for photographer attribution and collaboration
+export const eventCollaborators = pgTable("event_collaborators", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").notNull(),
+  photographerId: integer("photographer_id").notNull(),
+  role: text("role").notNull().default("collaborator"), // "owner", "collaborator"
+  permissions: text("permissions").default('{"canCreateFolders": true, "canUploadToOwn": true}'), // JSON permissions
+  joinedAt: timestamp("joined_at").defaultNow(),
+  invitedBy: integer("invited_by"), // User who sent the invite
+  status: text("status").default("active"), // "active", "pending", "removed"
+});
+
+export const photographerSales = pgTable("photographer_sales", {
+  id: serial("id").primaryKey(),
+  photoId: integer("photo_id").notNull(),
+  photographerId: integer("photographer_id").notNull(),
+  orderId: text("order_id").notNull(),
+  saleAmount: decimal("sale_amount", { precision: 10, scale: 2 }).notNull(),
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 2 }).notNull().default("85.00"), // 85% to photographer
+  photographerEarnings: decimal("photographer_earnings", { precision: 10, scale: 2 }).notNull(),
+  platformCommission: decimal("platform_commission", { precision: 10, scale: 2 }).notNull(),
+  eventId: integer("event_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const folderPermissions = pgTable("folder_permissions", {
+  id: serial("id").primaryKey(),
+  folderId: integer("folder_id").notNull(),
+  photographerId: integer("photographer_id").notNull(),
+  canUpload: boolean("can_upload").default(false),
+  canView: boolean("can_view").default(true),
+  canManage: boolean("can_manage").default(false), // Only folder owner
+  grantedBy: integer("granted_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for new tables
+export const insertEventCollaboratorSchema = createInsertSchema(eventCollaborators).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertPhotographerSaleSchema = createInsertSchema(photographerSales).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFolderPermissionSchema = createInsertSchema(folderPermissions).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for new tables
+export type EventCollaborator = typeof eventCollaborators.$inferSelect;
+export type InsertEventCollaborator = z.infer<typeof insertEventCollaboratorSchema>;
+
+export type PhotographerSale = typeof photographerSales.$inferSelect;
+export type InsertPhotographerSale = z.infer<typeof insertPhotographerSaleSchema>;
+
+export type FolderPermission = typeof folderPermissions.$inferSelect;
+export type InsertFolderPermission = z.infer<typeof insertFolderPermissionSchema>;
 
 export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit({
   id: true,
