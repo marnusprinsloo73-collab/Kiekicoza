@@ -9,8 +9,7 @@ export function OfflineIndicator() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      setShowNotification(true);
-      setTimeout(() => setShowNotification(false), 3000);
+      // Removed the back online notification
     };
 
     const handleOffline = () => {

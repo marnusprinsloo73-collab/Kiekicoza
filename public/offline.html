@@ -184,13 +184,8 @@
       const statusElement = document.getElementById('networkStatus');
       
       if (navigator.onLine) {
-        statusElement.textContent = '🟢 Back Online';
-        statusElement.className = 'network-status online';
-        
-        // Auto-redirect after a short delay when back online
-        setTimeout(() => {
-          window.location.reload();
-        }, 2000);
+        // Auto-redirect when back online without showing notification
+        window.location.reload();
       } else {
         statusElement.textContent = '🔴 Offline Mode';
         statusElement.className = 'network-status offline';

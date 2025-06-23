@@ -10,8 +10,7 @@ export function NetworkStatus() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      setShowStatus(true);
-      setTimeout(() => setShowStatus(false), 3000);
+      // Removed the back online notification
     };
 
     const handleOffline = () => {
@@ -43,29 +42,19 @@ export function NetworkStatus() {
     };
   }, [isOnline]);
 
-  if (!showStatus && isOnline) {
+  // Only show when offline
+  if (isOnline) {
     return null;
   }
 
   return (
     <div className="fixed top-4 right-4 z-50">
       <Badge
-        variant={isOnline ? "default" : "destructive"}
-        className={`flex items-center gap-2 px-3 py-2 ${
-          isOnline ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"
-        }`}
+        variant="destructive"
+        className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700"
       >
-        {isOnline ? (
-          <>
-            <Wifi className="w-4 h-4" />
-            <span>Back Online</span>
-          </>
-        ) : (
-          <>
-            <WifiOff className="w-4 h-4" />
-            <span>Offline Mode</span>
-          </>
-        )}
+        <WifiOff className="w-4 h-4" />
+        <span>Offline Mode</span>
         
         {pendingUploads > 0 && (
           <>
