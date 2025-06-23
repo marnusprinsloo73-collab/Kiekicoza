@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2 } from "lucide-react";
 
 interface AdminStats {
@@ -115,7 +115,7 @@ export default function AdminDashboard() {
   // Fetch admin overview stats
   const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ["/api/admin/overview"],
-    queryFn: () => apiRequest("/api/admin/overview"),
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
@@ -131,43 +131,43 @@ export default function AdminDashboard() {
 
   // Fetch users with search
   const { data: usersData, isLoading: usersLoading } = useQuery({
-    queryKey: ["/api/admin/users", searchUsers],
-    queryFn: () => apiRequest(`/api/admin/users?search=${encodeURIComponent(searchUsers)}&limit=50`),
+    queryKey: ["/api/admin/users", { search: searchUsers, limit: "50" }],
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
   // Fetch events with search
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
-    queryKey: ["/api/admin/events", searchEvents],
-    queryFn: () => apiRequest(`/api/admin/events?search=${encodeURIComponent(searchEvents)}&limit=50`),
+    queryKey: ["/api/admin/events", { search: searchEvents, limit: "50" }],
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
   // Fetch admin logs
   const { data: logsData, isLoading: logsLoading } = useQuery({
-    queryKey: ["/api/admin/logs"],
-    queryFn: () => apiRequest("/api/admin/logs?limit=100"),
+    queryKey: ["/api/admin/logs", { limit: "100" }],
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
   // Fetch security alerts
   const { data: securityData, isLoading: securityLoading } = useQuery({
     queryKey: ["/api/admin/security"],
-    queryFn: () => apiRequest("/api/admin/security"),
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
   // Check super admin status
   const { data: superAdminStatus } = useQuery({
     queryKey: ["/api/admin/super-admin-status"],
-    queryFn: () => apiRequest("/api/admin/super-admin-status"),
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin
   });
 
   // Fetch system health (super admin only)
   const { data: systemHealth } = useQuery({
     queryKey: ["/api/admin/system/health"],
-    queryFn: () => apiRequest("/api/admin/system/health"),
+    queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin && superAdminStatus?.isSuperAdmin
   });
 
