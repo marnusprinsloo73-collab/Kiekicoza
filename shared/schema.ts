@@ -48,6 +48,8 @@ export const folders = pgTable("folders", {
   type: text("type").notNull().default("folder"), // "folder" or "gallery"
   isPublic: boolean("is_public").default(true),
   depth: integer("depth").notNull().default(0),
+  photographerId: integer("photographer_id"), // Owner of this folder
+  isPrivate: boolean("is_private").default(false), // Private to photographer
   path: text("path").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
   metadata: text("metadata"), // JSON string for additional properties
@@ -68,6 +70,8 @@ export const photos = pgTable("photos", {
   tags: text("tags").array(),
   metadata: text("metadata"), // JSON string
   uploaderId: integer("uploader_id").notNull(),
+  photographerId: integer("photographer_id").notNull(), // Photo ownership attribution
+  folderOwnerId: integer("folder_owner_id"), // Owner of the folder when uploaded
   // Cloud storage fields
   storageProvider: text("storage_provider").default("local"), // "local", "aws", "gcp", etc
   storageKey: text("storage_key"), // Unique key in cloud storage
