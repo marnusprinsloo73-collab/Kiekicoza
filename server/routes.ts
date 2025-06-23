@@ -7,7 +7,6 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import fs from "fs";
 import { createServer, Server } from "http";
-import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import { 
   insertUserSchema, 

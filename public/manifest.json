@@ -13,9 +13,9 @@
   "categories": ["photography", "shopping", "business"],
   "icons": [
     {
-      "src": "/icons/icon-144x144.png",
+      "src": "/icons/icon-144x144.svg",
       "sizes": "144x144",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
