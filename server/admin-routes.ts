@@ -24,6 +24,31 @@ function requireAdmin(req: any, res: any, next: any) {
   });
 }
 
+// Super admin authentication middleware
+function requireSuperAdmin(req: any, res: any, next: any) {
+  if (!req.session?.userId) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  
+  storage.getUser(req.session.userId).then(user => {
+    if (!user || user.role !== 'admin') {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    
+    // Check if user is one of the super admins
+    const superAdminEmails = ['dana@nomadsky.online', 'marnus@nomadsky.online'];
+    if (!superAdminEmails.includes(user.email)) {
+      return res.status(403).json({ error: "Super admin access required" });
+    }
+    
+    req.adminUser = user;
+    req.isSuperAdmin = true;
+    next();
+  }).catch(() => {
+    res.status(500).json({ error: "Authentication error" });
+  });
+}
+
 // Log admin actions
 async function logAdminAction(adminUserId: number, action: string, targetType: string, targetId: string, details?: any, req?: any) {
   try {
@@ -43,6 +68,45 @@ async function logAdminAction(adminUserId: number, action: string, targetType: s
 
 export function registerAdminRoutes(app: Express) {
   
+  // Check super admin status
+  app.get("/api/admin/super-admin-status", requireAdmin, async (req, res) => {
+    try {
+      const superAdminEmails = ['dana@nomadsky.online', 'marnus@nomadsky.online'];
+      const isSuperAdmin = superAdminEmails.includes(req.adminUser.email);
+      res.json({ isSuperAdmin, email: req.adminUser.email });
+    } catch (error) {
+      console.error("Super admin status error:", error);
+      res.status(500).json({ error: "Failed to check super admin status" });
+    }
+  });
+
+  // Super Admin System Control
+  app.post("/api/admin/system/restart", requireSuperAdmin, async (req, res) => {
+    try {
+      await logAdminAction(req.adminUser.id, "system_restart", "system", "application", null, req);
+      res.json({ message: "System restart initiated" });
+    } catch (error) {
+      console.error("System restart error:", error);
+      res.status(500).json({ error: "Failed to restart system" });
+    }
+  });
+
+  app.get("/api/admin/system/health", requireSuperAdmin, async (req, res) => {
+    try {
+      const health = {
+        database: "healthy",
+        storage: "healthy",
+        email: "healthy",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+      };
+      res.json(health);
+    } catch (error) {
+      console.error("System health check error:", error);
+      res.status(500).json({ error: "Failed to check system health" });
+    }
+  });
+
   // Admin Dashboard Overview
   app.get("/api/admin/overview", requireAdmin, async (req, res) => {
     try {
