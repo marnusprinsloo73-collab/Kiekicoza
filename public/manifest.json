@@ -55,9 +55,9 @@
       "url": "/upload",
       "icons": [
         {
-          "src": "/icons/upload-icon.png",
+          "src": "/icons/upload-icon.svg",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/svg+xml"
         }
       ]
     },
@@ -68,9 +68,9 @@
       "url": "/dashboard",
       "icons": [
         {
-          "src": "/icons/events-icon.png",
+          "src": "/icons/events-icon.svg",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/svg+xml"
         }
       ]
     }
