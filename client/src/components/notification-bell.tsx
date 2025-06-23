@@ -30,7 +30,8 @@ export function NotificationBell() {
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     enabled: isAuthenticated,
-    refetchInterval: 30000, // Poll every 30 seconds for new notifications
+    staleTime: 60000, // Cache for 1 minute
+    refetchOnWindowFocus: false,
   });
 
   const markAsReadMutation = useMutation({

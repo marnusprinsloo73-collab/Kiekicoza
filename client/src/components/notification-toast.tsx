@@ -23,7 +23,8 @@ export function NotificationToast() {
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     enabled: isAuthenticated,
-    refetchInterval: 15000, // Check for new notifications every 15 seconds
+    staleTime: 30000, // Cache for 30 seconds
+    refetchOnWindowFocus: false, // Prevent excessive refetching
   });
 
   useEffect(() => {

@@ -71,8 +71,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const { data: exchangeRates = {}, isLoading } = useQuery({
     queryKey: ['exchange-rates'],
     queryFn: fetchExchangeRates,
-    staleTime: 1000 * 60 * 60, // 1 hour
-    refetchInterval: 1000 * 60 * 60, // Refetch every hour
+    staleTime: 1000 * 60 * 60 * 4, // Cache for 4 hours
+    refetchOnWindowFocus: false,
   });
 
   const setCurrency = (currency: string) => {

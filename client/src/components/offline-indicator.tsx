@@ -30,27 +30,14 @@ export function OfflineIndicator() {
     };
   }, []);
 
-  if (!showNotification) return null;
+  // Only show offline notification
+  if (!showNotification || isOnline) return null;
 
   return (
-    <div className={cn(
-      "fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-4 py-2 rounded-full shadow-lg transition-all duration-300",
-      isOnline 
-        ? "bg-green-500 text-white" 
-        : "bg-red-500 text-white"
-    )}>
+    <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-4 py-2 rounded-full shadow-lg transition-all duration-300 bg-red-500 text-white">
       <div className="flex items-center gap-2 text-sm font-medium">
-        {isOnline ? (
-          <>
-            <Wifi className="w-4 h-4" />
-            Back online
-          </>
-        ) : (
-          <>
-            <WifiOff className="w-4 h-4" />
-            You're offline
-          </>
-        )}
+        <WifiOff className="w-4 h-4" />
+        You're offline
       </div>
     </div>
   );
