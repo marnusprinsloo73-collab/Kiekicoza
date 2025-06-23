@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,6 +79,7 @@ interface AdminLog {
 }
 
 export default function AdminDashboard() {
+  const { user, isAuthenticated, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [searchUsers, setSearchUsers] = useState("");
   const [searchEvents, setSearchEvents] = useState("");
@@ -88,10 +90,21 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Redirect if not authenticated or not admin
+  if (!isAuthenticated || !isAdmin) {
+    return (
+      <div className="container mx-auto px-4 py-8 text-center">
+        <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+        <p className="text-gray-600">Admin access required. Please log in with admin credentials.</p>
+      </div>
+    );
+  }
+
   // Fetch admin overview stats
   const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ["/api/admin/overview"],
-    queryFn: () => apiRequest("/api/admin/overview")
+    queryFn: () => apiRequest("/api/admin/overview"),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Debug logging
@@ -100,38 +113,43 @@ export default function AdminDashboard() {
   // Fetch users with search
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ["/api/admin/users", searchUsers],
-    queryFn: () => apiRequest(`/api/admin/users?search=${encodeURIComponent(searchUsers)}&limit=50`)
+    queryFn: () => apiRequest(`/api/admin/users?search=${encodeURIComponent(searchUsers)}&limit=50`),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Fetch events with search
   const { data: eventsData, isLoading: eventsLoading } = useQuery({
     queryKey: ["/api/admin/events", searchEvents],
-    queryFn: () => apiRequest(`/api/admin/events?search=${encodeURIComponent(searchEvents)}&limit=50`)
+    queryFn: () => apiRequest(`/api/admin/events?search=${encodeURIComponent(searchEvents)}&limit=50`),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Fetch admin logs
   const { data: logsData, isLoading: logsLoading } = useQuery({
     queryKey: ["/api/admin/logs"],
-    queryFn: () => apiRequest("/api/admin/logs?limit=100")
+    queryFn: () => apiRequest("/api/admin/logs?limit=100"),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Fetch security alerts
   const { data: securityData, isLoading: securityLoading } = useQuery({
     queryKey: ["/api/admin/security"],
-    queryFn: () => apiRequest("/api/admin/security")
+    queryFn: () => apiRequest("/api/admin/security"),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Check super admin status
   const { data: superAdminStatus } = useQuery({
     queryKey: ["/api/admin/super-admin-status"],
-    queryFn: () => apiRequest("/api/admin/super-admin-status")
+    queryFn: () => apiRequest("/api/admin/super-admin-status"),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Fetch system health (super admin only)
   const { data: systemHealth } = useQuery({
     queryKey: ["/api/admin/system/health"],
     queryFn: () => apiRequest("/api/admin/system/health"),
-    enabled: superAdminStatus?.isSuperAdmin
+    enabled: isAuthenticated && isAdmin && superAdminStatus?.isSuperAdmin
   });
 
   // Block user mutation
