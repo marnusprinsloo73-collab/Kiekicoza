@@ -453,6 +453,64 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
+  // Get User Accounting Data
+  app.get("/api/admin/accounting", requireAdmin, async (req, res) => {
+    try {
+      const result = await db.select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        role: users.role,
+        totalPhotosSold: sql<number>`
+          COALESCE(COUNT(DISTINCT CASE 
+            WHEN photo_orders.status = 'completed' 
+            THEN photo_orders.id 
+            END), 0)
+        `,
+        totalSalesAmount: sql<number>`
+          COALESCE(SUM(CASE 
+            WHEN photo_orders.status = 'completed' 
+            THEN photo_orders.total_amount 
+            ELSE 0 
+            END), 0)
+        `,
+        totalEarnings: sql<number>`
+          COALESCE(SUM(CASE 
+            WHEN photo_orders.status = 'completed' 
+            THEN photo_orders.total_amount * 0.75 
+            ELSE 0 
+            END), 0)
+        `,
+        serviceFeeAmount: sql<number>`
+          COALESCE(SUM(CASE 
+            WHEN photo_orders.status = 'completed' 
+            THEN photo_orders.total_amount * 0.25 
+            ELSE 0 
+            END), 0)
+        `,
+        createdAt: users.createdAt
+      })
+      .from(users)
+      .leftJoin(photos, eq(photos.uploaderId, users.id))
+      .leftJoin(photoOrders, and(
+        eq(photoOrders.status, 'completed'),
+        sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${photoOrders.photoIds}::jsonb) AS photo_id 
+          WHERE photo_id::integer = ${photos.id}
+        )`
+      ))
+      .where(eq(users.role, 'photographer'))
+      .groupBy(users.id, users.firstName, users.lastName, users.email, users.role, users.createdAt)
+      .orderBy(sql`COALESCE(SUM(CASE WHEN photo_orders.status = 'completed' THEN photo_orders.total_amount ELSE 0 END), 0) DESC`);
+
+      res.json({ accountingData: result });
+    } catch (error) {
+      console.error("Get accounting data error:", error);
+      res.status(500).json({ error: "Failed to get accounting data" });
+    }
+  });
+
   // Admin Activity Logs
   app.get("/api/admin/logs", requireAdmin, async (req, res) => {
     try {

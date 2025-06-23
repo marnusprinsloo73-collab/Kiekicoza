@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2 } from "lucide-react";
+import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2, DollarSign, TrendingUp } from "lucide-react";
 
 interface AdminStats {
   users: {
@@ -75,6 +75,19 @@ interface AdminLog {
   details: string | null;
   ipAddress: string | null;
   userAgent: string | null;
+  createdAt: string;
+}
+
+interface AccountingData {
+  userId: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  totalPhotosSold: number;
+  totalSalesAmount: number;
+  totalEarnings: number;
+  serviceFeeAmount: number;
   createdAt: string;
 }
 
@@ -173,6 +186,13 @@ export default function AdminDashboard() {
     queryKey: ["/api/admin/system/health"],
     queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin && superAdminStatus?.isSuperAdmin
+  });
+
+  // Fetch accounting data
+  const { data: accountingData, isLoading: accountingLoading } = useQuery({
+    queryKey: ["/api/admin/accounting"],
+    queryFn: getQueryFn({ on401: "throw" }),
+    enabled: isAuthenticated && isAdmin
   });
 
   // Block user mutation
