@@ -353,10 +353,11 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className={`grid w-full ${superAdminStatus?.isSuperAdmin ? 'grid-cols-6' : 'grid-cols-5'}`}>
+        <TabsList className={`grid w-full ${superAdminStatus?.isSuperAdmin ? 'grid-cols-7' : 'grid-cols-6'}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="accounting">Accounting</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="logs">Activity Logs</TabsTrigger>
           {superAdminStatus?.isSuperAdmin && (
@@ -678,6 +679,131 @@ export default function AdminDashboard() {
                     ))}
                   </TableBody>
                 </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="accounting">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5" />
+                  User Accounting & Earnings
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="bg-green-50 text-green-700">
+                    <TrendingUp className="h-3 w-3 mr-1" />
+                    25% Service Fee Applied
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                View photographer earnings after 25% platform service fee deduction
+              </p>
+            </CardHeader>
+            <CardContent>
+              {accountingLoading ? (
+                <div className="text-center py-8">
+                  <div>Loading accounting data...</div>
+                </div>
+              ) : (
+                <>
+                  {/* Summary Cards */}
+                  <div className="grid md:grid-cols-4 gap-4 mb-6">
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Total Sales</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">
+                          R{accountingData?.accountingData?.reduce((sum: number, user: AccountingData) => sum + parseFloat(user.totalSalesAmount.toString()), 0).toFixed(2) || "0.00"}
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Total Earnings (75%)</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold text-green-600">
+                          R{accountingData?.accountingData?.reduce((sum: number, user: AccountingData) => sum + parseFloat(user.totalEarnings.toString()), 0).toFixed(2) || "0.00"}
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Service Fees (25%)</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold text-blue-600">
+                          R{accountingData?.accountingData?.reduce((sum: number, user: AccountingData) => sum + parseFloat(user.serviceFeeAmount.toString()), 0).toFixed(2) || "0.00"}
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Active Photographers</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">
+                          {accountingData?.accountingData?.filter((user: AccountingData) => parseFloat(user.totalSalesAmount.toString()) > 0).length || 0}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* User Accounting Table */}
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Photographer</TableHead>
+                        <TableHead className="text-right">Photos Sold</TableHead>
+                        <TableHead className="text-right">Total Sales</TableHead>
+                        <TableHead className="text-right">Earnings (75%)</TableHead>
+                        <TableHead className="text-right">Service Fee (25%)</TableHead>
+                        <TableHead className="text-right">Join Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {accountingData?.accountingData?.map((user: AccountingData) => (
+                        <TableRow key={user.userId}>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium">{user.firstName} {user.lastName}</div>
+                              <div className="text-sm text-muted-foreground">{user.email}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Badge variant="outline">
+                              {user.totalPhotosSold} photos
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            R{parseFloat(user.totalSalesAmount.toString()).toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-right font-medium text-green-600">
+                            R{parseFloat(user.totalEarnings.toString()).toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-right font-medium text-blue-600">
+                            R{parseFloat(user.serviceFeeAmount.toString()).toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-right text-sm text-muted-foreground">
+                            {formatDate(user.createdAt)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {(!accountingData?.accountingData || accountingData.accountingData.length === 0) && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                            No photographer sales data available
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </>
               )}
             </CardContent>
           </Card>

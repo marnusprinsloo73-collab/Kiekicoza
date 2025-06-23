@@ -463,46 +463,24 @@ export function registerAdminRoutes(app: Express) {
         email: users.email,
         role: users.role,
         totalPhotosSold: sql<number>`
-          COALESCE(COUNT(DISTINCT CASE 
-            WHEN photo_orders.status = 'completed' 
-            THEN photo_orders.id 
-            END), 0)
+          COALESCE(COUNT(DISTINCT photographer_sales.id), 0)
         `,
         totalSalesAmount: sql<number>`
-          COALESCE(SUM(CASE 
-            WHEN photo_orders.status = 'completed' 
-            THEN photo_orders.total_amount 
-            ELSE 0 
-            END), 0)
+          COALESCE(SUM(photographer_sales.sale_amount), 0)
         `,
         totalEarnings: sql<number>`
-          COALESCE(SUM(CASE 
-            WHEN photo_orders.status = 'completed' 
-            THEN photo_orders.total_amount * 0.75 
-            ELSE 0 
-            END), 0)
+          COALESCE(SUM(photographer_sales.photographer_earnings), 0)
         `,
         serviceFeeAmount: sql<number>`
-          COALESCE(SUM(CASE 
-            WHEN photo_orders.status = 'completed' 
-            THEN photo_orders.total_amount * 0.25 
-            ELSE 0 
-            END), 0)
+          COALESCE(SUM(photographer_sales.platform_commission), 0)
         `,
         createdAt: users.createdAt
       })
       .from(users)
-      .leftJoin(photos, eq(photos.uploaderId, users.id))
-      .leftJoin(photoOrders, and(
-        eq(photoOrders.status, 'completed'),
-        sql`EXISTS (
-          SELECT 1 FROM jsonb_array_elements_text(${photoOrders.photoIds}::jsonb) AS photo_id 
-          WHERE photo_id::integer = ${photos.id}
-        )`
-      ))
+      .leftJoin(photographerSales, eq(photographerSales.photographerId, users.id))
       .where(eq(users.role, 'photographer'))
       .groupBy(users.id, users.firstName, users.lastName, users.email, users.role, users.createdAt)
-      .orderBy(sql`COALESCE(SUM(CASE WHEN photo_orders.status = 'completed' THEN photo_orders.total_amount ELSE 0 END), 0) DESC`);
+      .orderBy(sql`COALESCE(SUM(photographer_sales.sale_amount), 0) DESC`);
 
       res.json({ accountingData: result });
     } catch (error) {
