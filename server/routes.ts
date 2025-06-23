@@ -1684,6 +1684,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get photographer sales data
+  app.get("/api/photographers/:photographerId/sales", requireAuth, async (req, res) => {
+    try {
+      const photographerId = parseInt(req.params.photographerId);
+      
+      // Check if user can access this data (photographer themselves or admin)
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const salesData = await db.select({
+        id: photographerSales.id,
+        photoId: photographerSales.photoId,
+        photoTitle: photos.title,
+        photoUrl: photos.url,
+        thumbnailUrl: photos.thumbnailUrl,
+        eventName: events.name,
+        saleAmount: photographerSales.saleAmount,
+        photographerEarnings: photographerSales.photographerEarnings,
+        platformCommission: photographerSales.platformCommission,
+        orderDate: photographerSales.createdAt,
+        buyerName: photoOrders.buyerName,
+      })
+      .from(photographerSales)
+      .innerJoin(photos, eq(photos.id, photographerSales.photoId))
+      .innerJoin(events, eq(events.id, photographerSales.eventId))
+      .innerJoin(photoOrders, eq(photoOrders.id, photographerSales.orderId))
+      .where(eq(photographerSales.photographerId, photographerId))
+      .orderBy(desc(photographerSales.createdAt));
+
+      res.json(salesData);
+    } catch (error) {
+      console.error("Get photographer sales error:", error);
+      res.status(500).json({ error: "Failed to get sales data" });
+    }
+  });
+
   // Register admin routes
   registerAdminRoutes(app);
   

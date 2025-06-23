@@ -3,7 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcrypt";
 import { storage } from "./storage";
 import { db } from "./db";
-import { users, events, photos, folders, photoOrders, adminLogs } from "../shared/schema";
+import { users, events, photos, folders, photoOrders, adminLogs, photographerSales } from "../shared/schema";
 import { eq, desc, like, and, or, count, sql } from "drizzle-orm";
 
 // Admin authentication middleware
