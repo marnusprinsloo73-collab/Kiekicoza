@@ -33,6 +33,30 @@ interface PhotoSale {
   buyerName: string;
 }
 
+interface EventBreakdown {
+  eventId: number;
+  eventName: string;
+  eventDate: string;
+  photoCount: number;
+  photosSold: number;
+  totalRevenue: number;
+  photographerEarnings: number;
+  status: string;
+}
+
+interface PhotoBreakdown {
+  photoId: number;
+  photoTitle: string;
+  photoUrl: string;
+  thumbnailUrl: string;
+  eventName: string;
+  eventId: number;
+  timesSold: number;
+  totalRevenue: number;
+  photographerEarnings: number;
+  lastSoldDate: string;
+}
+
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const { formatPrice } = useCurrency();
@@ -53,6 +77,16 @@ export default function Dashboard() {
   const { data: photoSales = [], isLoading: salesLoading } = useQuery<PhotoSale[]>({
     queryKey: [`/api/photographers/${user?.id}/sales`],
     enabled: !!user?.id && isAuthenticated && salesModalOpen,
+  });
+
+  const { data: eventBreakdown = [], isLoading: eventBreakdownLoading } = useQuery<EventBreakdown[]>({
+    queryKey: [`/api/photographers/${user?.id}/event-breakdown`],
+    enabled: !!user?.id && isAuthenticated,
+  });
+
+  const { data: photoBreakdown = [], isLoading: photoBreakdownLoading } = useQuery<PhotoBreakdown[]>({
+    queryKey: [`/api/photographers/${user?.id}/photo-breakdown`],
+    enabled: !!user?.id && isAuthenticated,
   });
 
   useEffect(() => {
@@ -126,19 +160,120 @@ export default function Dashboard() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-[#6C757D]">
-                Total Events
-              </CardTitle>
-              <Calendar className="h-4 w-4 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-[#2C3E50]">
-                {statsLoading ? "..." : stats?.totalEvents || 0}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-[#6C757D]">
+                    Total Events
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-3 w-3 text-gray-400" />
+                    <Calendar className="h-4 w-4 text-blue-600" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-[#2C3E50]">
+                    {statsLoading ? "..." : stats?.totalEvents || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Click for event breakdown
+                  </p>
+                </CardContent>
+              </Card>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Event Performance Overview
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                {eventBreakdownLoading ? (
+                  <div className="text-center py-8">Loading event data...</div>
+                ) : eventBreakdown.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-medium mb-2">No Events Yet</h3>
+                    <p className="text-muted-foreground">Create your first event to see performance data.</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Event Summary */}
+                    <div className="grid md:grid-cols-3 gap-4 mb-6">
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Total Photos</div>
+                          <div className="text-xl font-bold">
+                            {eventBreakdown.reduce((sum, event) => sum + event.photoCount, 0)}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Photos Sold</div>
+                          <div className="text-xl font-bold text-green-600">
+                            {eventBreakdown.reduce((sum, event) => sum + event.photosSold, 0)}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Total Revenue</div>
+                          <div className="text-xl font-bold">
+                            {formatPrice(eventBreakdown.reduce((sum, event) => sum + parseFloat(event.totalRevenue.toString()), 0))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Events Table */}
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Event</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead className="text-right">Photos</TableHead>
+                          <TableHead className="text-right">Sold</TableHead>
+                          <TableHead className="text-right">Revenue</TableHead>
+                          <TableHead className="text-right">Your Earnings</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {eventBreakdown.map((event) => (
+                          <TableRow key={event.eventId}>
+                            <TableCell>
+                              <div className="font-medium">{event.eventName}</div>
+                            </TableCell>
+                            <TableCell>
+                              {new Date(event.eventDate).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell className="text-right">{event.photoCount}</TableCell>
+                            <TableCell className="text-right">
+                              <Badge variant="outline">{event.photosSold}</Badge>
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatPrice(parseFloat(event.totalRevenue.toString()))}
+                            </TableCell>
+                            <TableCell className="text-right font-medium text-green-600">
+                              {formatPrice(parseFloat(event.photographerEarnings.toString()))}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={event.status === 'active' ? 'default' : 'secondary'}>
+                                {event.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </>
+                )}
               </div>
-            </CardContent>
-          </Card>
+            </DialogContent>
+          </Dialog>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -154,19 +289,133 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-[#6C757D]">
-                Photos Sold
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-[#F39C12]" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-[#2C3E50]">
-                {statsLoading ? "..." : stats?.photosSold || 0}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-[#6C757D]">
+                    Photos Sold
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-3 w-3 text-gray-400" />
+                    <TrendingUp className="h-4 w-4 text-[#F39C12]" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-[#2C3E50]">
+                    {statsLoading ? "..." : stats?.photosSold || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Click for photo breakdown
+                  </p>
+                </CardContent>
+              </Card>
+            </DialogTrigger>
+            <DialogContent className="max-w-5xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Camera className="h-5 w-5" />
+                  Photo Sales Breakdown
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                {photoBreakdownLoading ? (
+                  <div className="text-center py-8">Loading photo data...</div>
+                ) : photoBreakdown.length === 0 ? (
+                  <div className="text-center py-8">
+                    <FileImage className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-medium mb-2">No Photo Sales Yet</h3>
+                    <p className="text-muted-foreground">Your sold photos will appear here with sales statistics.</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Photo Summary */}
+                    <div className="grid md:grid-cols-4 gap-4 mb-6">
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Unique Photos Sold</div>
+                          <div className="text-xl font-bold">{photoBreakdown.length}</div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Total Sales Count</div>
+                          <div className="text-xl font-bold">
+                            {photoBreakdown.reduce((sum, photo) => sum + photo.timesSold, 0)}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Total Revenue</div>
+                          <div className="text-xl font-bold">
+                            {formatPrice(photoBreakdown.reduce((sum, photo) => sum + parseFloat(photo.totalRevenue.toString()), 0))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className="text-sm text-muted-foreground">Your Earnings</div>
+                          <div className="text-xl font-bold text-green-600">
+                            {formatPrice(photoBreakdown.reduce((sum, photo) => sum + parseFloat(photo.photographerEarnings.toString()), 0))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Photos Table */}
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Photo</TableHead>
+                          <TableHead>Event</TableHead>
+                          <TableHead className="text-right">Times Sold</TableHead>
+                          <TableHead className="text-right">Total Revenue</TableHead>
+                          <TableHead className="text-right">Your Earnings</TableHead>
+                          <TableHead>Last Sold</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {photoBreakdown.map((photo) => (
+                          <TableRow key={photo.photoId}>
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={photo.thumbnailUrl || photo.photoUrl}
+                                  alt={photo.photoTitle || "Photo"}
+                                  className="w-12 h-12 object-cover rounded"
+                                />
+                                <div>
+                                  <div className="font-medium">{photo.photoTitle || `Photo #${photo.photoId}`}</div>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Link href={`/events/${photo.eventId}`} className="text-blue-600 hover:underline">
+                                {photo.eventName}
+                              </Link>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Badge variant="outline">{photo.timesSold}x</Badge>
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatPrice(parseFloat(photo.totalRevenue.toString()))}
+                            </TableCell>
+                            <TableCell className="text-right font-medium text-green-600">
+                              {formatPrice(parseFloat(photo.photographerEarnings.toString()))}
+                            </TableCell>
+                            <TableCell>
+                              {new Date(photo.lastSoldDate).toLocaleDateString()}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </>
+                )}
               </div>
-            </CardContent>
-          </Card>
+            </DialogContent>
+          </Dialog>
 
           <Dialog open={salesModalOpen} onOpenChange={setSalesModalOpen}>
             <DialogTrigger asChild>

@@ -8,6 +8,8 @@ import crypto from "crypto";
 import fs from "fs";
 import { createServer, Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { 
   insertUserSchema, 
   insertEventSchema, 
@@ -15,7 +17,10 @@ import {
   insertPhotoSchema,
   insertOrderSchema,
   insertNotificationSchema,
-  photographerSales
+  photographerSales,
+  photos,
+  events,
+  photoOrders
 } from "@shared/schema";
 import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
@@ -1718,6 +1723,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get photographer sales error:", error);
       res.status(500).json({ error: "Failed to get sales data" });
+    }
+  });
+
+  // Get photographer event breakdown
+  app.get("/api/photographers/:photographerId/event-breakdown", requireAuth, async (req, res) => {
+    try {
+      const photographerId = parseInt(req.params.photographerId);
+      
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const eventBreakdown = await db.select({
+        eventId: events.id,
+        eventName: events.name,
+        eventDate: events.startDate,
+        photoCount: sql<number>`COUNT(DISTINCT ${photos.id})`,
+        photosSold: sql<number>`COALESCE(COUNT(DISTINCT ${photographerSales.photoId}), 0)`,
+        totalRevenue: sql<number>`COALESCE(SUM(${photographerSales.saleAmount}), 0)`,
+        photographerEarnings: sql<number>`COALESCE(SUM(${photographerSales.photographerEarnings}), 0)`,
+        status: events.status
+      })
+      .from(events)
+      .leftJoin(photos, and(eq(photos.eventId, events.id), eq(photos.uploaderId, photographerId)))
+      .leftJoin(photographerSales, eq(photographerSales.photoId, photos.id))
+      .where(eq(events.organizerId, photographerId))
+      .groupBy(events.id, events.name, events.startDate, events.status)
+      .orderBy(desc(events.startDate));
+
+      res.json(eventBreakdown);
+    } catch (error) {
+      console.error("Get event breakdown error:", error);
+      res.status(500).json({ error: "Failed to get event breakdown" });
+    }
+  });
+
+  // Get photographer photo breakdown
+  app.get("/api/photographers/:photographerId/photo-breakdown", requireAuth, async (req, res) => {
+    try {
+      const photographerId = parseInt(req.params.photographerId);
+      
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const photoBreakdown = await db.select({
+        photoId: photos.id,
+        photoTitle: photos.title,
+        photoUrl: photos.url,
+        thumbnailUrl: photos.thumbnailUrl,
+        eventName: events.name,
+        eventId: events.id,
+        timesSold: sql<number>`COUNT(${photographerSales.id})`,
+        totalRevenue: sql<number>`SUM(${photographerSales.saleAmount})`,
+        photographerEarnings: sql<number>`SUM(${photographerSales.photographerEarnings})`,
+        lastSoldDate: sql<string>`MAX(${photographerSales.createdAt})`
+      })
+      .from(photos)
+      .innerJoin(events, eq(events.id, photos.eventId))
+      .innerJoin(photographerSales, eq(photographerSales.photoId, photos.id))
+      .where(eq(photos.uploaderId, photographerId))
+      .groupBy(photos.id, photos.title, photos.url, photos.thumbnailUrl, events.name, events.id)
+      .orderBy(desc(sql`SUM(${photographerSales.saleAmount})`));
+
+      res.json(photoBreakdown);
+    } catch (error) {
+      console.error("Get photo breakdown error:", error);
+      res.status(500).json({ error: "Failed to get photo breakdown" });
     }
   });
 
