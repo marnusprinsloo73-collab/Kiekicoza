@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, decimal } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, decimal, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -182,7 +182,7 @@ export const abandonedCarts = pgTable("abandoned_carts", {
   remindersSent: text("reminders_sent").array().default([]), // ['30min', '1hour', '24hours', '3days', '7days']
   converted: boolean("converted").default(false),
   recoveryToken: text("recovery_token"),
-  urgencyOffer: jsonb("urgency_offer"),
+  urgencyOffer: text("urgency_offer"), // JSON stored as text for now
   userTimezone: text("user_timezone").default('Africa/Johannesburg'),
   createdAt: timestamp("created_at").defaultNow(),
 });

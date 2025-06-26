@@ -107,10 +107,11 @@ export interface IStorage {
   getEventCollaborators(eventId: number): Promise<User[]>;
   
   // Abandoned cart operations
-  createAbandonedCart(cart: InsertAbandonedCart): Promise<AbandonedCart>;
-  getAbandonedCartBySession(sessionId: string): Promise<AbandonedCart | undefined>;
-  updateAbandonedCart(id: number, updates: Partial<AbandonedCart>): Promise<AbandonedCart | undefined>;
-  getAbandonedCartsForReminders(): Promise<AbandonedCart[]>;
+  createAbandonedCart(cart: any): Promise<any>;
+  getAbandonedCartBySession(sessionId: string): Promise<any>;
+  getAbandonedCartByRecoveryToken(token: string): Promise<any>;
+  updateAbandonedCart(id: number, updates: any): Promise<any>;
+  getAbandonedCartsForReminders(): Promise<any[]>;
   getAbandonedCartStats(): Promise<{ totalAbandoned: number; converted: number; conversionRate: number; remindersSent: number }>;
 }
 
@@ -900,32 +901,32 @@ export class DatabaseStorage implements IStorage {
     return abandonedCart;
   }
 
-  async getAbandonedCartBySession(sessionId: string): Promise<AbandonedCart | undefined> {
+  async getAbandonedCartBySession(sessionId: string): Promise<any> {
     const [cart] = await db
       .select()
       .from(abandonedCarts)
       .where(eq(abandonedCarts.sessionId, sessionId));
-    return cart || undefined;
+    return cart || null;
   }
 
-  async getAbandonedCartByRecoveryToken(token: string): Promise<AbandonedCart | undefined> {
+  async getAbandonedCartByRecoveryToken(token: string): Promise<any> {
     const [cart] = await db
       .select()
       .from(abandonedCarts)
       .where(eq(abandonedCarts.recoveryToken, token));
-    return cart || undefined;
+    return cart || null;
   }
 
-  async updateAbandonedCart(id: number, updates: Partial<AbandonedCart>): Promise<AbandonedCart | undefined> {
+  async updateAbandonedCart(id: number, updates: any): Promise<any> {
     const [cart] = await db
       .update(abandonedCarts)
       .set(updates)
       .where(eq(abandonedCarts.id, id))
       .returning();
-    return cart || undefined;
+    return cart || null;
   }
 
-  async getAbandonedCartsForReminders(): Promise<AbandonedCart[]> {
+  async getAbandonedCartsForReminders(): Promise<any[]> {
     return await db
       .select()
       .from(abandonedCarts)

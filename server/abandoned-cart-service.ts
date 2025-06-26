@@ -134,6 +134,13 @@ export class AbandonedCartService {
       // Generate urgency offer for later reminders
       const urgencyOffer = this.generateUrgencyOffer(reminderType);
       
+      // Store urgency offer in cart if generated
+      if (urgencyOffer) {
+        await storage.updateAbandonedCart(cart.id, {
+          urgencyOffer: JSON.stringify(urgencyOffer)
+        });
+      }
+      
       const emailData = {
         sessionId: cart.sessionId,
         buyerEmail: cart.buyerEmail,

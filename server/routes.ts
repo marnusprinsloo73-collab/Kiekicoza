@@ -1819,9 +1819,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Redirect with recovery status
       const params = new URLSearchParams();
-      if (cart.urgencyOffer && new Date() < new Date(cart.urgencyOffer.expiresAt)) {
-        params.set('offer_code', cart.urgencyOffer.offerCode);
-        params.set('discount', cart.urgencyOffer.discountPercent.toString());
+      if (cart.urgencyOffer) {
+        try {
+          const offer = typeof cart.urgencyOffer === 'string' ? JSON.parse(cart.urgencyOffer) : cart.urgencyOffer;
+          if (offer && new Date() < new Date(offer.expiresAt)) {
+            params.set('offer_code', offer.offerCode);
+            params.set('discount', offer.discountPercent.toString());
+          }
+        } catch (e) {
+          // Invalid JSON, ignore urgency offer
+        }
       }
       
       res.redirect(`/cart?recovered=true&${params.toString()}`);
