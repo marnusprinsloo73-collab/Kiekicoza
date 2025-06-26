@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { LazyModal } from "@/components/lazy-modal";
+import { DashboardCard } from "@/components/dashboard-card";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit, BarChart3, FileImage } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -69,14 +72,18 @@ export default function Dashboard() {
     enabled: !!user?.id && isAuthenticated,
   });
 
-  const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<Stats>({
     queryKey: [`/api/users/${user?.id}/stats`],
     enabled: !!user?.id && isAuthenticated,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    retry: 3,
   });
 
-  const { data: photoSales = [], isLoading: salesLoading } = useQuery<PhotoSale[]>({
+  const { data: photoSales = [], isLoading: salesLoading, error: salesError, refetch: refetchSales } = useQuery<PhotoSale[]>({
     queryKey: [`/api/photographers/${user?.id}/sales`],
     enabled: !!user?.id && isAuthenticated && salesModalOpen,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: eventBreakdown = [], isLoading: eventBreakdownLoading } = useQuery<EventBreakdown[]>({

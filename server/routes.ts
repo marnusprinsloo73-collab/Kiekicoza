@@ -304,23 +304,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const events = await storage.getUserEvents(userId);
-      const totalEvents = events.length;
-      
-      // Calculate total photos across all user events
-      let totalPhotos = 0;
-      for (const event of events) {
-        const photos = await storage.getEventPhotos(event.id);
-        totalPhotos += photos.length;
-      }
-
-      // Get user orders to calculate sales stats
+      // Optimize: Get user first to validate
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      const orders = await storage.getUserOrders(user.email);
+      // Parallel queries for better performance
+      const [events, orders] = await Promise.all([
+        storage.getUserEvents(userId),
+        storage.getUserOrders(user.email)
+      ]);
+
+      const totalEvents = events.length;
+      
+      // Calculate total photos with parallel queries
+      const photoCountPromises = events.map(event => storage.getEventPhotos(event.id));
+      const eventPhotos = await Promise.all(photoCountPromises);
+      const totalPhotos = eventPhotos.reduce((sum, photos) => sum + photos.length, 0);
+
+      // Calculate sales stats
       const photosSold = orders.reduce((total, order) => total + order.photoIds.length, 0);
       const revenue = orders.reduce((total, order) => total + parseFloat(order.total), 0);
 
