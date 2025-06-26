@@ -19,6 +19,55 @@ export interface OrderEmailData {
   downloadLinks: { photoId: number; photoTitle: string; downloadUrl: string; expiresAt: Date }[];
 }
 
+export interface PartnershipRequestEmailData {
+  requesterName: string;
+  partnerName: string;
+  message?: string;
+  acceptUrl: string;
+  expiresAt: Date;
+  requesterProfile?: {
+    profileImageUrl?: string;
+    specialties: string[];
+    location?: string;
+    avgRating: number;
+    totalPhotos: number;
+  };
+}
+
+export interface CollaborationInviteEmailData {
+  inviterName: string;
+  partnerName: string;
+  eventName: string;
+  eventDate: Date;
+  location?: string;
+  role: string;
+  permissions: {
+    canUpload: boolean;
+    canManageFolders: boolean;
+    canInviteOthers: boolean;
+    revenueShare: number;
+  };
+  message?: string;
+  acceptUrl: string;
+  expiresAt: Date;
+  eventDetails?: {
+    description?: string;
+    coverImageUrl?: string;
+    estimatedPhotos?: number;
+  };
+}
+
+export interface PartnershipConfirmedEmailData {
+  yourName: string;
+  partnerName: string;
+  dashboardUrl: string;
+  partnerProfile?: {
+    profileImageUrl?: string;
+    specialties: string[];
+    location?: string;
+  };
+}
+
 export interface AbandonedCartEmailData {
   sessionId: string;
   buyerEmail?: string;
@@ -131,6 +180,81 @@ export class EmailService {
       return true;
     } catch (error) {
       console.error('Failed to send order confirmation email:', error);
+      return false;
+    }
+  }
+
+  async sendPartnershipRequest(data: PartnershipRequestEmailData): Promise<boolean> {
+    if (!this.isConfigured) {
+      console.warn("Email service not configured");
+      return false;
+    }
+
+    try {
+      const subject = `Partnership Request from ${data.requesterName}`;
+      const html = this.generatePartnershipRequestHTML(data);
+
+      await this.transporter!.sendMail({
+        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        to: data.partnerName,
+        subject,
+        html
+      });
+
+      console.log(`Partnership request email sent to ${data.partnerName}`);
+      return true;
+    } catch (error) {
+      console.error("Failed to send partnership request email:", error);
+      return false;
+    }
+  }
+
+  async sendCollaborationInvite(data: CollaborationInviteEmailData): Promise<boolean> {
+    if (!this.isConfigured) {
+      console.warn("Email service not configured");
+      return false;
+    }
+
+    try {
+      const subject = `Collaboration Invite: ${data.eventName}`;
+      const html = this.generateCollaborationInviteHTML(data);
+
+      await this.transporter!.sendMail({
+        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        to: data.partnerName,
+        subject,
+        html
+      });
+
+      console.log(`Collaboration invite email sent for event: ${data.eventName}`);
+      return true;
+    } catch (error) {
+      console.error("Failed to send collaboration invite email:", error);
+      return false;
+    }
+  }
+
+  async sendPartnershipConfirmed(data: PartnershipConfirmedEmailData): Promise<boolean> {
+    if (!this.isConfigured) {
+      console.warn("Email service not configured");
+      return false;
+    }
+
+    try {
+      const subject = `Partnership Confirmed with ${data.partnerName}`;
+      const html = this.generatePartnershipConfirmedHTML(data);
+
+      await this.transporter!.sendMail({
+        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        to: data.yourName,
+        subject,
+        html
+      });
+
+      console.log(`Partnership confirmation email sent to ${data.yourName}`);
+      return true;
+    } catch (error) {
+      console.error("Failed to send partnership confirmation email:", error);
       return false;
     }
   }
@@ -280,6 +404,231 @@ export class EmailService {
     </div>
 </body>
 </html>`;
+  }
+
+  private generatePartnershipRequestHTML(data: PartnershipRequestEmailData): string {
+    const profileSection = data.requesterProfile ? `
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <div style="display: flex; align-items: center; margin-bottom: 15px;">
+          ${data.requesterProfile.profileImageUrl ? 
+            `<img src="${data.requesterProfile.profileImageUrl}" alt="Profile" style="width: 60px; height: 60px; border-radius: 50%; margin-right: 15px; object-fit: cover;">` : 
+            '<div style="width: 60px; height: 60px; border-radius: 50%; background: #ddd; margin-right: 15px; display: flex; align-items: center; justify-content: center;">📸</div>'
+          }
+          <div>
+            <h3 style="margin: 0; color: #333;">${data.requesterName}</h3>
+            <p style="margin: 5px 0; color: #666;">${data.requesterProfile.location || 'Professional Photographer'}</p>
+          </div>
+        </div>
+        <div style="margin: 10px 0;">
+          <strong>Specialties:</strong> ${data.requesterProfile.specialties.join(', ')}
+        </div>
+        <div style="display: flex; gap: 20px; margin: 10px 0;">
+          <span><strong>Rating:</strong> ⭐ ${data.requesterProfile.avgRating.toFixed(1)}</span>
+          <span><strong>Photos:</strong> ${data.requesterProfile.totalPhotos}</span>
+        </div>
+      </div>
+    ` : '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Partnership Request - Kieki</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #F39C12; margin: 0;">📸 Kieki Partnership Request</h1>
+          </div>
+          
+          <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin-top: 0;">Partnership Invitation</h2>
+            
+            <p>Hi ${data.partnerName},</p>
+            
+            <p><strong>${data.requesterName}</strong> would like to partner with you on Kieki! Building photographer partnerships allows you to:</p>
+            
+            <ul style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+              <li>🤝 Collaborate easily on events</li>
+              <li>📈 Expand your client reach</li>
+              <li>💰 Share revenue on joint projects</li>
+              <li>🎯 Get priority collaboration invites</li>
+              <li>⭐ Build your professional network</li>
+            </ul>
+
+            ${profileSection}
+            
+            ${data.message ? `
+              <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2196f3;">
+                <strong>Personal Message:</strong><br>
+                "${data.message}"
+              </div>
+            ` : ''}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${data.acceptUrl}" style="background: #F39C12; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">
+                Review Partnership Request
+              </a>
+            </div>
+            
+            <p style="color: #666; font-size: 14px;">
+              This invitation expires on ${data.expiresAt.toLocaleDateString()}. 
+              You can accept, decline, or learn more about ${data.requesterName} through the link above.
+            </p>
+          </div>
+          
+          <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
+            <p>Kieki - Professional Photography Marketplace</p>
+            <p>Building connections in the photography community</p>
+          </div>
+        </body>
+      </html>
+    `;
+  }
+
+  private generateCollaborationInviteHTML(data: CollaborationInviteEmailData): string {
+    const eventSection = data.eventDetails ? `
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        ${data.eventDetails.coverImageUrl ? 
+          `<img src="${data.eventDetails.coverImageUrl}" alt="Event" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">` : ''
+        }
+        <h3 style="margin: 0 0 10px 0; color: #333;">${data.eventName}</h3>
+        <p style="margin: 5px 0;"><strong>📅 Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+        ${data.location ? `<p style="margin: 5px 0;"><strong>📍 Location:</strong> ${data.location}</p>` : ''}
+        ${data.eventDetails.description ? `<p style="margin: 10px 0;">${data.eventDetails.description}</p>` : ''}
+      </div>
+    ` : '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Collaboration Invite - Kieki</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #F39C12; margin: 0;">🤝 Collaboration Invitation</h1>
+          </div>
+          
+          <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin-top: 0;">You're Invited to Collaborate!</h2>
+            
+            <p>Hi ${data.partnerName},</p>
+            
+            <p><strong>${data.inviterName}</strong> has invited you to collaborate as a <strong>${data.role}</strong> on an upcoming event.</p>
+
+            ${eventSection}
+            
+            <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin: 0 0 15px 0; color: #2e7d32;">Your Collaboration Details:</h4>
+              <ul style="margin: 0; padding-left: 20px;">
+                <li><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</li>
+                <li><strong>Revenue Share:</strong> ${data.permissions.revenueShare}%</li>
+                <li><strong>Upload Photos:</strong> ${data.permissions.canUpload ? '✅ Yes' : '❌ No'}</li>
+                <li><strong>Manage Folders:</strong> ${data.permissions.canManageFolders ? '✅ Yes' : '❌ No'}</li>
+                <li><strong>Invite Others:</strong> ${data.permissions.canInviteOthers ? '✅ Yes' : '❌ No'}</li>
+              </ul>
+            </div>
+            
+            ${data.message ? `
+              <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2196f3;">
+                <strong>Message from ${data.inviterName}:</strong><br>
+                "${data.message}"
+              </div>
+            ` : ''}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${data.acceptUrl}" style="background: #4caf50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold; margin-right: 10px;">
+                Accept Collaboration
+              </a>
+              <a href="${data.acceptUrl}" style="background: #666; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block;">
+                View Details
+              </a>
+            </div>
+            
+            <p style="color: #666; font-size: 14px;">
+              This invitation expires on ${data.expiresAt.toLocaleDateString()}. 
+              Please respond before the event date to secure your collaboration spot.
+            </p>
+          </div>
+          
+          <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
+            <p>Kieki - Professional Photography Marketplace</p>
+            <p>Connecting photographers for amazing collaborations</p>
+          </div>
+        </body>
+      </html>
+    `;
+  }
+
+  private generatePartnershipConfirmedHTML(data: PartnershipConfirmedEmailData): string {
+    const partnerSection = data.partnerProfile ? `
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
+        ${data.partnerProfile.profileImageUrl ? 
+          `<img src="${data.partnerProfile.profileImageUrl}" alt="Partner" style="width: 80px; height: 80px; border-radius: 50%; margin-bottom: 10px; object-fit: cover;">` : 
+          '<div style="width: 80px; height: 80px; border-radius: 50%; background: #ddd; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;">📸</div>'
+        }
+        <h3 style="margin: 0; color: #333;">${data.partnerName}</h3>
+        <p style="margin: 5px 0; color: #666;">${data.partnerProfile.location || 'Professional Photographer'}</p>
+        <p style="margin: 10px 0;"><strong>Specialties:</strong> ${data.partnerProfile.specialties.join(', ')}</p>
+      </div>
+    ` : '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Partnership Confirmed - Kieki</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #F39C12; margin: 0;">🎉 Partnership Confirmed!</h1>
+          </div>
+          
+          <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin-top: 0;">Welcome to Your New Partnership!</h2>
+            
+            <p>Hi ${data.yourName},</p>
+            
+            <p>Great news! Your partnership with <strong>${data.partnerName}</strong> is now official on Kieki.</p>
+
+            ${partnerSection}
+            
+            <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin: 0 0 15px 0; color: #2e7d32;">What's Next:</h4>
+              <ul style="margin: 0; padding-left: 20px;">
+                <li>🎯 Start inviting each other to collaborate on events</li>
+                <li>💼 Create joint portfolio projects</li>
+                <li>📈 Track your collaboration analytics</li>
+                <li>💰 Share revenue on joint bookings</li>
+                <li>⭐ Build your reputation together</li>
+              </ul>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${data.dashboardUrl}" style="background: #F39C12; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">
+                Manage Your Partnerships
+              </a>
+            </div>
+            
+            <p style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107;">
+              <strong>💡 Pro Tip:</strong> Successful partnerships communicate regularly and establish clear collaboration agreements. 
+              Use the partnership dashboard to set expectations and track your joint success!
+            </p>
+          </div>
+          
+          <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
+            <p>Kieki - Professional Photography Marketplace</p>
+            <p>Building stronger photography communities</p>
+          </div>
+        </body>
+      </html>
+    `;
   }
 
   private generateAbandonedCartHTML(cartData: AbandonedCartEmailData): string {

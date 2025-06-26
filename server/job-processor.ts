@@ -3,6 +3,11 @@ import { jobQueue, InsertJobQueue } from "@shared/schema";
 import { eq, and, lte, sql } from "drizzle-orm";
 import { aiDiscoveryService } from "./ai-discovery";
 import { emailService } from "./email-service";
+import type { 
+  PartnershipRequestEmailData, 
+  CollaborationInviteEmailData, 
+  PartnershipConfirmedEmailData 
+} from "./email-service";
 import { cloudStorage } from "./cloud-storage";
 
 export interface JobData {

@@ -1,253 +1,231 @@
-import { Express } from "express";
-import { collaborationService } from "./collaboration-service";
-import { db } from "./db";
-import { users, events, eventCollaborators, folders, photos } from "../shared/schema";
-import { eq, and } from "drizzle-orm";
+import type { Express } from "express";
+import { photographerPartnershipsService } from "./photographer-partnerships";
+import { emailService } from "./email-service";
 
 function requireAuth(req: any, res: any, next: any) {
-  if (!req.session.userId) {
+  if (!req.user) {
     return res.status(401).json({ error: "Authentication required" });
   }
   next();
 }
 
 function requirePhotographer(req: any, res: any, next: any) {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: "Authentication required" });
-  }
-  
-  if (req.session.userRole !== "photographer" && req.session.userRole !== "admin") {
+  if (!req.user || req.user.role !== 'photographer') {
     return res.status(403).json({ error: "Photographer access required" });
   }
-  
   next();
 }
 
 export function registerCollaborationRoutes(app: Express) {
+  // Partnership Management Routes
   
-  // Add collaborator to event
-  app.post("/api/events/:eventId/collaborators", requirePhotographer, async (req, res) => {
+  // Send partnership request
+  app.post('/api/partnerships/request', requirePhotographer, async (req, res) => {
     try {
-      const eventId = parseInt(req.params.eventId);
-      const { photographerEmail, role = "collaborator" } = req.body;
-      const invitedBy = req.session.userId!;
+      const { partnerEmail, message } = req.body;
+      const requesterId = req.user.id;
 
-      // Find photographer by email
-      const photographer = await db.select()
-        .from(users)
-        .where(eq(users.email, photographerEmail))
-        .limit(1);
-
-      if (!photographer.length) {
-        return res.status(404).json({ error: "Photographer not found" });
+      if (!partnerEmail) {
+        return res.status(400).json({ error: "Partner email is required" });
       }
 
-      const photographerId = photographer[0].id;
-
-      // Check if user can invite collaborators (event owner or admin)
-      const event = await db.select()
-        .from(events)
-        .where(eq(events.id, eventId))
-        .limit(1);
-
-      if (!event.length) {
-        return res.status(404).json({ error: "Event not found" });
-      }
-
-      if (event[0].organizerId !== invitedBy && req.session.userRole !== "admin") {
-        return res.status(403).json({ error: "Only event owner can add collaborators" });
-      }
-
-      // Check if already collaborator
-      const existing = await db.select()
-        .from(eventCollaborators)
-        .where(and(
-          eq(eventCollaborators.eventId, eventId),
-          eq(eventCollaborators.photographerId, photographerId)
-        ))
-        .limit(1);
-
-      if (existing.length) {
-        return res.status(400).json({ error: "Photographer is already a collaborator" });
-      }
-
-      const success = await collaborationService.addCollaborator(eventId, photographerId, invitedBy, role);
-
-      if (success) {
-        res.json({ message: "Collaborator added successfully" });
-      } else {
-        res.status(500).json({ error: "Failed to add collaborator" });
-      }
-    } catch (error) {
-      console.error('Error adding collaborator:', error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  // Remove collaborator from event
-  app.delete("/api/events/:eventId/collaborators/:photographerId", requirePhotographer, async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.eventId);
-      const photographerId = parseInt(req.params.photographerId);
-      const userId = req.session.userId!;
-
-      // Check if user can remove collaborators (event owner or admin)
-      const event = await db.select()
-        .from(events)
-        .where(eq(events.id, eventId))
-        .limit(1);
-
-      if (!event.length) {
-        return res.status(404).json({ error: "Event not found" });
-      }
-
-      if (event[0].organizerId !== userId && req.session.userRole !== "admin") {
-        return res.status(403).json({ error: "Only event owner can remove collaborators" });
-      }
-
-      const success = await collaborationService.removeCollaborator(eventId, photographerId);
-
-      if (success) {
-        res.json({ message: "Collaborator removed successfully" });
-      } else {
-        res.status(500).json({ error: "Failed to remove collaborator" });
-      }
-    } catch (error) {
-      console.error('Error removing collaborator:', error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  // Get event collaborators
-  app.get("/api/events/:eventId/collaborators", requireAuth, async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.eventId);
-      const collaborators = await collaborationService.getEventCollaborators(eventId);
-
-      // Get user details for each collaborator
-      const collaboratorsWithDetails = await Promise.all(
-        collaborators.map(async (collab) => {
-          const user = await db.select({
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName
-          })
-          .from(users)
-          .where(eq(users.id, collab.photographerId))
-          .limit(1);
-
-          return {
-            ...collab,
-            photographer: user[0] || null
-          };
-        })
+      const success = await photographerPartnershipsService.sendPartnershipRequest(
+        requesterId, 
+        partnerEmail, 
+        message
       );
 
-      res.json(collaboratorsWithDetails);
-    } catch (error) {
-      console.error('Error getting collaborators:', error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  // Create photographer folder
-  app.post("/api/events/:eventId/folders/photographer", requirePhotographer, async (req, res) => {
-    try {
-      const eventId = parseInt(req.params.eventId);
-      const photographerId = req.session.userId!;
-      const { name, description } = req.body;
-
-      if (!name) {
-        return res.status(400).json({ error: "Folder name is required" });
-      }
-
-      const folderId = await collaborationService.createPhotographerFolder(eventId, photographerId, name, description);
-
-      if (folderId) {
-        res.json({ folderId, message: "Photographer folder created successfully" });
+      if (success) {
+        res.json({ success: true, message: "Partnership request sent successfully" });
       } else {
-        res.status(403).json({ error: "Permission denied or invalid event" });
+        res.status(400).json({ error: "Failed to send partnership request" });
       }
     } catch (error) {
-      console.error('Error creating photographer folder:', error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error sending partnership request:", error);
+      res.status(500).json({ error: error.message || "Failed to send partnership request" });
     }
   });
 
-  // Get photographer's folders in event
-  app.get("/api/events/:eventId/folders/mine", requirePhotographer, async (req, res) => {
+  // Respond to partnership request
+  app.post('/api/partnerships/respond/:requestId', requirePhotographer, async (req, res) => {
     try {
-      const eventId = parseInt(req.params.eventId);
-      const photographerId = req.session.userId!;
+      const { requestId } = req.params;
+      const { response } = req.body; // 'accept' or 'decline'
+      const userId = req.user.id;
 
-      const folders = await collaborationService.getPhotographerFolders(eventId, photographerId);
-      res.json(folders);
+      if (!['accept', 'decline'].includes(response)) {
+        return res.status(400).json({ error: "Invalid response. Must be 'accept' or 'decline'" });
+      }
+
+      const success = await photographerPartnershipsService.respondToPartnershipRequest(
+        parseInt(requestId), 
+        userId, 
+        response
+      );
+
+      if (success) {
+        res.json({ 
+          success: true, 
+          message: `Partnership request ${response}ed successfully` 
+        });
+      } else {
+        res.status(400).json({ error: "Failed to respond to partnership request" });
+      }
     } catch (error) {
-      console.error('Error getting photographer folders:', error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error responding to partnership request:", error);
+      res.status(500).json({ error: error.message || "Failed to respond to partnership request" });
     }
   });
 
-  // Get photographer earnings
-  app.get("/api/photographers/:photographerId/earnings", requireAuth, async (req, res) => {
+  // Get photographer's partnerships
+  app.get('/api/partnerships', requirePhotographer, async (req, res) => {
     try {
-      const photographerId = parseInt(req.params.photographerId);
-      const eventId = req.query.eventId ? parseInt(req.query.eventId as string) : undefined;
-      const userId = req.session.userId!;
-
-      // Check if user can view these earnings (self or admin)
-      if (photographerId !== userId && req.session.userRole !== "admin") {
-        return res.status(403).json({ error: "Access denied" });
-      }
-
-      const earnings = await collaborationService.getPhotographerEarnings(photographerId, eventId);
-      res.json(earnings);
+      const userId = req.user.id;
+      const partnerships = await photographerPartnershipsService.getPhotographerPartnerships(userId);
+      res.json(partnerships);
     } catch (error) {
-      console.error('Error getting photographer earnings:', error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error fetching partnerships:", error);
+      res.status(500).json({ error: "Failed to fetch partnerships" });
     }
   });
 
-  // Get event sales breakdown
-  app.get("/api/events/:eventId/sales-breakdown", requireAuth, async (req, res) => {
+  // Search photographers for partnership
+  app.get('/api/partnerships/search', requirePhotographer, async (req, res) => {
     try {
-      const eventId = parseInt(req.params.eventId);
-      const userId = req.session.userId!;
-
-      // Check if user can view sales breakdown (event owner or admin)
-      const event = await db.select()
-        .from(events)
-        .where(eq(events.id, eventId))
-        .limit(1);
-
-      if (!event.length) {
-        return res.status(404).json({ error: "Event not found" });
-      }
-
-      if (event[0].organizerId !== userId && req.session.userRole !== "admin") {
-        return res.status(403).json({ error: "Access denied" });
-      }
-
-      const salesBreakdown = await collaborationService.getEventSalesBreakdown(eventId);
-      res.json(salesBreakdown);
+      const userId = req.user.id;
+      const { query, specialty, location } = req.query;
+      
+      const photographers = await photographerPartnershipsService.searchPhotographersForPartnership(
+        userId,
+        query as string,
+        specialty as string,
+        location as string
+      );
+      
+      res.json(photographers);
     } catch (error) {
-      console.error('Error getting sales breakdown:', error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error searching photographers:", error);
+      res.status(500).json({ error: "Failed to search photographers" });
     }
   });
 
-  // Check if can upload to folder
-  app.get("/api/folders/:folderId/can-upload", requirePhotographer, async (req, res) => {
+  // Get recommended partners
+  app.get('/api/partnerships/recommended', requirePhotographer, async (req, res) => {
     try {
-      const folderId = parseInt(req.params.folderId);
-      const photographerId = req.session.userId!;
-
-      const canUpload = await collaborationService.canUploadToFolder(photographerId, folderId);
-      res.json({ canUpload });
+      const userId = req.user.id;
+      const recommended = await photographerPartnershipsService.getRecommendedPartners(userId);
+      res.json(recommended);
     } catch (error) {
-      console.error('Error checking upload permission:', error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error fetching recommended partners:", error);
+      res.status(500).json({ error: "Failed to fetch recommended partners" });
+    }
+  });
+
+  // Event Collaboration Routes
+
+  // Invite partner to collaborate on event
+  app.post('/api/collaborations/invite', requirePhotographer, async (req, res) => {
+    try {
+      const {
+        partnerId,
+        eventId,
+        role,
+        permissions,
+        message
+      } = req.body;
+      
+      const inviterId = req.user.id;
+
+      if (!partnerId || !eventId || !role || !permissions) {
+        return res.status(400).json({ 
+          error: "Partner ID, event ID, role, and permissions are required" 
+        });
+      }
+
+      const success = await photographerPartnershipsService.invitePartnerToEvent(
+        inviterId,
+        partnerId,
+        eventId,
+        role,
+        permissions,
+        message
+      );
+
+      if (success) {
+        res.json({ success: true, message: "Collaboration invite sent successfully" });
+      } else {
+        res.status(400).json({ error: "Failed to send collaboration invite" });
+      }
+    } catch (error) {
+      console.error("Error sending collaboration invite:", error);
+      res.status(500).json({ error: error.message || "Failed to send collaboration invite" });
+    }
+  });
+
+  // Respond to collaboration invite
+  app.post('/api/collaborations/respond/:inviteId', requirePhotographer, async (req, res) => {
+    try {
+      const { inviteId } = req.params;
+      const { response } = req.body; // 'accept' or 'decline'
+      const userId = req.user.id;
+
+      if (!['accept', 'decline'].includes(response)) {
+        return res.status(400).json({ error: "Invalid response. Must be 'accept' or 'decline'" });
+      }
+
+      const success = await photographerPartnershipsService.respondToCollaborationInvite(
+        parseInt(inviteId),
+        userId,
+        response
+      );
+
+      if (success) {
+        res.json({ 
+          success: true, 
+          message: `Collaboration invite ${response}ed successfully` 
+        });
+      } else {
+        res.status(400).json({ error: "Failed to respond to collaboration invite" });
+      }
+    } catch (error) {
+      console.error("Error responding to collaboration invite:", error);
+      res.status(500).json({ error: error.message || "Failed to respond to collaboration invite" });
+    }
+  });
+
+  // Get pending partnership requests for user
+  app.get('/api/partnerships/requests/pending', requirePhotographer, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      // This would need to be implemented in the partnerships service
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching pending requests:", error);
+      res.status(500).json({ error: "Failed to fetch pending requests" });
+    }
+  });
+
+  // Get pending collaboration invites for user
+  app.get('/api/collaborations/invites/pending', requirePhotographer, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      // This would need to be implemented in the partnerships service
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching pending invites:", error);
+      res.status(500).json({ error: "Failed to fetch pending invites" });
+    }
+  });
+
+  // Get collaboration history for user
+  app.get('/api/collaborations/history', requirePhotographer, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      // This would need to be implemented in the partnerships service
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching collaboration history:", error);
+      res.status(500).json({ error: "Failed to fetch collaboration history" });
     }
   });
 }
