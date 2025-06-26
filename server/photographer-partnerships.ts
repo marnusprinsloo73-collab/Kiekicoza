@@ -1,9 +1,13 @@
-import { db } from "./db";
 import { 
-  photographerProfiles, 
-  users, 
-  InsertJobQueue 
-} from "@shared/schema";
+  db,
+  photographerPartnerships,
+  partnershipRequests,
+  collaborationInvites,
+  users,
+  photographerProfiles,
+  events
+} from "./db";
+import { InsertJobQueue } from "@shared/schema";
 import { eq, sql, and, or, desc, inArray } from "drizzle-orm";
 import { jobProcessor } from "./job-processor";
 

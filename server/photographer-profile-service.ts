@@ -1,9 +1,12 @@
-import { db } from "./db";
 import { 
+  db,
   photographerProfiles, 
-  users, 
+  users,
   photos, 
   photographerSales,
+  notifications
+} from "./db";
+import {
   InsertPhotographerProfile,
   PhotographerProfile
 } from "@shared/schema";
@@ -399,9 +402,9 @@ export class PhotographerProfileService {
         // Check if reminder was sent recently (within 7 days)
         const recentReminder = await db.query.notifications.findFirst({
           where: and(
-            eq(db.notifications.userId, profile.userId),
-            eq(db.notifications.type, "profile_completion_reminder"),
-            sql`${db.notifications.createdAt} > NOW() - INTERVAL '7 days'`
+            eq(notifications.userId, profile.userId),
+            eq(notifications.type, "profile_completion_reminder"),
+            sql`${notifications.createdAt} > NOW() - INTERVAL '7 days'`
           )
         });
 
