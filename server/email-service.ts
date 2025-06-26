@@ -26,7 +26,32 @@ export interface AbandonedCartEmailData {
   photoIds: number[];
   total: string;
   cartUrl: string;
-  reminderType: '1hour' | '24hours' | '3days' | '7days';
+  recoveryToken: string;
+  reminderType: '30min' | '1hour' | '24hours' | '3days' | '7days';
+  photos?: Array<{
+    id: number;
+    title: string;
+    url: string;
+    thumbnailUrl: string;
+    eventName: string;
+    price: number;
+    isAvailable: boolean;
+    priceChanged?: boolean;
+    originalPrice?: number;
+  }>;
+  recommendedPhotos?: Array<{
+    id: number;
+    title: string;
+    thumbnailUrl: string;
+    eventName: string;
+    price: number;
+  }>;
+  urgencyOffer?: {
+    discountPercent: number;
+    expiresAt: Date;
+    offerCode: string;
+  };
+  userTimezone?: string;
 }
 
 export class EmailService {
@@ -123,17 +148,21 @@ export class EmailService {
 
     try {
       const emailHtml = this.generateAbandonedCartHTML(cartData);
-      const subject = this.getAbandonedCartSubject(cartData.reminderType);
+      const subject = this.getAbandonedCartSubject(cartData.reminderType, cartData.buyerName, cartData.urgencyOffer);
       
       const mailOptions = {
         from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
         to: cartData.buyerEmail,
         subject,
-        html: emailHtml
+        html: emailHtml,
+        headers: {
+          'X-Priority': cartData.reminderType === '7days' ? '1' : '3',
+          'X-MSMail-Priority': cartData.reminderType === '7days' ? 'High' : 'Normal'
+        }
       };
 
       await this.transporter.sendMail(mailOptions);
-      console.log(`Abandoned cart reminder (${cartData.reminderType}) sent to ${cartData.buyerEmail}`);
+      console.log(`Enhanced abandoned cart reminder (${cartData.reminderType}) sent to ${cartData.buyerEmail}`);
       return true;
     } catch (error) {
       console.error('Failed to send abandoned cart reminder:', error);
@@ -141,16 +170,26 @@ export class EmailService {
     }
   }
 
-  private getAbandonedCartSubject(reminderType: string): string {
+  private getAbandonedCartSubject(reminderType: string, buyerName?: string, urgencyOffer?: any): string {
+    const personalPrefix = buyerName ? `${buyerName}, ` : '';
+    
     switch (reminderType) {
+      case '30min':
+        return `${personalPrefix}Quick reminder: Your photos are waiting`;
       case '1hour':
-        return 'You left some photos in your cart - Complete your order';
+        return `${personalPrefix}You left some photos in your cart - Complete your order`;
       case '24hours':
-        return 'Still interested in those photos? Your cart is waiting';
+        return urgencyOffer ? 
+          `${personalPrefix}Special 10% off your selected photos - Limited time!` :
+          `${personalPrefix}Still interested in those photos? Your cart is waiting`;
       case '3days':
-        return 'Don\'t miss out on your selected photos';
+        return urgencyOffer ?
+          `${personalPrefix}15% OFF expires soon - Don't miss out!` :
+          `${personalPrefix}Don't miss out on your selected photos`;
       case '7days':
-        return 'Last chance - Your photos are still available';
+        return urgencyOffer ?
+          `${personalPrefix}FINAL CALL: 20% OFF your photos ends today` :
+          `${personalPrefix}Last chance - Your photos are still available`;
       default:
         return 'Complete your photo purchase';
     }
@@ -249,25 +288,34 @@ export class EmailService {
       : 'http://localhost:5000';
 
     const messages = {
+      '30min': {
+        title: 'Quick reminder about your photos',
+        message: 'You were just browsing some amazing photos! Don\'t let these memories slip away - complete your purchase now.',
+        urgency: 'low'
+      },
       '1hour': {
         title: 'You left some photos in your cart',
-        message: 'We noticed you were browsing some amazing photos but didn\'t complete your purchase. Your selected photos are still waiting for you!'
+        message: 'We noticed you were browsing some amazing photos but didn\'t complete your purchase. Your selected photos are still waiting for you!',
+        urgency: 'low'
       },
       '24hours': {
         title: 'Still thinking about those photos?',
-        message: 'Those beautiful photos you selected are still available. Don\'t let someone else grab them first!'
+        message: 'Those beautiful photos you selected are still available. Don\'t let someone else grab them first!',
+        urgency: 'medium'
       },
       '3days': {
         title: 'Your photos miss you!',
-        message: 'It\'s been a few days since you visited your cart. Your selected photos are patiently waiting for their new home.'
+        message: 'It\'s been a few days since you visited your cart. Your selected photos are patiently waiting for their new home.',
+        urgency: 'medium'
       },
       '7days': {
         title: 'Last chance for your photos',
-        message: 'We\'ve been holding your selected photos for a week now. This is your final reminder before we release them back to the gallery.'
+        message: 'We\'ve been holding your selected photos for a week now. This is your final reminder before we release them back to the gallery.',
+        urgency: 'high'
       }
     };
 
-    const content = messages[cartData.reminderType];
+    const content = messages[cartData.reminderType] || messages['1hour'];
 
     return `
 <!DOCTYPE html>
@@ -301,6 +349,34 @@ export class EmailService {
                 <h3>Your Cart Summary</h3>
                 <p><strong>Photos Selected:</strong> ${cartData.photoIds.length}</p>
                 <p><strong>Total Value:</strong> R${cartData.total}</p>
+                
+                ${cartData.photos && cartData.photos.length > 0 ? `
+                    <div style="margin: 20px 0;">
+                        <h4>Your Selected Photos:</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin: 15px 0;">
+                            ${cartData.photos.slice(0, 6).map(photo => `
+                                <div style="text-align: center; background: white; padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                                    <img src="${photo.thumbnailUrl || photo.url}" alt="${photo.title || 'Photo'}" 
+                                         style="width: 100%; height: 100px; object-fit: cover; border-radius: 4px;">
+                                    <div style="font-size: 12px; margin-top: 5px; color: #666;">
+                                        ${photo.eventName}
+                                    </div>
+                                    <div style="font-weight: bold; color: ${photo.isAvailable ? '#F39C12' : '#dc3545'};">
+                                        ${photo.isAvailable ? 
+                                            (photo.priceChanged ? 
+                                                `<span style="text-decoration: line-through; color: #999;">R${photo.originalPrice}</span> R${photo.price}` : 
+                                                `R${photo.price}`
+                                            ) : 
+                                            'No longer available'
+                                        }
+                                    </div>
+                                    ${photo.priceChanged ? '<div style="font-size: 11px; color: #dc3545;">Price changed!</div>' : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${cartData.photos.length > 6 ? `<p style="text-align: center; color: #666;">... and ${cartData.photos.length - 6} more photos</p>` : ''}
+                    </div>
+                ` : ''}
             </div>
 
             ${cartData.reminderType === '7days' ? `
@@ -310,8 +386,23 @@ export class EmailService {
                 </div>
             ` : ''}
 
+            ${cartData.urgencyOffer ? `
+                <div class="urgency" style="background: linear-gradient(135deg, #F39C12, #E67E22); color: white; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
+                    <h3 style="margin: 0 0 10px 0;">🎉 LIMITED TIME OFFER!</h3>
+                    <p style="font-size: 18px; margin: 10px 0;"><strong>${cartData.urgencyOffer.discountPercent}% OFF</strong> your entire cart</p>
+                    <p style="margin: 10px 0;">Use code: <strong>${cartData.urgencyOffer.offerCode}</strong></p>
+                    <p style="font-size: 14px; margin: 5px 0;">⏰ Expires: ${cartData.urgencyOffer.expiresAt.toLocaleDateString()} at ${cartData.urgencyOffer.expiresAt.toLocaleTimeString()}</p>
+                </div>
+            ` : ''}
+
             <div style="text-align: center;">
-                <a href="${cartData.cartUrl}" class="cta-button">Complete Your Purchase</a>
+                <a href="${baseUrl}/cart/recover/${cartData.recoveryToken}" class="cta-button" 
+                   style="font-size: 18px; padding: 15px 30px;">
+                   ${cartData.urgencyOffer ? `Claim ${cartData.urgencyOffer.discountPercent}% OFF Now` : 'Complete Your Purchase'}
+                </a>
+                <p style="margin: 10px 0; font-size: 14px;">
+                    <a href="${cartData.cartUrl}" style="color: #F39C12;">or continue with regular cart</a>
+                </p>
             </div>
 
             <p>Why choose Kieki photos?</p>
@@ -321,6 +412,35 @@ export class EmailService {
                 <li>🔒 Secure payment processing</li>
                 <li>⭐ Professional photographers</li>
             </ul>
+
+            ${cartData.recommendedPhotos && cartData.recommendedPhotos.length > 0 ? `
+                <div style="margin: 30px 0; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <h3>📸 You might also like these photos:</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 15px 0;">
+                        ${cartData.recommendedPhotos.slice(0, 4).map(photo => `
+                            <div style="text-align: center; background: white; padding: 10px; border-radius: 6px;">
+                                <img src="${photo.thumbnailUrl}" alt="${photo.title || 'Photo'}" 
+                                     style="width: 100%; height: 80px; object-fit: cover; border-radius: 4px;">
+                                <div style="font-size: 11px; margin: 5px 0; color: #666;">${photo.eventName}</div>
+                                <div style="font-weight: bold; color: #F39C12; font-size: 12px;">R${photo.price}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <a href="${baseUrl}/events" style="color: #F39C12; text-decoration: none; font-size: 14px;">Browse more photos →</a>
+                    </div>
+                </div>
+            ` : ''}
+
+            <div style="background: #e8f4fd; padding: 15px; border-radius: 6px; margin: 20px 0;">
+                <h4 style="margin: 0 0 10px 0; color: #2C3E50;">🔒 Secure & Trusted</h4>
+                <ul style="margin: 0; padding-left: 20px; font-size: 14px;">
+                    <li>✅ Secure payment processing</li>
+                    <li>✅ Instant high-quality downloads</li>
+                    <li>✅ 30-day download guarantee</li>
+                    <li>✅ Professional event photography</li>
+                </ul>
+            </div>
 
             <p>Questions? Reply to this email or contact our support team.</p>
         </div>
