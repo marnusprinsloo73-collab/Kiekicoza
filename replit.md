@@ -16,6 +16,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ADDED**: Enhanced error handling, performance optimizations, and user experience improvements
 - **FIXED**: Authentication issues and session management problems
 - **CREATED**: Reusable dashboard components with proper error states and retry mechanisms
+- **NEW**: Photographer partnership system for regular collaborators (Dana van Wyk & Marnus Prinsloo example)
+- **NEW**: Email invites for event collaboration using custom SMTP setup
+- **NEW**: Partnership management with search, recommendations, and email workflows
+- **NEW**: Collaboration invite system with role-based permissions and revenue sharing
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
@@ -34,6 +38,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - Urgency-based discount offers in email campaigns
 - Comprehensive admin dashboard with user management
 - Real-time sales tracking and photographer attribution
+- Photographer partnership system for regular collaborators
+- Email invites for event collaboration with custom SMTP
+- Partnership discovery with search and recommendations
+- Role-based collaboration permissions and revenue sharing
 
 ## Current Status
 ### Email Enhancement System
@@ -55,6 +63,15 @@ Comprehensive photography event marketplace with advanced collaboration features
 - ✅ Missing API endpoints completed for photographer analytics
 - ✅ Dashboard structure reorganized with reusable components
 - ✅ Mobile responsiveness and accessibility improved
+
+### Photographer Partnership System
+- ✅ Partnership request and response system implemented
+- ✅ Email invites for event collaboration using custom SMTP
+- ✅ Partnership search and discovery with recommendations
+- ✅ Role-based permissions (collaborator, lead, assistant)
+- ✅ Revenue sharing configuration and tracking
+- ✅ Beautiful email templates for partnership requests and confirmations
+- ✅ Integration with existing job processor and background services
 
 ## User Preferences
 - Focus on real data integration (no mock/placeholder data)

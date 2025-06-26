@@ -29,6 +29,7 @@ import { cloudStorage } from "./cloud-storage";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
 import { registerAdminRoutes } from "./admin-routes";
+import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
 
 const upload = multer({
@@ -1903,6 +1904,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Register admin routes
   registerAdminRoutes(app);
+  
+  // Register photographer routes
+  registerPhotographerRoutes(app);
   
   // Register collaboration routes
   registerCollaborationRoutes(app);

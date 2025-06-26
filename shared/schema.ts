@@ -494,3 +494,51 @@ export type InsertPhotographerSale = z.infer<typeof insertPhotographerSaleSchema
 
 export type FolderPermission = typeof folderPermissions.$inferSelect;
 export type InsertFolderPermission = z.infer<typeof insertFolderPermissionSchema>;
+
+// Photographer Partnership System
+export const photographerPartnerships = pgTable("photographer_partnerships", {
+  id: serial("id").primaryKey(),
+  photographer1Id: integer("photographer_1_id").notNull(),
+  photographer2Id: integer("photographer_2_id").notNull(),
+  status: text("status").notNull().default("active"),
+  partnershipType: text("partnership_type").notNull().default("regular"),
+  collaborationCount: integer("collaboration_count").default(0),
+  totalEarnings: decimal("total_earnings", { precision: 10, scale: 2 }).default("0"),
+  avgRating: decimal("avg_rating", { precision: 3, scale: 2 }).default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastCollaboration: timestamp("last_collaboration"),
+});
+
+export const partnershipRequests = pgTable("partnership_requests", {
+  id: serial("id").primaryKey(),
+  requesterId: integer("requester_id").notNull(),
+  partnerId: integer("partner_id").notNull(),
+  status: text("status").notNull().default("pending"),
+  message: text("message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  respondedAt: timestamp("responded_at"),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const collaborationInvites = pgTable("collaboration_invites", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").notNull(),
+  inviterId: integer("inviter_id").notNull(),
+  inviteeId: integer("invitee_id").notNull(),
+  status: text("status").notNull().default("pending"),
+  role: text("role").notNull(),
+  message: text("message"),
+  permissions: jsonb("permissions").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+  respondedAt: timestamp("responded_at"),
+});
+
+export type InsertPhotographerPartnership = typeof photographerPartnerships.$inferInsert;
+export type PhotographerPartnership = typeof photographerPartnerships.$inferSelect;
+
+export type InsertPartnershipRequest = typeof partnershipRequests.$inferInsert;
+export type PartnershipRequest = typeof partnershipRequests.$inferSelect;
+
+export type InsertCollaborationInvite = typeof collaborationInvites.$inferInsert;
+export type CollaborationInvite = typeof collaborationInvites.$inferSelect;
