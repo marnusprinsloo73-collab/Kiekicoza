@@ -1,215 +1,280 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { toast } from "@/hooks/use-toast";
-import { Share2, Facebook, Twitter, Instagram, MessageCircle, Mail, Copy, X, MapPin, Image as ImageIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from "@/components/ui/dialog";
+import { Share2, Facebook, Instagram, Twitter, MessageCircle, Copy, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface SocialShareProps {
-  title: string;
-  description?: string;
-  url: string;
-  imageUrl?: string | null;
-  hashtags?: string[];
-  trigger?: React.ReactNode;
+  photoId: number;
+  eventId: number;
+  photoUrl: string;
+  photoTitle?: string;
+  eventName?: string;
+  className?: string;
 }
 
+interface SharePlatform {
+  name: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  getShareUrl: (url: string, text: string) => string;
+  action: 'url' | 'api' | 'clipboard';
+}
+
+const platforms: SharePlatform[] = [
+  {
+    name: 'Facebook',
+    icon: Facebook,
+    color: 'bg-blue-600 hover:bg-blue-700',
+    getShareUrl: (url: string, text: string) => 
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`,
+    action: 'url'
+  },
+  {
+    name: 'Instagram',
+    icon: Instagram,
+    color: 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600',
+    getShareUrl: () => '', // Instagram requires native sharing
+    action: 'api'
+  },
+  {
+    name: 'Twitter',
+    icon: Twitter,
+    color: 'bg-blue-400 hover:bg-blue-500',
+    getShareUrl: (url: string, text: string) => 
+      `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
+    action: 'url'
+  },
+  {
+    name: 'WhatsApp',
+    icon: MessageCircle,
+    color: 'bg-green-500 hover:bg-green-600',
+    getShareUrl: (url: string, text: string) => 
+      `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,
+    action: 'url'
+  }
+];
+
 export function SocialShare({ 
-  title, 
-  description = "", 
-  url, 
-  imageUrl, 
-  hashtags = [],
-  trigger 
+  photoId, 
+  eventId, 
+  photoUrl, 
+  photoTitle, 
+  eventName, 
+  className 
 }: SocialShareProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const encodedUrl = encodeURIComponent(url);
-  const encodedTitle = encodeURIComponent(title);
-  const encodedDescription = encodeURIComponent(description);
-  const encodedHashtags = hashtags.map(tag => `#${tag.replace(/\s+/g, '')}`).join(' ');
-  const fullText = `${title} ${description} ${encodedHashtags}`.trim();
-  const encodedFullText = encodeURIComponent(fullText);
+  const shareUrl = `${window.location.origin}/photo/${photoId}`;
+  const shareText = `Check out this amazing photo${photoTitle ? ` "${photoTitle}"` : ''}${eventName ? ` from ${eventName}` : ''} on Kieki!`;
 
-  const shareLinks = {
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedTitle}`,
-    twitter: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedFullText}`,
-    whatsapp: `https://wa.me/?text=${encodedFullText}%20${encodedUrl}`,
-    email: `mailto:?subject=${encodedTitle}&body=${encodedDescription}%0A%0A${url}`,
-    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-    telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedFullText}`,
-    pinterest: `https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedFullText}${imageUrl ? `&media=${encodeURIComponent(imageUrl)}` : ''}`,
-    reddit: `https://reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`,
-    tumblr: `https://www.tumblr.com/widgets/share/tool?canonicalUrl=${encodedUrl}&title=${encodedTitle}&caption=${encodedDescription}`,
-  };
-
-  const handleNativeShare = async () => {
-    const shareData = {
-      title,
-      text: fullText,
-      url,
-    };
-
-    try {
-      if (navigator.share && navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-        setIsOpen(false);
-        return;
-      }
-    } catch (error) {
-      console.error("Native share failed:", error);
-    }
-    
-    // Fallback to copy link
-    handleCopyLink();
-  };
-
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({
-        title: "Link copied",
-        description: "Link copied to clipboard",
-        variant: "default"
+  const trackShareMutation = useMutation({
+    mutationFn: async (platform: string) => {
+      return apiRequest(`/api/photos/${photoId}/share`, {
+        method: 'POST',
+        body: {
+          platform,
+          eventId,
+          shareUrl: shareUrl,
+          referralCode: `photo_${photoId}_${Date.now()}`
+        }
       });
-      setIsOpen(false);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/analytics'] });
+    }
+  });
+
+  const handlePlatformShare = async (platform: SharePlatform) => {
+    // Track the share
+    trackShareMutation.mutate(platform.name.toLowerCase());
+
+    switch (platform.action) {
+      case 'url':
+        const platformShareUrl = platform.getShareUrl(shareUrl, shareText);
+        window.open(platformShareUrl, '_blank', 'width=600,height=400');
+        break;
+        
+      case 'api':
+        if (navigator.share && platform.name === 'Instagram') {
+          try {
+            await navigator.share({
+              title: photoTitle || 'Amazing Photo',
+              text: shareText,
+              url: shareUrl
+            });
+          } catch (error) {
+            if ((error as Error).name !== 'AbortError') {
+              toast({
+                title: "Share Failed",
+                description: "Could not share to Instagram. Try copying the link instead.",
+                variant: "destructive"
+              });
+            }
+          }
+        }
+        break;
+        
+      case 'clipboard':
+        await copyToClipboard();
+        break;
+    }
+  };
+
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+      toast({
+        title: "Link Copied",
+        description: "Photo link copied to clipboard!"
+      });
+      
+      // Track clipboard share
+      trackShareMutation.mutate('clipboard');
     } catch (error) {
       toast({
-        title: "Copy failed",
-        description: "Unable to copy link to clipboard",
+        title: "Copy Failed",
+        description: "Could not copy link to clipboard",
         variant: "destructive"
       });
     }
   };
 
-  const handleSocialShare = (platform: string, shareUrl: string) => {
-    window.open(shareUrl, '_blank', 'width=600,height=400,scrollbars=yes,resizable=yes');
-    setIsOpen(false);
-  };
-
-  const socialPlatforms = [
-    {
-      name: "Facebook",
-      icon: Facebook,
-      url: shareLinks.facebook,
-      color: "bg-[#1877F2] hover:bg-[#1877F2]/90 text-white"
-    },
-    {
-      name: "Twitter",
-      icon: X,
-      url: shareLinks.twitter,
-      color: "bg-black hover:bg-black/90 text-white"
-    },
-    {
-      name: "WhatsApp",
-      icon: MessageCircle,
-      url: shareLinks.whatsapp,
-      color: "bg-[#25D366] hover:bg-[#25D366]/90 text-white"
-    },
-    {
-      name: "LinkedIn",
-      icon: Share2,
-      url: shareLinks.linkedin,
-      color: "bg-[#0A66C2] hover:bg-[#0A66C2]/90 text-white"
-    },
-    {
-      name: "Pinterest",
-      icon: MapPin,
-      url: shareLinks.pinterest,
-      color: "bg-[#E60023] hover:bg-[#E60023]/90 text-white"
-    },
-    {
-      name: "Telegram",
-      icon: MessageCircle,
-      url: shareLinks.telegram,
-      color: "bg-[#0088CC] hover:bg-[#0088CC]/90 text-white"
-    },
-    {
-      name: "Reddit",
-      icon: Share2,
-      url: shareLinks.reddit,
-      color: "bg-[#FF4500] hover:bg-[#FF4500]/90 text-white"
-    },
-    {
-      name: "Email",
-      icon: Mail,
-      url: shareLinks.email,
-      color: "bg-[#6C757D] hover:bg-[#6C757D]/90 text-white"
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: photoTitle || 'Amazing Photo from Kieki',
+          text: shareText,
+          url: shareUrl
+        });
+        
+        // Track native share
+        trackShareMutation.mutate('native');
+      } catch (error) {
+        if ((error as Error).name !== 'AbortError') {
+          toast({
+            title: "Share Failed",
+            description: "Could not share photo",
+            variant: "destructive"
+          });
+        }
+      }
     }
-  ];
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="outline" size="sm">
-            <Share2 className="w-4 h-4 mr-2" />
-            Share
-          </Button>
-        )}
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className={cn("gap-2", className)}
+        >
+          <Share2 className="w-4 h-4" />
+          Share
+        </Button>
       </DialogTrigger>
+      
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share this content</DialogTitle>
+          <DialogTitle>Share Photo</DialogTitle>
+          <DialogDescription>
+            Share this amazing photo with friends and family
+          </DialogDescription>
         </DialogHeader>
+        
         <div className="space-y-4">
-          {/* Native Share & Copy Link */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              className="flex items-center justify-center gap-2"
-              onClick={handleNativeShare}
-            >
-              <Share2 className="w-4 h-4" />
-              Share
-            </Button>
-            <Button
-              variant="outline"
-              className="flex items-center justify-center gap-2"
-              onClick={handleCopyLink}
-            >
-              <Copy className="w-4 h-4" />
-              Copy Link
-            </Button>
-          </div>
-
-          {/* Social Media Platforms */}
-          <div className="grid grid-cols-2 gap-2">
-            {socialPlatforms.map((platform) => {
-              const Icon = platform.icon;
-              return (
-                <Button
-                  key={platform.name}
-                  className={`flex items-center justify-center gap-2 ${platform.color}`}
-                  onClick={() => handleSocialShare(platform.name, platform.url)}
-                >
-                  <Icon className="w-4 h-4" />
-                  {platform.name}
-                </Button>
-              );
-            })}
-          </div>
-
-          {/* Preview */}
-          {imageUrl && (
-            <div className="border rounded-lg p-3 bg-gray-50">
-              <div className="flex gap-3">
+          {/* Photo Preview */}
+          <Card>
+            <CardContent className="p-3">
+              <div className="flex items-center space-x-3">
                 <img 
-                  src={imageUrl} 
-                  alt="Preview" 
-                  className="w-16 h-16 object-cover rounded"
+                  src={photoUrl} 
+                  alt={photoTitle || "Photo"}
+                  className="w-12 h-12 rounded object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-sm truncate">{title}</h4>
-                  {description && (
-                    <p className="text-xs text-gray-600 line-clamp-2 mt-1">{description}</p>
-                  )}
-                  {hashtags.length > 0 && (
-                    <p className="text-xs text-[#F39C12] mt-1">{encodedHashtags}</p>
+                  <p className="font-medium text-sm truncate">
+                    {photoTitle || "Amazing Photo"}
+                  </p>
+                  {eventName && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {eventName}
+                    </p>
                   )}
                 </div>
               </div>
-            </div>
+            </CardContent>
+          </Card>
+
+          {/* Native Share (if supported) */}
+          {typeof navigator !== 'undefined' && navigator.share && (
+            <Button 
+              onClick={handleNativeShare}
+              className="w-full justify-start gap-3"
+              variant="outline"
+            >
+              <Share2 className="w-5 h-5" />
+              Share via...
+            </Button>
           )}
+
+          {/* Platform Buttons */}
+          <div className="grid grid-cols-2 gap-2">
+            {platforms.map((platform) => (
+              <Button
+                key={platform.name}
+                onClick={() => handlePlatformShare(platform)}
+                className={cn(
+                  "justify-start gap-3 text-white border-0",
+                  platform.color
+                )}
+                disabled={trackShareMutation.isPending}
+              >
+                <platform.icon className="w-5 h-5" />
+                {platform.name}
+              </Button>
+            ))}
+          </div>
+
+          {/* Copy Link */}
+          <Button
+            onClick={copyToClipboard}
+            variant="outline"
+            className="w-full justify-start gap-3"
+            disabled={trackShareMutation.isPending}
+          >
+            {copiedLink ? (
+              <Check className="w-5 h-5 text-green-600" />
+            ) : (
+              <Copy className="w-5 h-5" />
+            )}
+            {copiedLink ? "Link Copied!" : "Copy Link"}
+          </Button>
+
+          {/* Share Stats */}
+          <div className="pt-2 border-t">
+            <p className="text-xs text-muted-foreground text-center">
+              Help photographers grow by sharing their amazing work!
+            </p>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
