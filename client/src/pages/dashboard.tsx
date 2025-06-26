@@ -169,7 +169,6 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div>
         <ErrorBoundary>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <Dialog>
@@ -632,8 +631,8 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+          </div>
         </ErrorBoundary>
-        </div>
       </div>
     </div>
   );
