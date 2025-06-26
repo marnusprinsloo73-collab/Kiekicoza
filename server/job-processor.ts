@@ -31,7 +31,8 @@ interface PartnershipConfirmedEmailData {
   photographer2Email: string;
 }
 import { cloudStorage } from "./cloud-storage";
-import { photographerProfiles, notifications } from "./db";
+import { db } from "./db";
+import { photographerProfiles, notifications } from "@shared/schema";
 
 export interface JobData {
   [key: string]: any;

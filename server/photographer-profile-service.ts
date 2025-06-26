@@ -1,11 +1,11 @@
+import { db } from "./db";
 import { 
-  db,
   photographerProfiles, 
   users,
   photos, 
   photographerSales,
   notifications
-} from "./db";
+} from "@shared/schema";
 import {
   InsertPhotographerProfile,
   PhotographerProfile

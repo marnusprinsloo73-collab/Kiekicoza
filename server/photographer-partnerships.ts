@@ -282,13 +282,13 @@ export class PhotographerPartnershipsService {
    */
   async respondToCollaborationInvite(inviteId: number, userId: number, response: 'accept' | 'decline'): Promise<boolean> {
     try {
-      const invite = await db.query.collaborationInvites?.findFirst({
-        where: and(
-          eq(db.collaborationInvites.id, inviteId),
-          eq(db.collaborationInvites.inviteeId, userId),
+      const [invite] = await db.select().from(collaborationInvites)
+        .where(and(
+          eq(collaborationInvites.id, inviteId),
+          eq(collaborationInvites.inviteeId, userId),
           eq(collaborationInvites.status, 'pending')
-        )
-      });
+        ))
+        .limit(1);
 
       if (!invite) {
         throw new Error("Collaboration invite not found or already responded to");
@@ -308,9 +308,7 @@ export class PhotographerPartnershipsService {
           eventId: invite.eventId,
           photographerId: userId,
           role: invite.role,
-          permissions: invite.permissions,
-          invitedBy: invite.inviterId,
-          status: 'active'
+          permissions: invite.permissions
         });
 
         // Update partnership collaboration count
@@ -338,13 +336,11 @@ export class PhotographerPartnershipsService {
    */
   async getPhotographerPartnerships(userId: number): Promise<Partnership[]> {
     try {
-      const partnerships = await db.query.photographerPartnerships?.findMany({
-        where: or(
-          eq(db.photographerPartnerships.photographer1Id, userId),
-          eq(db.photographerPartnerships.photographer2Id, userId)
-        ),
-        orderBy: [desc(db.photographerPartnerships.lastCollaboration), desc(db.photographerPartnerships.createdAt)]
-      });
+      const partnerships = await db.select().from(photographerPartnerships)
+        .where(or(
+          eq(photographerPartnerships.photographer1Id, userId),
+          eq(photographerPartnerships.photographer2Id, userId)
+        ));
 
       return partnerships || [];
     } catch (error) {
@@ -358,14 +354,12 @@ export class PhotographerPartnershipsService {
    */
   async getPartnership(photographer1Id: number, photographer2Id: number): Promise<Partnership | null> {
     try {
-      const partnership = await db.query.photographerPartnerships?.findFirst({
-        where: or(
-          and(
-            eq(db.photographerPartnerships.photographer1Id, Math.min(photographer1Id, photographer2Id)),
-            eq(db.photographerPartnerships.photographer2Id, Math.max(photographer1Id, photographer2Id))
-          )
-        )
-      });
+      const [partnership] = await db.select().from(photographerPartnerships)
+        .where(and(
+          eq(photographerPartnerships.photographer1Id, Math.min(photographer1Id, photographer2Id)),
+          eq(photographerPartnerships.photographer2Id, Math.max(photographer1Id, photographer2Id))
+        ))
+        .limit(1);
 
       return partnership || null;
     } catch (error) {
@@ -550,19 +544,15 @@ export class PhotographerPartnershipsService {
   }
 
   private async incrementCollaborationCount(photographer1Id: number, photographer2Id: number): Promise<void> {
-    await db.update(db.photographerPartnerships)
+    await db.update(photographerPartnerships)
       .set({
-        collaborationCount: sql`${db.photographerPartnerships.collaborationCount} + 1`,
+        collaborationCount: sql`collaboration_count + 1`,
         lastCollaboration: new Date()
       })
-      .where(
-        or(
-          and(
-            eq(db.photographerPartnerships.photographer1Id, Math.min(photographer1Id, photographer2Id)),
-            eq(db.photographerPartnerships.photographer2Id, Math.max(photographer1Id, photographer2Id))
-          )
-        )
-      );
+      .where(and(
+        eq(photographerPartnerships.photographer1Id, Math.min(photographer1Id, photographer2Id)),
+        eq(photographerPartnerships.photographer2Id, Math.max(photographer1Id, photographer2Id))
+      ));
   }
 }
 
