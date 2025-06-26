@@ -306,9 +306,9 @@ export class PhotographerPartnershipsService {
         // Add to event collaborators
         await db.insert(eventCollaborators).values({
           eventId: invite.eventId,
-          photographerId: userId.toString(),
+          photographerId: userId,
           role: invite.role,
-          permissions: invite.permissions,
+          permissions: JSON.stringify(invite.permissions),
           invitedBy: invite.inviterId
         });
 
