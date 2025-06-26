@@ -1,38 +1,16 @@
 import { db } from "./db";
-import { jobQueue, InsertJobQueue } from "@shared/schema";
+import { jobQueue, InsertJobQueue, photographerProfiles, notifications } from "@shared/schema";
 import { eq, and, lte, sql } from "drizzle-orm";
 import { aiDiscoveryService } from "./ai-discovery";
 import { emailService } from "./email-service";
 import { storage } from "./storage";
-// Email data interfaces for job processing
-interface PartnershipRequestEmailData {
-  requesterName: string;
-  requesterEmail: string;
-  partnerName: string;
-  partnerEmail: string;
-  message?: string;
-}
-
-interface CollaborationInviteEmailData {
-  inviterName: string;
-  inviterEmail: string;
-  inviteeName: string;
-  inviteeEmail: string;
-  eventName: string;
-  eventId: number;
-  role: string;
-  message?: string;
-}
-
-interface PartnershipConfirmedEmailData {
-  photographer1Name: string;
-  photographer1Email: string;
-  photographer2Name: string;
-  photographer2Email: string;
-}
 import { cloudStorage } from "./cloud-storage";
-import { db } from "./db";
-import { photographerProfiles, notifications } from "@shared/schema";
+// Import email interfaces from email service
+import type { 
+  PartnershipRequestEmailData,
+  CollaborationInviteEmailData,
+  PartnershipConfirmedEmailData
+} from "./email-service";
 
 export interface JobData {
   [key: string]: any;
