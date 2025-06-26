@@ -165,7 +165,7 @@ export class AbandonedCartService {
     try {
       const { db } = await import('./db');
       const { photos, events } = await import('../shared/schema');
-      const { eq, inArray } = await import('drizzle-orm');
+      const { eq, inArray, sql } = await import('drizzle-orm');
 
       const photosData = await db.select({
         id: photos.id,
@@ -174,7 +174,7 @@ export class AbandonedCartService {
         thumbnailUrl: photos.thumbnailUrl,
         price: photos.price,
         eventName: events.name,
-        isAvailable: sql<boolean>`${photos.status} = 'active'`
+        isAvailable: sql<boolean>`true`
       })
       .from(photos)
       .innerJoin(events, eq(events.id, photos.eventId))
