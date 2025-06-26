@@ -892,7 +892,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Abandoned cart operations
-  async createAbandonedCart(cart: InsertAbandonedCart): Promise<AbandonedCart> {
+  async createAbandonedCart(cart: any): Promise<any> {
     const [abandonedCart] = await db
       .insert(abandonedCarts)
       .values(cart)
@@ -905,6 +905,14 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(abandonedCarts)
       .where(eq(abandonedCarts.sessionId, sessionId));
+    return cart || undefined;
+  }
+
+  async getAbandonedCartByRecoveryToken(token: string): Promise<AbandonedCart | undefined> {
+    const [cart] = await db
+      .select()
+      .from(abandonedCarts)
+      .where(eq(abandonedCarts.recoveryToken, token));
     return cart || undefined;
   }
 

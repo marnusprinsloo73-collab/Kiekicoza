@@ -1799,7 +1799,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { token } = req.params;
       
-      // Find cart by recovery token (store tokens in abandoned_carts table)
+      // Find cart by recovery token
       const cart = await storage.getAbandonedCartByRecoveryToken(token);
       
       if (!cart || cart.converted) {
@@ -1814,7 +1814,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Restore valid photos to cart
       if (validPhotos.length > 0) {
-        await storage.updateCart(sessionId, validPhotos);
+        await storage.updateCart(sessionId, { photoIds: validPhotos });
       }
 
       // Redirect with recovery status

@@ -179,8 +179,11 @@ export const abandonedCarts = pgTable("abandoned_carts", {
   photoIds: integer("photo_ids").array().notNull(),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
   lastUpdated: timestamp("last_updated").defaultNow(),
-  remindersSent: text("reminders_sent").array().default([]), // ['1hour', '24hours', '3days', '7days']
+  remindersSent: text("reminders_sent").array().default([]), // ['30min', '1hour', '24hours', '3days', '7days']
   converted: boolean("converted").default(false),
+  recoveryToken: text("recovery_token"),
+  urgencyOffer: jsonb("urgency_offer"),
+  userTimezone: text("user_timezone").default('Africa/Johannesburg'),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
