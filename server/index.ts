@@ -4,9 +4,12 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const ConnectPgSimple = require('connect-pg-simple')(session);
 import { registerRoutes } from "./routes";
+import { registerPhotographerRoutes } from "./photographer-routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
+import { jobProcessor } from "./job-processor";
+import { aiDiscoveryService } from "./ai-discovery";
 
 const app = express();
 app.use(express.json());
@@ -66,12 +69,18 @@ app.use((req, res, next) => {
   app.use('/uploads', express.static('uploads'));
   
   const server = await registerRoutes(app);
+  
+  // Register additional route modules
+  registerPhotographerRoutes(app);
 
   // Initialize email service and test connection
   await emailService.testConnection();
   
-  // Start abandoned cart reminder processor
+  // Start background services
   abandonedCartService.startReminderProcessor();
+  jobProcessor.start();
+  
+  console.log("AI Discovery Service:", aiDiscoveryService.getStatus());
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
