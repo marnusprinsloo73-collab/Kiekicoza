@@ -450,7 +450,7 @@ export default function Dashboard() {
                           </td>
                           <td className="py-4 px-4 text-gray-600">{event.location}</td>
                           <td className="py-4 px-4 text-gray-600">
-                            {event.eventDate ? new Date(event.eventDate).toLocaleDateString() : 'Not set'}
+                            {event.startDate ? new Date(event.startDate).toLocaleDateString() : 'Not set'}
                           </td>
                           <td className="py-4 px-4">
                             <Badge className={getStatusColor(event.status)}>
