@@ -151,9 +151,9 @@ export class PhotographerPartnershipsService {
     try {
       const request = await db.query.partnershipRequests?.findFirst({
         where: and(
-          eq(db.partnershipRequests.id, requestId),
-          eq(db.partnershipRequests.partnerId, userId),
-          eq(db.partnershipRequests.status, 'pending')
+          eq(partnershipRequests.id, requestId),
+          eq(partnershipRequests.partnerId, userId),
+          eq(partnershipRequests.status, 'pending')
         )
       });
 
@@ -162,16 +162,16 @@ export class PhotographerPartnershipsService {
       }
 
       // Update request status
-      await db.update(db.partnershipRequests)
+      await db.update(partnershipRequests)
         .set({
           status: response === 'accept' ? 'accepted' : 'declined',
           respondedAt: new Date()
         })
-        .where(eq(db.partnershipRequests.id, requestId));
+        .where(eq(partnershipRequests.id, requestId));
 
       if (response === 'accept') {
         // Create partnership
-        await db.insert(db.photographerPartnerships).values({
+        await db.insert(photographerPartnerships).values({
           photographer1Id: Math.min(request.requesterId, userId),
           photographer2Id: Math.max(request.requesterId, userId),
           status: 'active',
@@ -213,9 +213,9 @@ export class PhotographerPartnershipsService {
       // Check if already invited to this event
       const existingInvite = await db.query.collaborationInvites?.findFirst({
         where: and(
-          eq(db.collaborationInvites.eventId, eventId),
-          eq(db.collaborationInvites.inviteeId, partnerId),
-          inArray(db.collaborationInvites.status, ['pending', 'accepted'])
+          eq(collaborationInvites.eventId, eventId),
+          eq(collaborationInvites.inviteeId, partnerId),
+          inArray(collaborationInvites.status, ['pending', 'accepted'])
         )
       });
 
@@ -225,7 +225,7 @@ export class PhotographerPartnershipsService {
 
       // Get event details
       const event = await db.query.events.findFirst({
-        where: eq(db.events.id, eventId)
+        where: eq(events.id, eventId)
       });
 
       if (!event) {
@@ -285,7 +285,7 @@ export class PhotographerPartnershipsService {
         where: and(
           eq(db.collaborationInvites.id, inviteId),
           eq(db.collaborationInvites.inviteeId, userId),
-          eq(db.collaborationInvites.status, 'pending')
+          eq(collaborationInvites.status, 'pending')
         )
       });
 
@@ -294,12 +294,12 @@ export class PhotographerPartnershipsService {
       }
 
       // Update invite status
-      await db.update(db.collaborationInvites)
+      await db.update(collaborationInvites)
         .set({
           status: response === 'accept' ? 'accepted' : 'declined',
           respondedAt: new Date()
         })
-        .where(eq(db.collaborationInvites.id, inviteId));
+        .where(eq(collaborationInvites.id, inviteId));
 
       if (response === 'accept') {
         // Add to event collaborators
