@@ -13,32 +13,3 @@ if (!process.env.DATABASE_URL) {
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle({ client: pool, schema });
-
-// Export all tables for direct access when needed
-export const {
-  users,
-  photographerProfiles,
-  events,
-  folders,
-  photos,
-  orders,
-  photoOrders,
-  carts,
-  downloads,
-  photoDownloads,
-  notifications,
-  collaboratorInvites,
-  abandonedCarts,
-  adminLogs,
-  eventCollaborators,
-  photographerSales,
-  folderPermissions,
-  sessions,
-  photographerPartnerships,
-  partnershipRequests,
-  collaborationInvites,
-  photoAnalytics,
-  socialShares,
-  eventLogs,
-  jobQueue
-} = schema;

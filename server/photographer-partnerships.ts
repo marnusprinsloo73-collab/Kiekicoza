@@ -1,14 +1,17 @@
+import { db } from "./db";
+import { eq, and, or, inArray, sql } from "drizzle-orm";
 import { 
-  db,
-  photographerPartnerships,
+  users, 
+  photographerProfiles, 
+  events,
   partnershipRequests,
+  photographerPartnerships,
   collaborationInvites,
-  users,
-  photographerProfiles,
-  events
-} from "./db";
-import { InsertJobQueue } from "@shared/schema";
-import { eq, sql, and, or, desc, inArray } from "drizzle-orm";
+  eventCollaborators,
+  type InsertPartnershipRequest,
+  type InsertPhotographerPartnership,
+  type InsertCollaborationInvite 
+} from "@shared/schema";
 import { jobProcessor } from "./job-processor";
 
 export interface PartnershipRequest {
@@ -174,12 +177,7 @@ export class PhotographerPartnershipsService {
         // Create partnership
         await db.insert(photographerPartnerships).values({
           photographer1Id: Math.min(request.requesterId, userId),
-          photographer2Id: Math.max(request.requesterId, userId),
-          status: 'active',
-          partnershipType: 'regular',
-          collaborationCount: 0,
-          totalEarnings: 0,
-          avgRating: 0
+          photographer2Id: Math.max(request.requesterId, userId)
         });
 
         // Send confirmation emails to both parties
