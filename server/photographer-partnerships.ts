@@ -149,13 +149,14 @@ export class PhotographerPartnershipsService {
    */
   async respondToPartnershipRequest(requestId: number, userId: number, response: 'accept' | 'decline'): Promise<boolean> {
     try {
-      const request = await db.query.partnershipRequests?.findFirst({
-        where: and(
+      const [request] = await db.select()
+        .from(partnershipRequests)
+        .where(and(
           eq(partnershipRequests.id, requestId),
           eq(partnershipRequests.partnerId, userId),
           eq(partnershipRequests.status, 'pending')
-        )
-      });
+        ))
+        .limit(1);
 
       if (!request) {
         throw new Error("Partnership request not found or already responded to");
@@ -211,22 +212,24 @@ export class PhotographerPartnershipsService {
       }
 
       // Check if already invited to this event
-      const existingInvite = await db.query.collaborationInvites?.findFirst({
-        where: and(
+      const [existingInvite] = await db.select()
+        .from(collaborationInvites)
+        .where(and(
           eq(collaborationInvites.eventId, eventId),
           eq(collaborationInvites.inviteeId, partnerId),
           inArray(collaborationInvites.status, ['pending', 'accepted'])
-        )
-      });
+        ))
+        .limit(1);
 
       if (existingInvite) {
         throw new Error("Photographer already invited to this event");
       }
 
       // Get event details
-      const event = await db.query.events.findFirst({
-        where: eq(events.id, eventId)
-      });
+      const [event] = await db.select()
+        .from(events)
+        .where(eq(events.id, eventId))
+        .limit(1);
 
       if (!event) {
         throw new Error("Event not found");
@@ -303,7 +306,7 @@ export class PhotographerPartnershipsService {
 
       if (response === 'accept') {
         // Add to event collaborators
-        await db.insert(db.eventCollaborators).values({
+        await db.insert(eventCollaborators).values({
           eventId: invite.eventId,
           photographerId: userId,
           role: invite.role,
