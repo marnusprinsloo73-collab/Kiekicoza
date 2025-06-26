@@ -18,6 +18,106 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Enhanced photographer profiles for marketplace features
+export const photographerProfiles = pgTable("photographer_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique(),
+  displayName: text("display_name"),
+  bio: text("bio"),
+  specialties: text("specialties").array(), // ["wedding", "portrait", "event", "nature"]
+  location: text("location"),
+  website: text("website"),
+  socialInstagram: text("social_instagram"),
+  socialFacebook: text("social_facebook"),
+  socialTwitter: text("social_twitter"),
+  profileImageUrl: text("profile_image_url"),
+  coverImageUrl: text("cover_image_url"),
+  profileImageKey: text("profile_image_key"), // Cloud storage key
+  coverImageKey: text("cover_image_key"), // Cloud storage key
+  yearsExperience: integer("years_experience"),
+  equipmentList: text("equipment_list").array(),
+  servicesOffered: text("services_offered").array(),
+  portfolioUrls: text("portfolio_urls").array(),
+  minimumBookingFee: decimal("minimum_booking_fee", { precision: 10, scale: 2 }),
+  hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2 }),
+  isAvailableForBooking: boolean("is_available_for_booking").default(true),
+  completionPercentage: integer("completion_percentage").default(0),
+  profileViews: integer("profile_views").default(0),
+  totalSales: decimal("total_sales", { precision: 10, scale: 2 }).default("0"),
+  totalPhotos: integer("total_photos").default(0),
+  avgRating: decimal("avg_rating", { precision: 3, scale: 2 }).default("0"),
+  totalReviews: integer("total_reviews").default(0),
+  isVerified: boolean("is_verified").default(false),
+  verificationBadges: text("verification_badges").array().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Photo analytics for AI-powered discovery
+export const photoAnalytics = pgTable("photo_analytics", {
+  id: serial("id").primaryKey(),
+  photoId: integer("photo_id").notNull(),
+  views: integer("views").default(0),
+  cartAdds: integer("cart_adds").default(0),
+  purchases: integer("purchases").default(0),
+  shares: integer("shares").default(0),
+  likes: integer("likes").default(0),
+  downloads: integer("downloads").default(0),
+  searchAppearances: integer("search_appearances").default(0),
+  aiTags: text("ai_tags").array(), // AI-generated tags for similarity
+  colorPalette: text("color_palette").array(), // Dominant colors
+  similarityVector: text("similarity_vector"), // Embedding for similarity search
+  lastViewed: timestamp("last_viewed"),
+  lastAnalyzed: timestamp("last_analyzed"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Social sharing tracking
+export const socialShares = pgTable("social_shares", {
+  id: serial("id").primaryKey(),
+  photoId: integer("photo_id").notNull(),
+  eventId: integer("event_id").notNull(),
+  platform: text("platform").notNull(), // "facebook", "instagram", "twitter", "whatsapp"
+  sharedBy: text("shared_by"), // User identifier or session
+  shareUrl: text("share_url"),
+  referralCode: text("referral_code"), // Track conversions from shares
+  clickCount: integer("click_count").default(0),
+  conversionCount: integer("conversion_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced event sourcing for audit trails
+export const eventLogs = pgTable("event_logs", {
+  id: serial("id").primaryKey(),
+  eventType: text("event_type").notNull(), // "photo_uploaded", "sale_completed", "profile_updated"
+  aggregateId: text("aggregate_id").notNull(), // ID of the entity
+  aggregateType: text("aggregate_type").notNull(), // "photo", "user", "order"
+  eventData: jsonb("event_data").notNull(),
+  userId: integer("user_id"),
+  sessionId: text("session_id"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  timestamp: timestamp("timestamp").defaultNow(),
+});
+
+// Background job processing queue
+export const jobQueue = pgTable("job_queue", {
+  id: serial("id").primaryKey(),
+  jobType: text("job_type").notNull(), // "image_processing", "email_send", "ai_analysis"
+  jobData: jsonb("job_data").notNull(),
+  status: text("status").notNull().default("pending"), // "pending", "processing", "completed", "failed"
+  priority: integer("priority").default(0), // Higher numbers = higher priority
+  attempts: integer("attempts").default(0),
+  maxAttempts: integer("max_attempts").default(3),
+  processAfter: timestamp("process_after").defaultNow(),
+  processedAt: timestamp("processed_at"),
+  completedAt: timestamp("completed_at"),
+  failedAt: timestamp("failed_at"),
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -251,10 +351,87 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertPhotographerProfileSchema = createInsertSchema(photographerProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPhotoAnalyticsSchema = createInsertSchema(photoAnalytics).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSocialShareSchema = createInsertSchema(socialShares).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEventLogSchema = createInsertSchema(eventLogs).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const insertJobQueueSchema = createInsertSchema(jobQueue).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertCollaboratorInviteSchema = createInsertSchema(collaboratorInvites).omit({
   id: true,
   createdAt: true,
 });
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Event = typeof events.$inferSelect;
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type Folder = typeof folders.$inferSelect;
+export type InsertFolder = z.infer<typeof insertFolderSchema>;
+export type Photo = typeof photos.$inferSelect;
+export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
+export type Order = typeof orders.$inferSelect;
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type PhotoOrder = typeof photoOrders.$inferSelect;
+export type InsertPhotoOrder = z.infer<typeof insertPhotoOrderSchema>;
+export type Cart = typeof carts.$inferSelect;
+export type InsertCart = z.infer<typeof insertCartSchema>;
+export type Download = typeof downloads.$inferSelect;
+export type InsertDownload = z.infer<typeof insertDownloadSchema>;
+export type PhotoDownload = typeof photoDownloads.$inferSelect;
+export type InsertPhotoDownload = z.infer<typeof insertPhotoDownloadSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;
+export type InsertCollaboratorInvite = z.infer<typeof insertCollaboratorInviteSchema>;
+export type AbandonedCart = typeof abandonedCarts.$inferSelect;
+export type InsertAbandonedCart = z.infer<typeof insertAbandonedCartSchema>;
+export type AdminLog = typeof adminLogs.$inferSelect;
+export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
+
+// New types for enhanced features
+export type PhotographerProfile = typeof photographerProfiles.$inferSelect;
+export type InsertPhotographerProfile = z.infer<typeof insertPhotographerProfileSchema>;
+export type PhotoAnalytics = typeof photoAnalytics.$inferSelect;
+export type InsertPhotoAnalytics = z.infer<typeof insertPhotoAnalyticsSchema>;
+export type SocialShare = typeof socialShares.$inferSelect;
+export type InsertSocialShare = z.infer<typeof insertSocialShareSchema>;
+export type EventLog = typeof eventLogs.$inferSelect;
+export type InsertEventLog = z.infer<typeof insertEventLogSchema>;
+export type JobQueue = typeof jobQueue.$inferSelect;
+export type InsertJobQueue = z.infer<typeof insertJobQueueSchema>;
 
 // New tables for photographer attribution and collaboration
 export const eventCollaborators = pgTable("event_collaborators", {
@@ -317,40 +494,3 @@ export type InsertPhotographerSale = z.infer<typeof insertPhotographerSaleSchema
 
 export type FolderPermission = typeof folderPermissions.$inferSelect;
 export type InsertFolderPermission = z.infer<typeof insertFolderPermissionSchema>;
-
-export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type Event = typeof events.$inferSelect;
-export type InsertEvent = z.infer<typeof insertEventSchema>;
-export type Folder = typeof folders.$inferSelect;
-export type InsertFolder = z.infer<typeof insertFolderSchema>;
-export type Photo = typeof photos.$inferSelect;
-export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
-export type Order = typeof orders.$inferSelect;
-export type InsertOrder = z.infer<typeof insertOrderSchema>;
-export type PhotoOrder = typeof photoOrders.$inferSelect;
-export type InsertPhotoOrder = z.infer<typeof insertPhotoOrderSchema>;
-export type Cart = typeof carts.$inferSelect;
-export type InsertCart = z.infer<typeof insertCartSchema>;
-export type Download = typeof downloads.$inferSelect;
-export type InsertDownload = z.infer<typeof insertDownloadSchema>;
-export type PhotoDownload = typeof photoDownloads.$inferSelect;
-export type InsertPhotoDownload = z.infer<typeof insertPhotoDownloadSchema>;
-export type Notification = typeof notifications.$inferSelect;
-export type InsertNotification = z.infer<typeof insertNotificationSchema>;
-export type CollaboratorInvite = typeof collaboratorInvites.$inferSelect;
-export type InsertCollaboratorInvite = z.infer<typeof insertCollaboratorInviteSchema>;
-export type AbandonedCart = typeof abandonedCarts.$inferSelect;
-export type InsertAbandonedCart = z.infer<typeof insertAbandonedCartSchema>;
-export type AdminLog = typeof adminLogs.$inferSelect;
-export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;

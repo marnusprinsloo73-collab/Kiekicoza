@@ -7,10 +7,40 @@
   "display": "standalone",
   "background_color": "#F8F9FA",
   "theme_color": "#F39C12",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "scope": "/",
   "lang": "en",
-  "categories": ["photography", "shopping", "business"],
+  "categories": ["photography", "shopping", "business", "productivity"],
+  "file_handlers": [
+    {
+      "action": "/upload",
+      "accept": {
+        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".heic"]
+      }
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+kieki",
+      "url": "/share?url=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "photos",
+          "accept": ["image/*"]
+        }
+      ]
+    }
+  },
   "icons": [
     {
       "src": "/icons/icon-144x144.svg",
@@ -55,6 +85,19 @@
   ],
   "shortcuts": [
     {
+      "name": "Quick Capture",
+      "short_name": "Camera",
+      "description": "Take photos with camera",
+      "url": "/camera",
+      "icons": [
+        {
+          "src": "/icons/camera-icon.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
       "name": "Upload Photos",
       "short_name": "Upload",
       "description": "Quickly upload photos to events",
@@ -68,13 +111,26 @@
       ]
     },
     {
-      "name": "My Events",
-      "short_name": "Events",
-      "description": "View and manage your events",
+      "name": "My Dashboard",
+      "short_name": "Dashboard",
+      "description": "View earnings and analytics",
       "url": "/dashboard",
       "icons": [
         {
-          "src": "/icons/events-icon.svg",
+          "src": "/icons/dashboard-icon.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "My Profile",
+      "short_name": "Profile",
+      "description": "Manage photographer profile",
+      "url": "/profile",
+      "icons": [
+        {
+          "src": "/icons/profile-icon.svg",
           "sizes": "96x96",
           "type": "image/svg+xml"
         }
