@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, decimal, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, integer, boolean, timestamp, decimal, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -253,7 +253,9 @@ export const notifications = pgTable("notifications", {
   type: text("type").notNull(), // "collaborator_invite", "event_update", "photo_upload"
   title: text("title").notNull(),
   message: text("message").notNull(),
+  data: jsonb("data"),
   eventId: integer("event_id"),
+  photoId: integer("photo_id"),
   isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
