@@ -497,6 +497,17 @@ export type InsertPhotographerSale = z.infer<typeof insertPhotographerSaleSchema
 export type FolderPermission = typeof folderPermissions.$inferSelect;
 export type InsertFolderPermission = z.infer<typeof insertFolderPermissionSchema>;
 
+// Sessions table for authentication
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
 // Photographer Partnership System
 export const photographerPartnerships = pgTable("photographer_partnerships", {
   id: serial("id").primaryKey(),

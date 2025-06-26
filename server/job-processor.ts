@@ -3,11 +3,32 @@ import { jobQueue, InsertJobQueue } from "@shared/schema";
 import { eq, and, lte, sql } from "drizzle-orm";
 import { aiDiscoveryService } from "./ai-discovery";
 import { emailService } from "./email-service";
-import type { 
-  PartnershipRequestEmailData, 
-  CollaborationInviteEmailData, 
-  PartnershipConfirmedEmailData 
-} from "./email-service";
+// Email data interfaces for job processing
+interface PartnershipRequestEmailData {
+  requesterName: string;
+  requesterEmail: string;
+  partnerName: string;
+  partnerEmail: string;
+  message?: string;
+}
+
+interface CollaborationInviteEmailData {
+  inviterName: string;
+  inviterEmail: string;
+  inviteeName: string;
+  inviteeEmail: string;
+  eventName: string;
+  eventId: number;
+  role: string;
+  message?: string;
+}
+
+interface PartnershipConfirmedEmailData {
+  photographer1Name: string;
+  photographer1Email: string;
+  photographer2Name: string;
+  photographer2Email: string;
+}
 import { cloudStorage } from "./cloud-storage";
 
 export interface JobData {
@@ -165,7 +186,18 @@ export class JobProcessor {
         return this.processImageAnalysis(jobData);
       
       case "email_send":
-        return this.sendEmail(jobData);
+        if (jobData.type === "order_confirmation") {
+          await emailService.sendOrderConfirmation(jobData.data);
+        } else if (jobData.type === "abandoned_cart_reminder") {
+          await emailService.sendAbandonedCartReminder(jobData.data);
+        } else if (jobData.type === "partnership_request") {
+          await emailService.sendPartnershipRequest(jobData.data as PartnershipRequestEmailData);
+        } else if (jobData.type === "collaboration_invite") {
+          await emailService.sendCollaborationInvite(jobData.data as CollaborationInviteEmailData);
+        } else if (jobData.type === "partnership_confirmed") {
+          await emailService.sendPartnershipConfirmed(jobData.data as PartnershipConfirmedEmailData);
+        }
+        return { success: true };
       
       case "ai_analysis":
         return this.analyzePhoto(jobData);
@@ -311,10 +343,8 @@ export class JobProcessor {
     try {
       const { userId } = jobData;
       
-      // Calculate profile completion percentage
-      const profile = await db.query.photographerProfiles.findFirst({
-        where: (profiles, { eq }) => eq(profiles.userId, userId)
-      });
+      // Calculate profile completion percentage - using storage interface
+      const profile = await storage.getPhotographerProfile(userId);
 
       if (!profile) {
         return { success: false, error: "Profile not found" };
@@ -336,9 +366,7 @@ export class JobProcessor {
       const completionPercentage = Math.round((completedFields / fields.length) * 100);
 
       // Update completion percentage
-      await db.update(db.photographerProfiles)
-        .set({ completionPercentage })
-        .where(eq(db.photographerProfiles.userId, userId));
+      await storage.updatePhotographerProfile(userId, { completionPercentage });
 
       return { 
         success: true, 

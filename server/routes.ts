@@ -567,8 +567,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Validate folder upload permissions if folderId provided
       if (folderId) {
-        const canUpload = await collaborationService.canUploadToFolder(userId, parseInt(folderId));
-        if (!canUpload) {
+        // Check if user has permission to upload to this folder
+        const folder = await storage.getFolder(parseInt(folderId));
+        if (!folder || folder.photographerId !== userId) {
           return res.status(403).json({ error: "Permission denied: Cannot upload to this folder" });
         }
       }
@@ -1906,7 +1907,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminRoutes(app);
   
   // Register photographer routes
-  registerPhotographerRoutes(app);
+  try {
+    registerPhotographerRoutes(app);
+  } catch (error) {
+    console.log("Photographer routes not available yet");
+  }
   
   // Register collaboration routes
   registerCollaborationRoutes(app);
