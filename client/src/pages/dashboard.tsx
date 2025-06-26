@@ -310,16 +310,7 @@ export default function Dashboard() {
                   onClick={() => setSalesModalOpen(true)}
                 />
               </DialogTrigger>
-                  <div className="text-2xl font-bold text-[#2C3E50]">
-                    {statsLoading ? "..." : stats?.photosSold || 0}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Click for photo breakdown
-                  </p>
-                </CardContent>
-              </Card>
-            </DialogTrigger>
-            <DialogContent className="max-w-5xl max-h-[80vh] overflow-y-auto">
+              <DialogContent className="max-w-5xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Camera className="h-5 w-5" />
@@ -422,32 +413,23 @@ export default function Dashboard() {
                   </>
                 )}
               </div>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
 
-          <Dialog open={salesModalOpen} onOpenChange={setSalesModalOpen}>
-            <DialogTrigger asChild>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-[#6C757D]">
-                    Revenue
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="h-3 w-3 text-gray-400" />
-                    <DollarSign className="h-4 w-4 text-purple-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-[#2C3E50]">
-                    {statsLoading ? "..." : formatPrice(stats?.revenue || 0)}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Click to view sales details
-                  </p>
-                </CardContent>
-              </Card>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DashboardCard
+              title="Total Revenue"
+              value={statsLoading ? "..." : formatPrice(stats?.revenue || 0)}
+              icon={<DollarSign className="h-4 w-4 text-green-600" />}
+              loading={statsLoading}
+              error={statsError ? "Failed to load revenue" : undefined}
+              onRetry={refetchStats}
+            />
+          </div>
+        </ErrorBoundary>
+
+        {/* Sales Modal */}
+        <Dialog open={salesModalOpen} onOpenChange={setSalesModalOpen}>
+          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5" />

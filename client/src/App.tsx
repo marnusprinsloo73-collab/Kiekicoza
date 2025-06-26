@@ -16,7 +16,7 @@ import { OfflineIndicator } from "@/components/offline-indicator";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
-import Dashboard from "@/pages/dashboard";
+import Dashboard from "@/pages/dashboard-fixed";
 import Upload from "@/pages/upload";
 import PhotoUpload from "@/pages/photo-upload";
 import SearchPage from "@/pages/search";
