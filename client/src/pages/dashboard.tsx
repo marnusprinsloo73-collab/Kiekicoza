@@ -12,6 +12,8 @@ import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit, BarChart3, F
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrency } from "@/hooks/use-currency";
 import { PullToRefresh } from "@/components/pull-to-refresh";
+import { OfflineDetector } from "@/components/offline-detector";
+import { useRetry } from "@/hooks/use-retry";
 import { useEffect, useState } from "react";
 import type { Event } from "@shared/schema";
 
@@ -66,6 +68,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [salesModalOpen, setSalesModalOpen] = useState(false);
+  const { retry, isRetrying } = useRetry();
 
   const { data: userEvents = [], isLoading: eventsLoading } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
@@ -131,6 +134,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
+      <OfflineDetector />
       <PullToRefresh onRefresh={handleRefresh}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Header */}
@@ -166,29 +170,26 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-[#6C757D]">
-                    Total Events
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="h-3 w-3 text-gray-400" />
-                    <Calendar className="h-4 w-4 text-blue-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-[#2C3E50]">
-                    {statsLoading ? "..." : stats?.totalEvents || 0}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Click for event breakdown
-                  </p>
-                </CardContent>
-              </Card>
-            </DialogTrigger>
+        <ErrorBoundary>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <Dialog>
+              <DialogTrigger asChild>
+                <DashboardCard
+                  title="Total Events"
+                  value={statsLoading ? "..." : stats?.totalEvents || 0}
+                  subtitle="Click for event breakdown"
+                  icon={
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="h-3 w-3 text-gray-400" />
+                      <Calendar className="h-4 w-4 text-blue-600" />
+                    </div>
+                  }
+                  loading={statsLoading}
+                  error={statsError ? "Failed to load events" : undefined}
+                  onRetry={refetchStats}
+                  onClick={() => {}}
+                />
+              </DialogTrigger>
             <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -282,33 +283,33 @@ export default function Dashboard() {
             </DialogContent>
           </Dialog>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-[#6C757D]">
-                Photos Uploaded
-              </CardTitle>
-              <Camera className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-[#2C3E50]">
-                {statsLoading ? "..." : stats?.totalPhotos || 0}
-              </div>
-            </CardContent>
-          </Card>
+            <DashboardCard
+              title="Photos Uploaded"
+              value={statsLoading ? "..." : stats?.totalPhotos || 0}
+              icon={<Camera className="h-4 w-4 text-green-600" />}
+              loading={statsLoading}
+              error={statsError ? "Failed to load photos" : undefined}
+              onRetry={refetchStats}
+            />
 
-          <Dialog>
-            <DialogTrigger asChild>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-[#6C757D]">
-                    Photos Sold
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="h-3 w-3 text-gray-400" />
-                    <TrendingUp className="h-4 w-4 text-[#F39C12]" />
-                  </div>
-                </CardHeader>
-                <CardContent>
+            <Dialog open={salesModalOpen} onOpenChange={setSalesModalOpen}>
+              <DialogTrigger asChild>
+                <DashboardCard
+                  title="Photos Sold"
+                  value={statsLoading ? "..." : stats?.photosSold || 0}
+                  subtitle="Click for sales breakdown"
+                  icon={
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="h-3 w-3 text-gray-400" />
+                      <TrendingUp className="h-4 w-4 text-[#F39C12]" />
+                    </div>
+                  }
+                  loading={statsLoading}
+                  error={statsError ? "Failed to load sales" : undefined}
+                  onRetry={refetchStats}
+                  onClick={() => setSalesModalOpen(true)}
+                />
+              </DialogTrigger>
                   <div className="text-2xl font-bold text-[#2C3E50]">
                     {statsLoading ? "..." : stats?.photosSold || 0}
                   </div>
