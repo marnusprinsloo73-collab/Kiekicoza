@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, or, inArray, sql } from "drizzle-orm";
+import { eq, and, or, inArray, sql, desc } from "drizzle-orm";
 import { 
   users, 
   photographerProfiles, 
@@ -515,8 +515,12 @@ export class PhotographerPartnershipsService {
   }
 
   private async sendPartnershipConfirmationEmails(photographer1Id: number, photographer2Id: number): Promise<void> {
-    const photographer1 = await db.query.users.findFirst({ where: eq(users.id, photographer1Id) });
-    const photographer2 = await db.query.users.findFirst({ where: eq(users.id, photographer2Id) });
+    const [photographer1] = await db.select().from(users)
+      .where(eq(users.id, photographer1Id))
+      .limit(1);
+    const [photographer2] = await db.select().from(users)
+      .where(eq(users.id, photographer2Id))
+      .limit(1);
 
     if (photographer1 && photographer2) {
       // Email to photographer 1
