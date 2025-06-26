@@ -343,7 +343,14 @@ export class PhotographerPartnershipsService {
           eq(photographerPartnerships.photographer2Id, userId)
         ));
 
-      return partnerships || [];
+      return partnerships.map(p => ({
+        ...p,
+        status: (p.status as 'active' | 'inactive') || 'active',
+        partnershipType: (p.partnershipType as 'regular' | 'preferred' | 'exclusive') || 'regular',
+        collaborationCount: p.collaborationCount || 0,
+        totalEarnings: parseFloat(p.totalEarnings || '0'),
+        avgRating: parseFloat(p.avgRating || '0')
+      })) as Partnership[];
     } catch (error) {
       console.error("Error getting photographer partnerships:", error);
       return [];
@@ -362,7 +369,14 @@ export class PhotographerPartnershipsService {
         ))
         .limit(1);
 
-      return partnership || null;
+      return partnership ? {
+        ...partnership,
+        status: (partnership.status as 'active' | 'inactive') || 'active',
+        partnershipType: (partnership.partnershipType as 'regular' | 'preferred' | 'exclusive') || 'regular',
+        collaborationCount: partnership.collaborationCount || 0,
+        totalEarnings: parseFloat(partnership.totalEarnings || '0'),
+        avgRating: parseFloat(partnership.avgRating || '0')
+      } as Partnership : null;
     } catch (error) {
       console.error("Error getting partnership:", error);
       return null;
@@ -503,16 +517,21 @@ export class PhotographerPartnershipsService {
 
   // Helper methods
   private async getPhotographerName(userId: number): Promise<string> {
-    const profile = await db.query.photographerProfiles.findFirst({
-      where: eq(photographerProfiles.userId, userId),
-      with: {
-        user: true
-      }
-    });
+    const [profile] = await db.select()
+      .from(photographerProfiles)
+      .leftJoin(users, eq(photographerProfiles.userId, users.id))
+      .where(eq(photographerProfiles.userId, userId))
+      .limit(1);
 
-    return profile?.displayName || 
-           `${profile?.user?.firstName} ${profile?.user?.lastName}` || 
-           'Photographer';
+    if (profile?.photographer_profiles?.displayName) {
+      return profile.photographer_profiles.displayName;
+    }
+    
+    if (profile?.users?.firstName || profile?.users?.lastName) {
+      return `${profile.users.firstName || ''} ${profile.users.lastName || ''}`.trim();
+    }
+    
+    return 'Photographer';
   }
 
   private async sendPartnershipConfirmationEmails(photographer1Id: number, photographer2Id: number): Promise<void> {
