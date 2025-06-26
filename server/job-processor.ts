@@ -3,6 +3,7 @@ import { jobQueue, InsertJobQueue } from "@shared/schema";
 import { eq, and, lte, sql } from "drizzle-orm";
 import { aiDiscoveryService } from "./ai-discovery";
 import { emailService } from "./email-service";
+import { storage } from "./storage";
 // Email data interfaces for job processing
 interface PartnershipRequestEmailData {
   requesterName: string;
@@ -30,6 +31,7 @@ interface PartnershipConfirmedEmailData {
   photographer2Email: string;
 }
 import { cloudStorage } from "./cloud-storage";
+import { photographerProfiles, notifications } from "./db";
 
 export interface JobData {
   [key: string]: any;
@@ -343,8 +345,10 @@ export class JobProcessor {
     try {
       const { userId } = jobData;
       
-      // Calculate profile completion percentage - using storage interface
-      const profile = await storage.getPhotographerProfile(userId);
+      // Calculate profile completion percentage - using direct database access
+      const [profile] = await db.select()
+        .from(photographerProfiles)
+        .where(eq(photographerProfiles.userId, userId));
 
       if (!profile) {
         return { success: false, error: "Profile not found" };
@@ -365,8 +369,10 @@ export class JobProcessor {
 
       const completionPercentage = Math.round((completedFields / fields.length) * 100);
 
-      // Update completion percentage
-      await storage.updatePhotographerProfile(userId, { completionPercentage });
+      // Update completion percentage - using direct database access for now
+      await db.update(photographerProfiles)
+        .set({ completionPercentage })
+        .where(eq(photographerProfiles.userId, userId));
 
       return { 
         success: true, 
@@ -393,7 +399,7 @@ export class JobProcessor {
       const { userId, type, title, message, eventId } = jobData;
       
       // Insert notification into database
-      await db.insert(db.notifications).values({
+      await db.insert(notifications).values({
         userId,
         type,
         title,
