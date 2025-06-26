@@ -4,7 +4,8 @@ import { InsertAbandonedCart } from '../shared/schema';
 
 export class AbandonedCartService {
   private reminderIntervals = {
-    '1hour': 60 * 60 * 1000,      // 1 hour
+    '30min': 30 * 60 * 1000,       // 30 minutes
+    '1hour': 60 * 60 * 1000,       // 1 hour
     '24hours': 24 * 60 * 60 * 1000, // 24 hours
     '3days': 3 * 24 * 60 * 60 * 1000, // 3 days
     '7days': 7 * 24 * 60 * 60 * 1000  // 7 days
@@ -37,6 +38,7 @@ export class AbandonedCartService {
         });
       } else {
         // Create new abandoned cart record
+        const recoveryToken = this.generateRecoveryToken(cartData.sessionId);
         const abandonedCart: InsertAbandonedCart = {
           sessionId: cartData.sessionId,
           buyerEmail: cartData.buyerEmail,
@@ -45,7 +47,8 @@ export class AbandonedCartService {
           total: cartData.total.toString(),
           lastUpdated: new Date(),
           remindersSent: [],
-          converted: false
+          converted: false,
+          recoveryToken
         };
 
         await storage.createAbandonedCart(abandonedCart);
@@ -122,6 +125,14 @@ export class AbandonedCartService {
         : 'http://localhost:5000';
 
       const cartUrl = `${baseUrl}/cart?session=${cart.sessionId}`;
+      const recoveryToken = this.generateRecoveryToken(cart.sessionId);
+      
+      // Get detailed photo information
+      const photos = await this.getCartPhotosWithDetails(cart.photoIds);
+      const recommendedPhotos = await this.getRecommendedPhotos(cart.photoIds);
+      
+      // Generate urgency offer for later reminders
+      const urgencyOffer = this.generateUrgencyOffer(reminderType);
       
       const emailData = {
         sessionId: cart.sessionId,
@@ -130,7 +141,12 @@ export class AbandonedCartService {
         photoIds: cart.photoIds,
         total: cart.total,
         cartUrl,
-        reminderType
+        recoveryToken,
+        reminderType,
+        photos,
+        recommendedPhotos,
+        urgencyOffer,
+        userTimezone: cart.userTimezone || 'Africa/Johannesburg'
       };
 
       return await emailService.sendAbandonedCartReminder(emailData);
@@ -138,6 +154,88 @@ export class AbandonedCartService {
       console.error(`Failed to send ${reminderType} reminder:`, error);
       return false;
     }
+  }
+
+  private generateRecoveryToken(sessionId: string): string {
+    const crypto = require('crypto');
+    return crypto.createHash('sha256').update(`${sessionId}-${Date.now()}`).digest('hex').substring(0, 32);
+  }
+
+  private async getCartPhotosWithDetails(photoIds: number[]): Promise<any[]> {
+    try {
+      const { db } = await import('./db');
+      const { photos, events } = await import('../shared/schema');
+      const { eq, inArray } = await import('drizzle-orm');
+
+      const photosData = await db.select({
+        id: photos.id,
+        title: photos.title,
+        url: photos.url,
+        thumbnailUrl: photos.thumbnailUrl,
+        price: photos.price,
+        eventName: events.name,
+        isAvailable: sql<boolean>`${photos.status} = 'active'`
+      })
+      .from(photos)
+      .innerJoin(events, eq(events.id, photos.eventId))
+      .where(inArray(photos.id, photoIds));
+
+      return photosData.map(photo => ({
+        ...photo,
+        isAvailable: photo.isAvailable,
+        priceChanged: false, // TODO: Implement price change tracking
+        originalPrice: photo.price
+      }));
+    } catch (error) {
+      console.error('Failed to get cart photos details:', error);
+      return [];
+    }
+  }
+
+  private async getRecommendedPhotos(excludePhotoIds: number[], limit: number = 4): Promise<any[]> {
+    try {
+      const { db } = await import('./db');
+      const { photos, events } = await import('../shared/schema');
+      const { eq, not, inArray, sql } = await import('drizzle-orm');
+
+      const recommendedPhotos = await db.select({
+        id: photos.id,
+        title: photos.title,
+        thumbnailUrl: photos.thumbnailUrl,
+        price: photos.price,
+        eventName: events.name
+      })
+      .from(photos)
+      .innerJoin(events, eq(events.id, photos.eventId))
+      .where(not(inArray(photos.id, excludePhotoIds)))
+      .orderBy(sql`RANDOM()`)
+      .limit(limit);
+
+      return recommendedPhotos;
+    } catch (error) {
+      console.error('Failed to get recommended photos:', error);
+      return [];
+    }
+  }
+
+  private generateUrgencyOffer(reminderType: string): any {
+    const offers = {
+      '24hours': { discountPercent: 10, hours: 24 },
+      '3days': { discountPercent: 15, hours: 48 },
+      '7days': { discountPercent: 20, hours: 24 }
+    };
+
+    const offer = offers[reminderType as keyof typeof offers];
+    if (!offer) return null;
+
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + offer.hours);
+
+    return {
+      discountPercent: offer.discountPercent,
+      expiresAt,
+      offerCode: `SAVE${offer.discountPercent}${reminderType.toUpperCase()}`
+    };
   }
 
   async getAbandonedCartStats(): Promise<{

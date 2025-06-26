@@ -1794,6 +1794,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cart recovery endpoint
+  app.get("/cart/recover/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      // Find cart by recovery token (store tokens in abandoned_carts table)
+      const cart = await storage.getAbandonedCartByRecoveryToken(token);
+      
+      if (!cart || cart.converted) {
+        return res.redirect('/cart?error=invalid_recovery_token');
+      }
+
+      // Restore cart to session
+      const sessionId = req.session.id || `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Check photo availability and prices
+      const validPhotos = cart.photoIds; // Simplified for now
+      
+      // Restore valid photos to cart
+      if (validPhotos.length > 0) {
+        await storage.updateCart(sessionId, validPhotos);
+      }
+
+      // Redirect with recovery status
+      const params = new URLSearchParams();
+      if (cart.urgencyOffer && new Date() < new Date(cart.urgencyOffer.expiresAt)) {
+        params.set('offer_code', cart.urgencyOffer.offerCode);
+        params.set('discount', cart.urgencyOffer.discountPercent.toString());
+      }
+      
+      res.redirect(`/cart?recovered=true&${params.toString()}`);
+    } catch (error) {
+      console.error("Cart recovery error:", error);
+      res.redirect('/cart?error=recovery_failed');
+    }
+  });
+
+  // Checkout abandonment tracking
+  app.post("/api/track-checkout-abandonment", async (req, res) => {
+    try {
+      const { sessionId, stage, buyerEmail, buyerName } = req.body;
+      
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID required" });
+      }
+
+      const cart = await storage.getCart(sessionId);
+      if (!cart || cart.photoIds.length === 0) {
+        return res.status(404).json({ error: "Cart not found or empty" });
+      }
+
+      // Track checkout abandonment with stage information
+      await abandonedCartService.trackAbandonedCart({
+        sessionId,
+        buyerEmail,
+        buyerName,
+        photoIds: cart.photoIds,
+        total: parseFloat(cart.total.toString())
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Checkout abandonment tracking error:", error);
+      res.status(500).json({ error: "Failed to track abandonment" });
+    }
+  });
+
+  // Exit intent email capture
+  app.post("/api/capture-exit-intent", async (req, res) => {
+    try {
+      const { email, sessionId, source } = req.body;
+      
+      if (!email || !sessionId) {
+        return res.status(400).json({ error: "Email and session ID required" });
+      }
+
+      const cart = await storage.getCart(sessionId);
+      if (cart && cart.photoIds.length > 0) {
+        // Track as potential abandoned cart
+        await abandonedCartService.trackAbandonedCart({
+          sessionId,
+          buyerEmail: email,
+          photoIds: cart.photoIds,
+          total: parseFloat(cart.total.toString())
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Exit intent capture error:", error);
+      res.status(500).json({ error: "Failed to capture email" });
+    }
+  });
+
   // Register admin routes
   registerAdminRoutes(app);
   
