@@ -632,7 +632,6 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
-          </div>
         </ErrorBoundary>
       </div>
     </div>
