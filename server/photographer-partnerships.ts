@@ -80,12 +80,12 @@ export class PhotographerPartnershipsService {
       const existingPartnership = await db.query.photographerPartnerships?.findFirst({
         where: or(
           and(
-            eq(db.photographerPartnerships.photographer1Id, requesterId),
-            eq(db.photographerPartnerships.photographer2Id, partner.id)
+            eq(photographerPartnerships.photographer1Id, requesterId),
+            eq(photographerPartnerships.photographer2Id, partner.id)
           ),
           and(
-            eq(db.photographerPartnerships.photographer1Id, partner.id),
-            eq(db.photographerPartnerships.photographer2Id, requesterId)
+            eq(photographerPartnerships.photographer1Id, partner.id),
+            eq(photographerPartnerships.photographer2Id, requesterId)
           )
         )
       });
@@ -99,15 +99,15 @@ export class PhotographerPartnershipsService {
         where: and(
           or(
             and(
-              eq(db.partnershipRequests.requesterId, requesterId),
-              eq(db.partnershipRequests.partnerId, partner.id)
+              eq(partnershipRequests.requesterId, requesterId),
+              eq(partnershipRequests.partnerId, partner.id)
             ),
             and(
-              eq(db.partnershipRequests.requesterId, partner.id),
-              eq(db.partnershipRequests.partnerId, requesterId)
+              eq(partnershipRequests.requesterId, partner.id),
+              eq(partnershipRequests.partnerId, requesterId)
             )
           ),
-          eq(db.partnershipRequests.status, 'pending')
+          eq(partnershipRequests.status, 'pending')
         )
       });
 
@@ -116,7 +116,7 @@ export class PhotographerPartnershipsService {
       }
 
       // Create partnership request
-      await db.insert(db.partnershipRequests).values({
+      await db.insert(partnershipRequests).values({
         requesterId,
         partnerId: partner.id,
         status: 'pending',
@@ -233,7 +233,7 @@ export class PhotographerPartnershipsService {
       }
 
       // Create collaboration invite
-      const [invite] = await db.insert(db.collaborationInvites).values({
+      const [invite] = await db.insert(collaborationInvites).values({
         eventId,
         inviterId,
         inviteeId: partnerId,
