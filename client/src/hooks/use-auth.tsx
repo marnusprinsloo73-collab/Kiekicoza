@@ -29,25 +29,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkAuth = async () => {
     try {
-      console.log('Checking authentication...');
       const response = await fetch('/api/auth/me', {
         credentials: 'include',
         headers: {
           'Cache-Control': 'no-cache'
         }
       });
-      console.log('Auth response status:', response.status);
+      
       if (response.ok) {
         const userData = await response.json();
-        console.log('Auth successful, user data:', userData);
         setUser(userData);
+        return userData;
       } else {
-        console.log('Auth failed:', response.status);
         setUser(null);
+        return null;
       }
     } catch (error) {
       console.error('Auth check error:', error);
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }

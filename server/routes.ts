@@ -296,9 +296,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = parseInt(req.params.userId);
       const sessionUserId = req.session.userId!;
       
-      // Users can only access their own stats
+      // Users can only access their own stats unless admin
       if (userId !== sessionUserId) {
-        return res.status(403).json({ error: "Access denied" });
+        const user = await storage.getUser(sessionUserId);
+        if (!user || user.role !== 'admin') {
+          return res.status(403).json({ error: "Access denied" });
+        }
       }
 
       const events = await storage.getUserEvents(userId);

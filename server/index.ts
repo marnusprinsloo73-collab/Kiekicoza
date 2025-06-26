@@ -17,6 +17,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'kieki-secret-key',
   resave: false,
   saveUninitialized: false,
+  rolling: true, // Reset maxAge on each request
   store: new ConnectPgSimple({
     conString: process.env.DATABASE_URL,
     tableName: 'session',
@@ -25,7 +26,8 @@ app.use(session({
   cookie: {
     secure: false, // Set to true in production with HTTPS
     httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    sameSite: 'lax' // Improve session persistence
   }
 }));
 
