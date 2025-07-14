@@ -42,7 +42,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
 
       const eventData = event[0];
-      if (eventData.userId !== inviterId) {
+      if (eventData.organizerId !== inviterId) {
         // Check if user is a collaborator with invite permissions
         const collaborator = await db.select().from(eventCollaborators)
           .where(and(

@@ -27,14 +27,23 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
 
   const inviteMutation = useMutation({
     mutationFn: async (data: { inviteeEmails: string[]; message?: string }) => {
+      console.log('Sending invitations:', data);
       // Send individual invitations for each email
       const results = await Promise.allSettled(
-        data.inviteeEmails.map(email => 
-          apiRequest(`/api/events/${eventId}/invite`, {
-            method: 'POST',
-            body: JSON.stringify({ inviteeEmail: email, message: data.message })
-          })
-        )
+        data.inviteeEmails.map(async email => {
+          console.log(`Sending invitation to: ${email}`);
+          try {
+            const response = await apiRequest(`/api/events/${eventId}/invite`, {
+              method: 'POST',
+              body: JSON.stringify({ inviteeEmail: email, message: data.message })
+            });
+            console.log(`Invitation sent to ${email}:`, response);
+            return response;
+          } catch (error) {
+            console.error(`Failed to send invitation to ${email}:`, error);
+            throw error;
+          }
+        })
       );
       return results;
     },
