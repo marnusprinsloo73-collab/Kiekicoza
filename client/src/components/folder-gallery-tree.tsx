@@ -194,22 +194,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           {/* Name */}
           <span className="flex-1 text-sm font-medium">{node.name}</span>
           
-          {/* Add button for folders when user is photographer */}
-          {isPhotographerView && node.type === 'folder' && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 px-2 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                setParentFolderId(node.id);
-                setCreateDialogOpen(true);
-              }}
-            >
-              <Plus className="w-3 h-3 mr-1" />
-              Add
-            </Button>
-          )}
+
           
           {/* Photographer indicator */}
           {node.photographerId && (

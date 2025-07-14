@@ -883,24 +883,22 @@ export class DatabaseStorage implements IStorage {
 
   async getEventCollaborators(eventId: number): Promise<any[]> {
     try {
-      // Use raw SQL to avoid Drizzle ORM issues
-      const query = `
+      // Use Drizzle SQL template for proper parameter binding
+      const result = await db.execute(sql`
         SELECT 
           ec.id,
-          ec.photographer_id as "photographerId",
+          ec.photographer_id as photographerId,
           ec.role,
           ec.status,
-          ec.joined_at as "joinedAt",
-          u.first_name as "firstName",
-          u.last_name as "lastName",
+          ec.joined_at as joinedAt,
+          u.first_name as firstName,
+          u.last_name as lastName,
           u.email
         FROM event_collaborators ec
         JOIN users u ON ec.photographer_id = u.id
-        WHERE ec.event_id = $1 AND ec.status = $2
+        WHERE ec.event_id = ${eventId} AND ec.status = 'active'
         ORDER BY ec.joined_at DESC
-      `;
-      
-      const result = await db.execute(sql.raw(query, [eventId, 'active']));
+      `);
       return result.rows;
     } catch (error) {
       console.error('Error fetching event collaborators:', error);
