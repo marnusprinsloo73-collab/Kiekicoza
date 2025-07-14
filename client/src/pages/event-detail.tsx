@@ -96,7 +96,7 @@ export default function EventDetail() {
 
   // Check if user is event organizer or collaborator
   const isEventOrganizer = Boolean(user && event && event.organizerId === user.id);
-  const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.photographerId === user.id));
+  const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.photographerid === user.id));
   const canManagePhotos = Boolean(isPhotographer && user && event && (
     isEventOrganizer || 
     isEventCollaborator ||
@@ -321,7 +321,7 @@ export default function EventDetail() {
         </div>
 
         {/* Event Collaborators Section - only visible to event participants */}
-        {isAuthenticated && user && (user.id === event.organizerId || event.collaboratorIds?.includes(user.id)) && (
+        {isAuthenticated && user && (user.id === event.organizerId || isEventCollaborator) && (
           <div className="mb-8">
             <EventCollaborators 
               eventId={parseInt(id!)} 
@@ -332,7 +332,7 @@ export default function EventDetail() {
         )}
 
         {/* Photographer Tools Section */}
-        {isAuthenticated && user && isPhotographer && (user.id === event.organizerId || event.collaboratorIds?.includes(user.id)) && (
+        {isAuthenticated && user && isPhotographer && (user.id === event.organizerId || isEventCollaborator) && (
           <div className="mb-8">
             <Tabs defaultValue="folders" className="w-full">
               <TabsList className="grid w-full grid-cols-2">

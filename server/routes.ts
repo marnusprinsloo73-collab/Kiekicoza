@@ -974,7 +974,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const collaborators = await storage.getEventCollaborators(eventId);
       console.log(`Fetched ${collaborators.length} collaborators for event ${eventId}`);
-      res.json(collaborators);
+      
+      // Return in the format expected by EventCollaborators component
+      res.json({
+        eventId,
+        eventName: event.name,
+        collaborators: collaborators.map(collab => ({
+          id: collab.id,
+          role: collab.role,
+          permissions: collab.role, // Using role as permissions for simplicity
+          joinedAt: collab.joinedAt,
+          status: collab.status,
+          userId: collab.photographerid, // Map photographerid to userId for frontend
+          email: collab.email,
+          firstName: collab.firstName,
+          lastName: collab.lastName
+        })),
+        pendingInvites: [], // TODO: Implement pending invites if needed
+        isOwner: isOrganizer
+      });
     } catch (error) {
       console.error("Fetch collaborators error:", error);
       res.status(500).json({ error: "Failed to fetch collaborators" });
