@@ -151,7 +151,7 @@ export function PhotographerFolderModal({
                 </h4>
                 <ul className="text-sm text-blue-800 dark:text-blue-200 mt-1 space-y-1">
                   <li>• Only you can upload photos to this folder</li>
-                  <li>• Automatic sales attribution (85% revenue share)</li>
+                  <li>• Automatic sales attribution and earnings</li>
                   <li>• Isolated photo management and tracking</li>
                   <li>• Professional photographer identification</li>
                 </ul>

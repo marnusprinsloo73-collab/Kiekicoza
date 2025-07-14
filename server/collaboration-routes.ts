@@ -161,8 +161,7 @@ export function registerCollaborationRoutes(app: Express) {
         permissions: {
           canUpload: true,
           canManageFolders: role === 'owner',
-          canInviteOthers: role === 'owner',
-          revenueShare: 85
+          canInviteOthers: role === 'owner'
         },
         message,
         acceptUrl,

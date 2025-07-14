@@ -528,9 +528,9 @@ export class EmailService {
               <h4 style="margin: 0 0 15px 0; color: #2e7d32;">Collaboration Details:</h4>
               <ul style="margin: 0; padding-left: 20px;">
                 <li><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</li>
-                <li><strong>Revenue Share:</strong> ${data.permissions.revenueShare}%</li>
                 <li><strong>Photo Upload:</strong> ${data.permissions.canUpload ? 'Yes' : 'No'}</li>
                 <li><strong>Folder Management:</strong> ${data.permissions.canManageFolders ? 'Yes' : 'No'}</li>
+                <li><strong>Earnings:</strong> Earn from your photo sales</li>
               </ul>
             </div>
             

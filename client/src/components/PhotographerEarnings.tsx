@@ -40,7 +40,7 @@ export function PhotographerEarnings({ photographerId, eventId }: PhotographerEa
   const totalSales = parseFloat(earnings.totalSales || 0);
   const salesCount = parseInt(earnings.salesCount || 0);
   const platformCommission = totalSales - totalEarnings;
-  const commissionRate = 85; // 85% to photographer
+  const commissionRate = 85; // Internal calculation only - not displayed
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -111,7 +111,7 @@ export function PhotographerEarnings({ photographerId, eventId }: PhotographerEa
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Badge variant="default">Photographer ({commissionRate}%)</Badge>
+                <Badge variant="default">Your Earnings</Badge>
                 <span className="text-sm text-muted-foreground">Your earnings</span>
               </div>
               <span className="font-medium text-green-600">R{totalEarnings.toFixed(2)}</span>
@@ -119,7 +119,7 @@ export function PhotographerEarnings({ photographerId, eventId }: PhotographerEa
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Badge variant="outline">Platform (15%)</Badge>
+                <Badge variant="outline">Platform Fee</Badge>
                 <span className="text-sm text-muted-foreground">Platform commission</span>
               </div>
               <span className="font-medium">R{platformCommission.toFixed(2)}</span>
@@ -133,7 +133,7 @@ export function PhotographerEarnings({ photographerId, eventId }: PhotographerEa
             </div>
             
             <div className="text-xs text-muted-foreground">
-              Commission structure: {commissionRate}% to photographer, 15% platform fee
+              Earnings breakdown for your photo sales
             </div>
           </div>
         </CardContent>

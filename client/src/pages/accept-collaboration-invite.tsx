@@ -289,7 +289,7 @@ export default function AcceptCollaborationInvite() {
             <ul className="text-[#6C757D] space-y-1 text-sm">
               <li>• Create and manage your own folders</li>
               <li>• Upload photos to your folders</li>
-              <li>• Earn 85% revenue share from your photo sales</li>
+              <li>• Earn from your photo sales</li>
               <li>• Access collaboration tools and features</li>
             </ul>
           </div>

@@ -20,6 +20,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Email invites for event collaboration using custom SMTP setup
 - **NEW**: Partnership management with search, recommendations, and email workflows
 - **NEW**: Collaboration invite system with role-based permissions and revenue sharing
+- **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
@@ -31,7 +32,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **Analytics**: Real-time photographer earnings and sales tracking
 
 ## Key Features
-- Multi-photographer collaboration and revenue sharing (85%/15% split)
+- Multi-photographer collaboration and revenue sharing
 - Advanced abandoned cart recovery with email automation
 - Interactive dashboard analytics with modal breakdowns
 - Cart recovery system with secure token-based restoration
