@@ -251,7 +251,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             <Folder className="w-5 h-5" />
             Event Structure
           </CardTitle>
-          {isPhotographerView && (
+          {(isPhotographerView || canManageEvent) && (
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button 
