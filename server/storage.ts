@@ -893,8 +893,7 @@ export class DatabaseStorage implements IStorage {
           ec.joined_at as "joinedAt",
           u.first_name as "firstName",
           u.last_name as "lastName",
-          u.email,
-          u.profile_image_url as "profileImageUrl"
+          u.email
         FROM event_collaborators ec
         JOIN users u ON ec.photographer_id = u.id
         WHERE ec.event_id = $1 AND ec.status = $2
