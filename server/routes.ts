@@ -685,10 +685,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contentType: uploadResult.contentType
       });
       
-      // Verify user owns the event
+      // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(photoData.eventId);
-      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
-        return res.status(403).json({ error: "Access denied" });
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Check if user is organizer or collaborator
+      const isOrganizer = event.organizerId === userId;
+      const isCollaborator = await db.select()
+        .from(eventCollaborators)
+        .where(and(
+          eq(eventCollaborators.eventId, photoData.eventId),
+          eq(eventCollaborators.photographerId, userId),
+          eq(eventCollaborators.status, "active")
+        ))
+        .limit(1);
+
+      if (!isOrganizer && isCollaborator.length === 0) {
+        return res.status(403).json({ error: "Access denied - only event collaborators can upload photos" });
+      }
+      
+      // If uploading to a folder, verify the user owns the folder
+      if (photoData.folderId) {
+        const folder = await storage.getFolder(photoData.folderId);
+        if (!folder || (folder.photographerId !== userId && !isOrganizer)) {
+          return res.status(403).json({ error: "Access denied - can only upload to your own folders" });
+        }
       }
       
       const photo = await storage.createPhoto(photoData);
@@ -747,8 +770,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(folderData.eventId);
-      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
-        return res.status(403).json({ error: "Access denied" });
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Check if user is organizer or collaborator
+      const isOrganizer = event.organizerId === userId;
+      const isCollaborator = await db.select()
+        .from(eventCollaborators)
+        .where(and(
+          eq(eventCollaborators.eventId, folderData.eventId),
+          eq(eventCollaborators.photographerId, userId),
+          eq(eventCollaborators.status, "active")
+        ))
+        .limit(1);
+
+      if (!isOrganizer && isCollaborator.length === 0) {
+        return res.status(403).json({ error: "Access denied - only event collaborators can create folders" });
       }
       
       const folder = await storage.createFolder(folderData);

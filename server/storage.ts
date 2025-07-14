@@ -1,6 +1,6 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
-  photoOrders, photoDownloads, abandonedCarts, adminLogs,
+  photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,

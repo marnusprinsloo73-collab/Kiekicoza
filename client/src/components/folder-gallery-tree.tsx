@@ -194,6 +194,23 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           {/* Name */}
           <span className="flex-1 text-sm font-medium">{node.name}</span>
           
+          {/* Add button for folders when user is photographer */}
+          {isPhotographerView && node.type === 'folder' && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                setParentFolderId(node.id);
+                setCreateDialogOpen(true);
+              }}
+            >
+              <Plus className="w-3 h-3 mr-1" />
+              Add
+            </Button>
+          )}
+          
           {/* Photographer indicator */}
           {node.photographerId && (
             <div className="flex items-center gap-1 text-xs text-gray-500">
@@ -259,7 +276,20 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New Item</DialogTitle>
+                  <DialogTitle>Create New {parentFolderId ? 'Sub-' : ''}Item</DialogTitle>
+                  {parentFolderId && (
+                    <div className="flex items-center justify-between text-sm text-gray-500 mt-1">
+                      <span>Creating under: {allFolders.find(f => f.id === parentFolderId)?.name}</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => setParentFolderId(null)}
+                      >
+                        Create at root
+                      </Button>
+                    </div>
+                  )}
                 </DialogHeader>
                 <div className="space-y-4">
                   <div>
@@ -308,7 +338,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
                       disabled={createItemMutation.isPending}
                       className="flex-1"
                     >
-                      {createItemMutation.isPending ? "Creating..." : "Create"}
+                      {createItemMutation.isPending ? "Creating..." : `Create ${newItemType === 'folder' ? 'Folder' : 'Gallery'}`}
                     </Button>
                     <Button
                       variant="outline"
