@@ -228,15 +228,7 @@ export default function SearchPage() {
                       />
                     </div>
 
-                    {/* Tags */}
-                    <div className="space-y-2">
-                      <Label>Tags</Label>
-                      <Input
-                        placeholder="wedding, portrait, sports..."
-                        value={filters.tags}
-                        onChange={(e) => setFilters({...filters, tags: e.target.value})}
-                      />
-                    </div>
+
                   </div>
                 </div>
               )}

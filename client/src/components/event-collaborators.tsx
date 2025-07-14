@@ -328,10 +328,6 @@ export function EventCollaborators({ eventId, eventName, isOwner }: EventCollabo
           <h4 className="font-semibold text-[#2C3E50] mb-2">Collaboration Benefits</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-[#6C757D]">
             <div className="flex items-center">
-              <Star className="w-4 h-4 mr-2 text-[#F39C12]" />
-              Photographers earn from their sales
-            </div>
-            <div className="flex items-center">
               <CheckCircle className="w-4 h-4 mr-2 text-[#F39C12]" />
               Individual folder management
             </div>

@@ -193,7 +193,7 @@ export function registerCollaborationRoutes(app: Express) {
           canUpload: true,
           canManageFolders: role === 'owner',
           canInviteOthers: role === 'owner',
-          revenueShare: 85 // Standard revenue share
+          revenueShare: 0 // Revenue share not displayed to users
         },
         message,
         acceptUrl,
@@ -804,7 +804,7 @@ export function registerCollaborationRoutes(app: Express) {
       const photoData = photo[0];
       const photographerId = photoData.photographerId || photoData.uploaderId;
 
-      // Calculate commission (85% to photographer, 15% to platform)
+      // Calculate commission (commission rate configured internally)
       const commissionRate = 85.00;
       const photographerEarnings = (parseFloat(saleAmount) * commissionRate) / 100;
       const platformCommission = parseFloat(saleAmount) - photographerEarnings;
@@ -861,6 +861,28 @@ export function registerCollaborationRoutes(app: Express) {
     } catch (error) {
       console.error('Error fetching photographer earnings:', error);
       res.status(500).json({ error: 'Failed to fetch photographer earnings' });
+    }
+  });
+
+  // Test email endpoint (for debugging)
+  app.post('/api/test-email', requireAuth, async (req, res) => {
+    try {
+      const { recipientEmail } = req.body;
+      
+      if (!recipientEmail) {
+        return res.status(400).json({ error: "Recipient email is required" });
+      }
+
+      const emailSent = await emailService.sendTestEmail(recipientEmail);
+      
+      if (emailSent) {
+        res.json({ success: true, message: "Test email sent successfully" });
+      } else {
+        res.status(500).json({ error: "Failed to send test email" });
+      }
+    } catch (error) {
+      console.error("Error sending test email:", error);
+      res.status(500).json({ error: "Failed to send test email" });
     }
   });
 }

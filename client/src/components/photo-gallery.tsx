@@ -196,18 +196,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 <p className="text-sm font-medium text-[#2C3E50] truncate">
                   {photo.title}
                 </p>
-                {photo.tags && photo.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {photo.tags.slice(0, 2).map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-xs bg-[#F8F9FA] text-[#6C757D] px-2 py-1 rounded"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
+
               </div>
             )}
           </div>

@@ -155,18 +155,7 @@ export function PhotoModal({
                 </div>
               )}
 
-              {photo.tags && photo.tags.length > 0 && (
-                <div>
-                  <span className="text-[#6C757D] block mb-2">Tags:</span>
-                  <div className="flex flex-wrap gap-1">
-                    {photo.tags.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="text-xs">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
+
             </div>
 
             {/* Purchase Options */}

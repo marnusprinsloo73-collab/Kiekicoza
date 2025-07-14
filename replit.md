@@ -21,6 +21,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Partnership management with search, recommendations, and email workflows
 - **NEW**: Collaboration invite system with role-based permissions and revenue sharing
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
+- **REMOVED**: All tag-related UI elements from customer-facing interfaces (event cards, event details, photo modal, search filters, create/edit event forms)
+- **UPDATED**: Removed commission rate references from collaboration invitation benefits and UI
 - **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
 
 ## Project Architecture

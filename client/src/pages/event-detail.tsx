@@ -262,15 +262,7 @@ export default function EventDetail() {
                 </p>
               )}
 
-              {event.tags && event.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {event.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="text-xs">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
+
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">

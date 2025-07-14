@@ -289,7 +289,6 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
             <ul className="text-sm text-[#6C757D] space-y-1">
               <li>• Create and manage their own folders</li>
               <li>• Upload photos to assigned folders</li>
-              <li>• Earn from photo sales</li>
               <li>• Access real-time analytics and reporting</li>
             </ul>
           </div>

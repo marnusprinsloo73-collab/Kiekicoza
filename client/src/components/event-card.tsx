@@ -90,20 +90,7 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         </div>
 
-        {event.tags && event.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-4">
-            {event.tags.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs">
-                {tag}
-              </Badge>
-            ))}
-            {event.tags.length > 3 && (
-              <Badge variant="secondary" className="text-xs">
-                +{event.tags.length - 3} more
-              </Badge>
-            )}
-          </div>
-        )}
+
         
         <div className="flex gap-2">
           <Button asChild className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90">
