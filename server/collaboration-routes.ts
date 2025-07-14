@@ -29,6 +29,64 @@ function requirePhotographer(req: any, res: any, next: any) {
 export function registerCollaborationRoutes(app: Express) {
   // Event Collaboration Invitation Routes
   
+  // Get invitation details for display
+  app.get('/api/events/:eventId/invite-details/:token', async (req, res) => {
+    try {
+      const { eventId, token } = req.params;
+
+      // Find the invitation with event and inviter details
+      const invitation = await db.select({
+        id: collaboratorInvites.id,
+        eventId: collaboratorInvites.eventId,
+        inviterUserId: collaboratorInvites.inviterUserId,
+        inviteeEmail: collaboratorInvites.inviteeEmail,
+        status: collaboratorInvites.status,
+        expiresAt: collaboratorInvites.expiresAt,
+        createdAt: collaboratorInvites.createdAt,
+        message: collaboratorInvites.message,
+        eventName: events.name,
+        eventDate: events.startDate,
+        location: events.location,
+        inviterFirstName: users.firstName,
+        inviterLastName: users.lastName,
+        inviterEmail: users.email
+      })
+      .from(collaboratorInvites)
+      .leftJoin(events, eq(collaboratorInvites.eventId, events.id))
+      .leftJoin(users, eq(collaboratorInvites.inviterUserId, users.id))
+      .where(and(
+        eq(collaboratorInvites.eventId, parseInt(eventId)),
+        eq(collaboratorInvites.inviteToken, token)
+      ))
+      .limit(1);
+
+      if (!invitation.length) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      const invite = invitation[0];
+      const inviterName = `${invite.inviterFirstName || ''} ${invite.inviterLastName || ''}`.trim() || invite.inviterEmail;
+
+      res.json({
+        id: invite.id,
+        eventId: invite.eventId,
+        inviterUserId: invite.inviterUserId,
+        inviteeEmail: invite.inviteeEmail,
+        status: invite.status,
+        expiresAt: invite.expiresAt,
+        createdAt: invite.createdAt,
+        message: invite.message,
+        eventName: invite.eventName,
+        eventDate: invite.eventDate,
+        location: invite.location,
+        inviterName
+      });
+    } catch (error) {
+      console.error("Error getting invitation details:", error);
+      res.status(500).json({ error: "Failed to get invitation details" });
+    }
+  });
+  
   // Send collaboration invitation to email
   app.post('/api/events/:eventId/invite', requireAuth, async (req, res) => {
     try {

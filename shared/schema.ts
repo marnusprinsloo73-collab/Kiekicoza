@@ -268,6 +268,7 @@ export const collaboratorInvites = pgTable("collaborator_invites", {
   inviteeUserId: integer("invitee_user_id"), // null if user doesn't exist yet
   status: text("status").notNull().default("pending"), // "pending", "accepted", "declined"
   inviteToken: text("invite_token").notNull().unique(),
+  message: text("message"), // optional message from inviter
   expiresAt: timestamp("expires_at").notNull(),
   respondedAt: timestamp("responded_at"),
   createdAt: timestamp("created_at").defaultNow(),
