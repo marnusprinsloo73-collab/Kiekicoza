@@ -5,10 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, Mail, MessageCircle, Users, CalendarDays } from 'lucide-react';
+import { UserPlus, Mail, MessageCircle, Users, CalendarDays, X, Plus } from 'lucide-react';
 
 interface CollaborationInviteModalProps {
   eventId: number;
@@ -18,42 +19,64 @@ interface CollaborationInviteModalProps {
 
 export function CollaborationInviteModal({ eventId, eventName, trigger }: CollaborationInviteModalProps) {
   const [open, setOpen] = useState(false);
-  const [inviteeEmail, setInviteeEmail] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [emailList, setEmailList] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const inviteMutation = useMutation({
-    mutationFn: async (data: { inviteeEmail: string; message?: string }) => {
-      return await apiRequest(`/api/events/${eventId}/invite`, {
-        method: 'POST',
-        body: JSON.stringify(data)
-      });
+    mutationFn: async (data: { inviteeEmails: string[]; message?: string }) => {
+      // Send individual invitations for each email
+      const results = await Promise.allSettled(
+        data.inviteeEmails.map(email => 
+          apiRequest(`/api/events/${eventId}/invite`, {
+            method: 'POST',
+            body: JSON.stringify({ inviteeEmail: email, message: data.message })
+          })
+        )
+      );
+      return results;
     },
-    onSuccess: () => {
-      toast({
-        title: "Invitation Sent!",
-        description: `Collaboration invitation sent to ${inviteeEmail}`,
-      });
+    onSuccess: (results) => {
+      const successCount = results.filter(r => r.status === 'fulfilled').length;
+      const failedCount = results.filter(r => r.status === 'rejected').length;
+      
+      if (failedCount === 0) {
+        toast({
+          title: "Invitations Sent!",
+          description: `Successfully sent ${successCount} collaboration invitation${successCount > 1 ? 's' : ''}`,
+        });
+      } else {
+        toast({
+          title: "Partial Success",
+          description: `${successCount} invitations sent successfully, ${failedCount} failed`,
+          variant: failedCount > successCount ? "destructive" : "default",
+        });
+      }
+      
       setOpen(false);
-      setInviteeEmail('');
+      setEmailInput('');
+      setEmailList([]);
       setMessage('');
       // Invalidate collaborators query to refresh the list
       queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/collaborators`] });
     },
     onError: (error: any) => {
-      console.error('Error sending invitation:', error);
+      console.error('Error sending invitations:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to send invitation",
+        description: error.message || "Failed to send invitations",
         variant: "destructive",
       });
     }
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const addEmail = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteeEmail.trim()) {
+    const input = emailInput.trim();
+    
+    if (!input) {
       toast({
         title: "Error",
         description: "Please enter an email address",
@@ -62,16 +85,70 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
       return;
     }
 
-    if (!inviteeEmail.includes('@')) {
+    // Support comma-separated emails
+    const emails = input.split(',').map(email => email.trim()).filter(Boolean);
+    let addedCount = 0;
+    let duplicateCount = 0;
+    let invalidCount = 0;
+
+    emails.forEach(email => {
+      if (!email.includes('@')) {
+        invalidCount++;
+        return;
+      }
+
+      if (emailList.includes(email)) {
+        duplicateCount++;
+        return;
+      }
+
+      setEmailList(prev => [...prev, email]);
+      addedCount++;
+    });
+
+    if (addedCount > 0) {
+      toast({
+        title: "Success",
+        description: `Added ${addedCount} email${addedCount > 1 ? 's' : ''}`,
+      });
+    }
+
+    if (duplicateCount > 0) {
+      toast({
+        title: "Info",
+        description: `${duplicateCount} email${duplicateCount > 1 ? 's' : ''} already in the list`,
+        variant: "default",
+      });
+    }
+
+    if (invalidCount > 0) {
+      toast({
+        title: "Warning",
+        description: `${invalidCount} invalid email${invalidCount > 1 ? 's' : ''} skipped`,
+        variant: "destructive",
+      });
+    }
+
+    setEmailInput('');
+  };
+
+  const removeEmail = (emailToRemove: string) => {
+    setEmailList(emailList.filter(email => email !== emailToRemove));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (emailList.length === 0) {
       toast({
         title: "Error",
-        description: "Please enter a valid email address",
+        description: "Please add at least one email address",
         variant: "destructive",
       });
       return;
     }
 
-    inviteMutation.mutate({ inviteeEmail, message });
+    inviteMutation.mutate({ inviteeEmails: emailList, message });
   };
 
   return (
@@ -88,7 +165,7 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
         <DialogHeader>
           <DialogTitle className="flex items-center text-[#2C3E50]">
             <Users className="w-5 h-5 mr-2 text-[#F39C12]" />
-            Invite Collaborator
+            Invite Collaborators
           </DialogTitle>
         </DialogHeader>
         
@@ -99,26 +176,74 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
               <span className="font-semibold text-[#2C3E50]">{eventName}</span>
             </div>
             <p className="text-sm text-[#6C757D]">
-              Invite a photographer to collaborate on this event. They'll be able to create folders, upload photos, and earn revenue from their contributions.
+              Invite photographers to collaborate on this event. They'll be able to create folders, upload photos, and earn revenue from their contributions.
             </p>
           </CardContent>
         </Card>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="inviteeEmail" className="flex items-center text-[#2C3E50]">
+            <Label htmlFor="emailInput" className="flex items-center text-[#2C3E50]">
               <Mail className="w-4 h-4 mr-2 text-[#F39C12]" />
-              Email Address *
+              Email Addresses *
             </Label>
-            <Input
-              id="inviteeEmail"
-              type="email"
-              value={inviteeEmail}
-              onChange={(e) => setInviteeEmail(e.target.value)}
-              placeholder="photographer@example.com"
-              required
-              className="focus:border-[#F39C12] focus:ring-[#F39C12]"
-            />
+            <p className="text-xs text-[#6C757D] mb-2">
+              Add single email or multiple emails separated by commas
+            </p>
+            <div className="flex gap-2">
+              <Input
+                id="emailInput"
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="photographer@example.com or email1@example.com, email2@example.com"
+                className="focus:border-[#F39C12] focus:ring-[#F39C12]"
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter') {
+                    addEmail(e);
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                onClick={addEmail}
+                variant="outline"
+                size="sm"
+                className="px-3"
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            {/* Email List */}
+            {emailList.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm text-[#6C757D]">
+                  Added Emails ({emailList.length})
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {emailList.map((email, index) => (
+                    <Badge
+                      key={index}
+                      variant="secondary"
+                      className="bg-[#F39C12]/10 text-[#F39C12] border-[#F39C12]/20 px-3 py-1"
+                    >
+                      <Mail className="w-3 h-3 mr-1" />
+                      {email}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeEmail(email)}
+                        className="ml-1 h-4 w-4 p-0 hover:bg-red-100"
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -157,10 +282,13 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
             </Button>
             <Button
               type="submit"
-              disabled={inviteMutation.isPending}
+              disabled={inviteMutation.isPending || emailList.length === 0}
               className="bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
-              {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
+              {inviteMutation.isPending 
+                ? 'Sending...' 
+                : `Send Invitation${emailList.length > 1 ? 's' : ''} (${emailList.length})`
+              }
             </Button>
           </div>
         </form>
