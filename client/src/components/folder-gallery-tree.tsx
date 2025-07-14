@@ -256,17 +256,17 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
               <DialogTrigger asChild>
                 <Button 
                   size="sm" 
-                  variant="outline"
-                  className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white"
+                  variant="ghost"
+                  className="text-[#F39C12] hover:bg-[#F39C12] hover:text-white"
                   onClick={() => setParentFolderId(null)}
                 >
                   <Plus className="w-4 h-4 mr-1" />
-                  Add Folder
+                  Add
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New {parentFolderId ? 'Sub-' : ''}Item</DialogTitle>
+                  <DialogTitle>Create New Item</DialogTitle>
                   {parentFolderId && (
                     <div className="flex items-center justify-between text-sm text-gray-500 mt-1">
                       <span>Creating under: {allFolders.find(f => f.id === parentFolderId)?.name}</span>
@@ -326,9 +326,9 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
                     <Button
                       onClick={handleCreateItem}
                       disabled={createItemMutation.isPending}
-                      className="flex-1"
+                      className="flex-1 bg-[#F39C12] hover:bg-[#E67E22] text-white"
                     >
-                      {createItemMutation.isPending ? "Creating..." : `Create ${newItemType === 'folder' ? 'Folder' : 'Gallery'}`}
+                      {createItemMutation.isPending ? "Creating..." : "Create"}
                     </Button>
                     <Button
                       variant="outline"
