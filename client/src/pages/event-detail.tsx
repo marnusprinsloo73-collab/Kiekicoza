@@ -60,6 +60,12 @@ export default function EventDetail() {
     enabled: !!id,
   });
 
+  // Fetch event collaborators
+  const { data: collaborators = [] } = useQuery<any[]>({
+    queryKey: [`/api/events/${id}/collaborators`],
+    enabled: !!id,
+  });
+
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
     mutationFn: async (photoId: number) => {
@@ -86,9 +92,12 @@ export default function EventDetail() {
     }
   });
 
-  // Check if user is event organizer or can manage photos
+  // Check if user is event organizer or collaborator
+  const isEventOrganizer = Boolean(user && event && event.organizerId === user.id);
+  const isEventCollaborator = Boolean(user && collaborators.some(collab => collab.photographerId === user.id));
   const canManagePhotos = Boolean(isPhotographer && user && event && (
-    event.organizerId === user.id || 
+    isEventOrganizer || 
+    isEventCollaborator ||
     photos.some(photo => photo.uploaderId === user.id)
   ));
 
@@ -366,7 +375,7 @@ export default function EventDetail() {
             <FolderGalleryTree
               eventId={parseInt(id!)}
               onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
-              isPhotographerView={Boolean(isAuthenticated && user && (user.id === event.organizerId || (event.collaboratorIds || []).includes(user.id)))}
+              isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || isEventCollaborator))}
             />
           </div>
 

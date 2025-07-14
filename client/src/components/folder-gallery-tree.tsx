@@ -254,7 +254,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="w-4 h-4 mr-1" />
-                  Add
+                  Add Folder
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -266,7 +266,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
                     <Label htmlFor="itemName">Name</Label>
                     <Input
                       id="itemName"
-                      placeholder="Enter name..."
+                      placeholder="Enter folder or gallery name..."
                       value={newItemName}
                       onChange={(e) => setNewItemName(e.target.value)}
                     />
@@ -330,7 +330,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             <Folder className="w-12 h-12 mx-auto mb-4 text-gray-300" />
             <p>No folders or galleries yet</p>
             {isPhotographerView && (
-              <p className="text-sm mt-2">Click "Add" to create your first folder or gallery</p>
+              <p className="text-sm mt-2">Click "Add Folder" to create your first folder or gallery</p>
             )}
           </div>
         ) : (

@@ -915,7 +915,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(eventId);
-      if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Check if user is organizer or collaborator
+      const isOrganizer = event.organizerId === userId;
+      const isCollaborator = await db.select()
+        .from(eventCollaborators)
+        .where(and(
+          eq(eventCollaborators.eventId, eventId),
+          eq(eventCollaborators.photographerId, userId),
+          eq(eventCollaborators.status, "active")
+        ))
+        .limit(1);
+
+      if (!isOrganizer && isCollaborator.length === 0) {
         return res.status(403).json({ error: "Access denied" });
       }
 
