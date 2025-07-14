@@ -1,6 +1,11 @@
 import type { Express } from "express";
 import { photographerPartnershipsService } from "./photographer-partnerships";
 import { emailService } from "./email-service";
+import { db } from "./db";
+import { events, users, eventCollaborators, collaboratorInvites } from "../shared/schema";
+import { eq, and } from "drizzle-orm";
+import type { InsertEventCollaborator, InsertCollaboratorInvite } from "../shared/schema";
+import crypto from "crypto";
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.user) {
@@ -17,6 +22,327 @@ function requirePhotographer(req: any, res: any, next: any) {
 }
 
 export function registerCollaborationRoutes(app: Express) {
+  // Event Collaboration Invitation Routes
+  
+  // Send collaboration invitation to email
+  app.post('/api/events/:eventId/invite', requireAuth, async (req, res) => {
+    try {
+      const { eventId } = req.params;
+      const { inviteeEmail, message, role = 'collaborator' } = req.body;
+      const inviterId = req.user.id;
+
+      if (!inviteeEmail) {
+        return res.status(400).json({ error: "Invitee email is required" });
+      }
+
+      // Check if inviter has permission to invite others to this event
+      const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
+      if (!event.length) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const eventData = event[0];
+      if (eventData.userId !== inviterId) {
+        // Check if user is a collaborator with invite permissions
+        const collaborator = await db.select().from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, parseInt(eventId)),
+            eq(eventCollaborators.photographerId, inviterId)
+          )).limit(1);
+
+        if (!collaborator.length) {
+          return res.status(403).json({ error: "Not authorized to invite to this event" });
+        }
+      }
+
+      // Generate unique invite token
+      const inviteToken = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiry
+
+      // Check if user already exists
+      const existingUser = await db.select().from(users).where(eq(users.email, inviteeEmail)).limit(1);
+      const inviteeUserId = existingUser.length ? existingUser[0].id : null;
+
+      // Create invitation
+      const invitation: InsertCollaboratorInvite = {
+        eventId: parseInt(eventId),
+        inviterUserId: inviterId,
+        inviteeEmail,
+        inviteeUserId,
+        inviteToken,
+        expiresAt,
+        status: 'pending'
+      };
+
+      await db.insert(collaboratorInvites).values(invitation);
+
+      // Get inviter details
+      const inviter = await db.select().from(users).where(eq(users.id, inviterId)).limit(1);
+      const inviterName = inviter[0] ? `${inviter[0].firstName || ''} ${inviter[0].lastName || ''}`.trim() || inviter[0].email : 'Unknown';
+
+      // Send invitation email
+      const baseUrl = process.env.REPLIT_DOMAINS 
+        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+        : 'http://localhost:5000';
+
+      const acceptUrl = `${baseUrl}/events/${eventId}/accept-invite/${inviteToken}`;
+
+      const emailData = {
+        inviterName,
+        partnerName: inviteeEmail,
+        eventName: eventData.name,
+        eventDate: eventData.date,
+        location: eventData.location,
+        role,
+        permissions: {
+          canUpload: true,
+          canManageFolders: role === 'owner',
+          canInviteOthers: role === 'owner',
+          revenueShare: 85
+        },
+        message,
+        acceptUrl,
+        expiresAt,
+        eventDetails: {
+          description: eventData.description,
+          coverImageUrl: eventData.coverImageUrl,
+          estimatedPhotos: 100 // Could be calculated from existing photos
+        }
+      };
+
+      const emailSent = await emailService.sendCollaborationInvite(emailData);
+      
+      if (!emailSent) {
+        return res.status(500).json({ error: "Failed to send invitation email" });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Collaboration invitation sent successfully",
+        inviteToken,
+        expiresAt 
+      });
+    } catch (error) {
+      console.error("Error sending collaboration invitation:", error);
+      res.status(500).json({ error: "Failed to send collaboration invitation" });
+    }
+  });
+
+  // Accept collaboration invitation
+  app.post('/api/events/:eventId/accept-invite/:token', requireAuth, async (req, res) => {
+    try {
+      const { eventId, token } = req.params;
+      const userId = req.user.id;
+
+      // Find the invitation
+      const invitation = await db.select().from(collaboratorInvites)
+        .where(and(
+          eq(collaboratorInvites.eventId, parseInt(eventId)),
+          eq(collaboratorInvites.inviteToken, token),
+          eq(collaboratorInvites.status, 'pending')
+        )).limit(1);
+
+      if (!invitation.length) {
+        return res.status(404).json({ error: "Invitation not found or already processed" });
+      }
+
+      const invite = invitation[0];
+
+      // Check if invitation has expired
+      if (new Date() > new Date(invite.expiresAt)) {
+        return res.status(400).json({ error: "Invitation has expired" });
+      }
+
+      // Check if the accepting user matches the invited email
+      const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      if (!user.length || user[0].email !== invite.inviteeEmail) {
+        return res.status(403).json({ error: "You are not authorized to accept this invitation" });
+      }
+
+      // Add user as collaborator
+      const collaborator: InsertEventCollaborator = {
+        eventId: parseInt(eventId),
+        photographerId: userId,
+        role: 'collaborator',
+        permissions: JSON.stringify({
+          canCreateFolders: true,
+          canUploadToOwn: true,
+          canViewAllPhotos: false,
+          canManageEvent: false
+        }),
+        invitedBy: invite.inviterUserId,
+        status: 'active'
+      };
+
+      await db.insert(eventCollaborators).values(collaborator);
+
+      // Update invitation status
+      await db.update(collaboratorInvites)
+        .set({ 
+          status: 'accepted', 
+          respondedAt: new Date(),
+          inviteeUserId: userId
+        })
+        .where(eq(collaboratorInvites.id, invite.id));
+
+      res.json({ 
+        success: true, 
+        message: "Collaboration invitation accepted successfully"
+      });
+    } catch (error) {
+      console.error("Error accepting collaboration invitation:", error);
+      res.status(500).json({ error: "Failed to accept collaboration invitation" });
+    }
+  });
+
+  // Decline collaboration invitation
+  app.post('/api/events/:eventId/decline-invite/:token', async (req, res) => {
+    try {
+      const { eventId, token } = req.params;
+
+      // Find the invitation
+      const invitation = await db.select().from(collaboratorInvites)
+        .where(and(
+          eq(collaboratorInvites.eventId, parseInt(eventId)),
+          eq(collaboratorInvites.inviteToken, token),
+          eq(collaboratorInvites.status, 'pending')
+        )).limit(1);
+
+      if (!invitation.length) {
+        return res.status(404).json({ error: "Invitation not found or already processed" });
+      }
+
+      const invite = invitation[0];
+
+      // Update invitation status
+      await db.update(collaboratorInvites)
+        .set({ 
+          status: 'declined', 
+          respondedAt: new Date()
+        })
+        .where(eq(collaboratorInvites.id, invite.id));
+
+      res.json({ 
+        success: true, 
+        message: "Collaboration invitation declined"
+      });
+    } catch (error) {
+      console.error("Error declining collaboration invitation:", error);
+      res.status(500).json({ error: "Failed to decline collaboration invitation" });
+    }
+  });
+
+  // Get invitation details (for the acceptance page)
+  app.get('/api/events/:eventId/invite-details/:token', async (req, res) => {
+    try {
+      const { eventId, token } = req.params;
+
+      // Find the invitation with event and inviter details
+      const invitation = await db.select({
+        id: collaboratorInvites.id,
+        eventId: collaboratorInvites.eventId,
+        inviterUserId: collaboratorInvites.inviterUserId,
+        inviteeEmail: collaboratorInvites.inviteeEmail,
+        status: collaboratorInvites.status,
+        expiresAt: collaboratorInvites.expiresAt,
+        createdAt: collaboratorInvites.createdAt,
+        eventName: events.name,
+        eventDate: events.date,
+        location: events.location,
+        inviterFirstName: users.firstName,
+        inviterLastName: users.lastName,
+        inviterEmail: users.email
+      })
+      .from(collaboratorInvites)
+      .innerJoin(events, eq(collaboratorInvites.eventId, events.id))
+      .innerJoin(users, eq(collaboratorInvites.inviterUserId, users.id))
+      .where(and(
+        eq(collaboratorInvites.eventId, parseInt(eventId)),
+        eq(collaboratorInvites.inviteToken, token)
+      ))
+      .limit(1);
+
+      if (!invitation.length) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      const invite = invitation[0];
+      const inviterName = `${invite.inviterFirstName || ''} ${invite.inviterLastName || ''}`.trim() || invite.inviterEmail;
+
+      res.json({
+        ...invite,
+        inviterName
+      });
+    } catch (error) {
+      console.error("Error fetching invitation details:", error);
+      res.status(500).json({ error: "Failed to fetch invitation details" });
+    }
+  });
+
+  // Get event collaborators
+  app.get('/api/events/:eventId/collaborators', requireAuth, async (req, res) => {
+    try {
+      const { eventId } = req.params;
+      const userId = req.user.id;
+
+      // Check if user has access to this event
+      const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
+      if (!event.length) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const eventData = event[0];
+      const isOwner = eventData.userId === userId;
+      
+      if (!isOwner) {
+        const collaborator = await db.select().from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, parseInt(eventId)),
+            eq(eventCollaborators.photographerId, userId)
+          )).limit(1);
+
+        if (!collaborator.length) {
+          return res.status(403).json({ error: "Not authorized to view collaborators" });
+        }
+      }
+
+      // Get collaborators with user details
+      const collaborators = await db.select({
+        id: eventCollaborators.id,
+        role: eventCollaborators.role,
+        permissions: eventCollaborators.permissions,
+        joinedAt: eventCollaborators.joinedAt,
+        status: eventCollaborators.status,
+        userId: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName
+      })
+      .from(eventCollaborators)
+      .innerJoin(users, eq(eventCollaborators.photographerId, users.id))
+      .where(eq(eventCollaborators.eventId, parseInt(eventId)));
+
+      // Get pending invitations
+      const pendingInvites = await db.select().from(collaboratorInvites)
+        .where(and(
+          eq(collaboratorInvites.eventId, parseInt(eventId)),
+          eq(collaboratorInvites.status, 'pending')
+        ));
+
+      res.json({
+        eventId: parseInt(eventId),
+        eventName: eventData.name,
+        collaborators,
+        pendingInvites,
+        isOwner
+      });
+    } catch (error) {
+      console.error("Error fetching event collaborators:", error);
+      res.status(500).json({ error: "Failed to fetch collaborators" });
+    }
+  });
+
   // Partnership Management Routes
   
   // Send partnership request

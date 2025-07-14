@@ -8,13 +8,15 @@ import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree } from "lucide-react";
+import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { MobileOptimizationManager } from "@/lib/mobile-optimizations";
+import { CollaborationInviteModal } from "@/components/collaboration-invite-modal";
+import { EventCollaborators } from "@/components/event-collaborators";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
@@ -269,6 +271,19 @@ export default function EventDetail() {
                       Manage Folders
                     </Link>
                   </Button>
+                  {/* Collaboration Invite Button - only for event owners */}
+                  {user.id === event.organizerId && (
+                    <CollaborationInviteModal 
+                      eventId={parseInt(id!)} 
+                      eventName={event.name}
+                      trigger={
+                        <Button variant="outline" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/10">
+                          <Users className="w-4 h-4 mr-2" />
+                          Invite Collaborator
+                        </Button>
+                      }
+                    />
+                  )}
                 </>
               )}
               <SocialShare
@@ -291,6 +306,17 @@ export default function EventDetail() {
             </div>
           </div>
         </div>
+
+        {/* Event Collaborators Section - only visible to event participants */}
+        {isAuthenticated && user && (user.id === event.organizerId || event.collaboratorIds?.includes(user.id)) && (
+          <div className="mb-8">
+            <EventCollaborators 
+              eventId={parseInt(id!)} 
+              eventName={event.name}
+              isOwner={user.id === event.organizerId}
+            />
+          </div>
+        )}
 
         {/* Event Structure and Photo Gallery */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

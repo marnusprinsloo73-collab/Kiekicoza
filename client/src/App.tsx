@@ -36,6 +36,7 @@ import Collaborators from "@/pages/collaborators";
 import { ShareEventPage } from "@/pages/share-event";
 import EnhancedFolderManagement from "@/pages/enhanced-folder-management";
 import PriceManagement from "@/pages/price-management";
+import AcceptCollaborationInvite from "@/pages/accept-collaboration-invite";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -51,6 +52,7 @@ function Router() {
           <Route path="/events/:id/share" component={ShareEventPage} />
           <Route path="/events/:eventId/upload" component={PhotoUpload} />
           <Route path="/events/:eventId/folders" component={EnhancedFolderManagement} />
+          <Route path="/events/:eventId/accept-invite/:token" component={AcceptCollaborationInvite} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/checkout-success" component={CheckoutSuccess} />
