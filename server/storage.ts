@@ -882,27 +882,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEventCollaborators(eventId: number): Promise<any[]> {
-    const collaborators = await db.select({
-      id: eventCollaborators.id,
-      photographerId: eventCollaborators.photographerId,
-      role: eventCollaborators.role,
-      permissions: eventCollaborators.permissions,
-      status: eventCollaborators.status,
-      joinedAt: eventCollaborators.joinedAt,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      email: users.email,
-      profileImageUrl: users.profileImageUrl
-    })
-    .from(eventCollaborators)
-    .innerJoin(users, eq(eventCollaborators.photographerId, users.id))
-    .where(and(
-      eq(eventCollaborators.eventId, eventId),
-      eq(eventCollaborators.status, "active")
-    ))
-    .orderBy(desc(eventCollaborators.joinedAt));
-
-    return collaborators;
+    try {
+      // Use raw SQL to avoid Drizzle ORM issues
+      const query = `
+        SELECT 
+          ec.id,
+          ec.photographer_id as "photographerId",
+          ec.role,
+          ec.status,
+          ec.joined_at as "joinedAt",
+          u.first_name as "firstName",
+          u.last_name as "lastName",
+          u.email,
+          u.profile_image_url as "profileImageUrl"
+        FROM event_collaborators ec
+        JOIN users u ON ec.photographer_id = u.id
+        WHERE ec.event_id = $1 AND ec.status = $2
+        ORDER BY ec.joined_at DESC
+      `;
+      
+      const result = await db.execute(sql.raw(query, [eventId, 'active']));
+      return result.rows;
+    } catch (error) {
+      console.error('Error fetching event collaborators:', error);
+      return [];
+    }
   }
 
   // Abandoned cart operations

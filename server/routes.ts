@@ -973,7 +973,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const collaborators = await storage.getEventCollaborators(eventId);
-      console.log(`Fetched ${collaborators.length} collaborators for event ${eventId}:`, collaborators);
+      console.log(`Fetched ${collaborators.length} collaborators for event ${eventId}`);
       res.json(collaborators);
     } catch (error) {
       console.error("Fetch collaborators error:", error);
