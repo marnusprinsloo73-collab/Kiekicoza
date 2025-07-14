@@ -293,6 +293,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get users list (for folder ownership display)
+  app.get("/api/users", requireAuth, async (req, res) => {
+    try {
+      const usersList = await db.select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        role: users.role
+      }).from(users);
+      
+      res.json(usersList);
+    } catch (error) {
+      console.error("Users fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
   // Get collaboration events for user
   app.get("/api/users/:userId/collaboration-events", requireAuth, async (req, res) => {
     try {
@@ -720,14 +738,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/folders", requireAuth, async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const folderData = insertFolderSchema.parse({
         ...req.body,
-        isArchived: false
+        isArchived: false,
+        photographerId: userId // Set photographer ID to current user
       });
       
       // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(folderData.eventId);
-      const userId = req.session.userId!;
       if (!event || (event.organizerId !== userId && !event.collaboratorIds?.includes(userId))) {
         return res.status(403).json({ error: "Access denied" });
       }
@@ -740,6 +759,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid folder data", details: error.errors });
       }
       res.status(500).json({ error: "Failed to create folder" });
+    }
+  });
+
+  // Folder update endpoint - only folder owner can update
+  app.put("/api/folders/:folderId", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.folderId);
+      const userId = req.session.userId!;
+      
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      // Get the folder to check ownership
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      // Check if user owns the folder or is the event organizer
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || (folder.photographerId !== userId && event.organizerId !== userId)) {
+        return res.status(403).json({ error: "Access denied - can only modify your own folders" });
+      }
+
+      const updateData = {
+        name: req.body.name,
+        description: req.body.description,
+        isPublic: req.body.isPublic,
+        isPrivate: req.body.isPrivate
+      };
+
+      const updatedFolder = await storage.updateFolder(folderId, updateData);
+      res.json(updatedFolder);
+    } catch (error) {
+      console.error("Folder update error:", error);
+      res.status(500).json({ error: "Failed to update folder" });
+    }
+  });
+
+  // Folder delete endpoint - only folder owner can delete
+  app.delete("/api/folders/:folderId", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.folderId);
+      const userId = req.session.userId!;
+      
+      if (isNaN(folderId)) {
+        return res.status(400).json({ error: "Invalid folder ID" });
+      }
+
+      // Get the folder to check ownership
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      // Check if user owns the folder or is the event organizer
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || (folder.photographerId !== userId && event.organizerId !== userId)) {
+        return res.status(403).json({ error: "Access denied - can only delete your own folders" });
+      }
+
+      // Check if folder has photos
+      const photos = await storage.getFolderPhotos(folderId);
+      if (photos.length > 0) {
+        return res.status(400).json({ error: "Cannot delete folder with photos. Please move or delete photos first." });
+      }
+
+      await storage.deleteFolder(folderId);
+      res.json({ message: "Folder deleted successfully" });
+    } catch (error) {
+      console.error("Folder delete error:", error);
+      res.status(500).json({ error: "Failed to delete folder" });
     }
   });
 

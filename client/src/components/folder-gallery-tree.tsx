@@ -7,9 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera } from "lucide-react";
+import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
 import type { Folder as FolderType } from "@shared/schema";
 
 interface FolderGalleryTreeProps {
@@ -33,11 +34,24 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   // Fetch all folders and galleries for the event
   const { data: allFolders = [], isLoading } = useQuery<FolderType[]>({
     queryKey: [`/api/events/${eventId}/folders`],
     enabled: !!eventId
+  });
+
+  // Fetch users for folder owners
+  const { data: users = [] } = useQuery<any[]>({
+    queryKey: [`/api/users`],
+    enabled: !!eventId && allFolders.length > 0
+  });
+
+  // Create a map of photographer ID to user info
+  const photographerMap = new Map();
+  users.forEach(user => {
+    photographerMap.set(user.id, user);
   });
 
   // Create folder/gallery mutation
@@ -179,6 +193,21 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           
           {/* Name */}
           <span className="flex-1 text-sm font-medium">{node.name}</span>
+          
+          {/* Photographer indicator */}
+          {node.photographerId && (
+            <div className="flex items-center gap-1 text-xs text-gray-500">
+              <User className="w-3 h-3" />
+              <span>
+                {photographerMap.get(node.photographerId)?.firstName || 'Unknown'} {photographerMap.get(node.photographerId)?.lastName || ''}
+              </span>
+              {user?.id === node.photographerId && (
+                <Badge variant="outline" className="text-xs bg-green-50 text-green-600 border-green-200">
+                  Yours
+                </Badge>
+              )}
+            </div>
+          )}
           
           {/* Type Badge */}
           <Badge variant={node.type === 'folder' ? 'default' : 'secondary'} className="text-xs">
