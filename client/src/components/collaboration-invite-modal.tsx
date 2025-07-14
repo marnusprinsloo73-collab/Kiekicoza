@@ -33,9 +33,9 @@ export function CollaborationInviteModal({ eventId, eventName, trigger }: Collab
         data.inviteeEmails.map(async email => {
           console.log(`Sending invitation to: ${email}`);
           try {
-            const response = await apiRequest(`/api/events/${eventId}/invite`, {
-              method: 'POST',
-              body: JSON.stringify({ inviteeEmail: email, message: data.message })
+            const response = await apiRequest('POST', `/api/events/${eventId}/invite`, {
+              inviteeEmail: email,
+              message: data.message
             });
             console.log(`Invitation sent to ${email}:`, response);
             return response;
