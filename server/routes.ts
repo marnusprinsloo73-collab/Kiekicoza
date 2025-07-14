@@ -20,7 +20,9 @@ import {
   photographerSales,
   photos,
   events,
-  photoOrders
+  photoOrders,
+  eventCollaborators,
+  users
 } from "@shared/schema";
 import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
@@ -288,6 +290,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(eventsWithCounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch user events" });
+    }
+  });
+
+  // Get collaboration events for user
+  app.get("/api/users/:userId/collaboration-events", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const sessionUserId = req.session.userId!;
+      
+      // Users can only access their own collaboration events
+      if (userId !== sessionUserId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Get events where user is a collaborator
+      const collaborationEvents = await db.select({
+        id: events.id,
+        name: events.name,
+        description: events.description,
+        startDate: events.startDate,
+        endDate: events.endDate,
+        location: events.location,
+        status: events.status,
+        coverImageUrl: events.coverImageUrl,
+        tags: events.tags,
+        organizerId: events.organizerId,
+        role: eventCollaborators.role,
+        collaborationStatus: eventCollaborators.status,
+        joinedAt: eventCollaborators.joinedAt,
+        organizerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`
+      })
+      .from(eventCollaborators)
+      .innerJoin(events, eq(eventCollaborators.eventId, events.id))
+      .innerJoin(users, eq(events.organizerId, users.id))
+      .where(eq(eventCollaborators.photographerId, userId.toString()));
+
+      // Add photo counts to each collaboration event
+      const eventsWithCounts = await Promise.all(
+        collaborationEvents.map(async (event) => {
+          const photos = await storage.getEventPhotos(event.id);
+          return {
+            ...event,
+            photoCount: photos.length
+          };
+        })
+      );
+      
+      res.json(eventsWithCounts);
+    } catch (error) {
+      console.error("Failed to fetch collaboration events:", error);
+      res.status(500).json({ error: "Failed to fetch collaboration events" });
     }
   });
 

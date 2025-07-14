@@ -21,6 +21,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Partnership management with search, recommendations, and email workflows
 - **NEW**: Collaboration invite system with role-based permissions and revenue sharing
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
+- **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
