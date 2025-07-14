@@ -84,14 +84,11 @@ export function SocialShare({
 
   const trackShareMutation = useMutation({
     mutationFn: async (platform: string) => {
-      return apiRequest(`/api/photos/${photoId}/share`, {
-        method: 'POST',
-        body: {
-          platform,
-          eventId,
-          shareUrl: shareUrl,
-          referralCode: `photo_${photoId}_${Date.now()}`
-        }
+      return apiRequest(`/api/photos/${photoId}/share`, 'POST', {
+        platform,
+        eventId,
+        shareUrl: shareUrl,
+        referralCode: `photo_${photoId}_${Date.now()}`
       });
     },
     onSuccess: () => {
@@ -225,7 +222,7 @@ export function SocialShare({
           </Card>
 
           {/* Native Share (if supported) */}
-          {typeof navigator !== 'undefined' && navigator.share && (
+          {typeof navigator !== 'undefined' && navigator.share && typeof navigator.share === 'function' && (
             <Button 
               onClick={handleNativeShare}
               className="w-full justify-start gap-3"

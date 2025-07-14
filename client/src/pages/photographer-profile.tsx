@@ -114,10 +114,7 @@ export default function PhotographerProfile() {
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: Partial<PhotographerProfile>) => {
-      return apiRequest('/api/photographer/profile', {
-        method: 'PATCH',
-        body: data
-      });
+      return apiRequest('/api/photographer/profile', 'PATCH', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photographer/profile'] });
@@ -142,10 +139,7 @@ export default function PhotographerProfile() {
       formData.append('image', file);
       formData.append('type', type);
       
-      return apiRequest('/api/photographer/profile/image', {
-        method: 'POST',
-        body: formData
-      });
+      return apiRequest('/api/photographer/profile/image', 'POST', formData);
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photographer/profile'] });
@@ -169,6 +163,7 @@ export default function PhotographerProfile() {
   };
 
   const handleSave = (formData: FormData) => {
+    const currentProfile = profile || {};
     const data: Partial<PhotographerProfile> = {
       displayName: formData.get('displayName') as string,
       bio: formData.get('bio') as string,
@@ -181,35 +176,36 @@ export default function PhotographerProfile() {
       minimumBookingFee: parseFloat(formData.get('minimumBookingFee') as string) || undefined,
       hourlyRate: parseFloat(formData.get('hourlyRate') as string) || undefined,
       isAvailableForBooking: formData.get('isAvailableForBooking') === 'true',
-      specialties: profile?.specialties || [],
-      servicesOffered: profile?.servicesOffered || [],
-      equipmentList: profile?.equipmentList || [],
-      portfolioUrls: profile?.portfolioUrls || []
+      specialties: (currentProfile as any)?.specialties || [],
+      servicesOffered: (currentProfile as any)?.servicesOffered || [],
+      equipmentList: (currentProfile as any)?.equipmentList || [],
+      portfolioUrls: (currentProfile as any)?.portfolioUrls || []
     };
 
     updateProfileMutation.mutate(data);
   };
 
   const addItem = (type: 'specialty' | 'service' | 'equipment' | 'portfolio', value: string) => {
-    if (!value.trim() || !profile) return;
+    if (!value.trim()) return;
 
+    const currentProfile = profile || {};
     const updates: Partial<PhotographerProfile> = {};
     
     switch (type) {
       case 'specialty':
-        updates.specialties = [...(profile.specialties || []), value];
+        updates.specialties = [...((currentProfile as any)?.specialties || []), value];
         setNewSpecialty("");
         break;
       case 'service':
-        updates.servicesOffered = [...(profile.servicesOffered || []), value];
+        updates.servicesOffered = [...((currentProfile as any)?.servicesOffered || []), value];
         setNewService("");
         break;
       case 'equipment':
-        updates.equipmentList = [...(profile.equipmentList || []), value];
+        updates.equipmentList = [...((currentProfile as any)?.equipmentList || []), value];
         setNewEquipment("");
         break;
       case 'portfolio':
-        updates.portfolioUrls = [...(profile.portfolioUrls || []), value];
+        updates.portfolioUrls = [...((currentProfile as any)?.portfolioUrls || []), value];
         setNewPortfolioUrl("");
         break;
     }
@@ -218,22 +214,23 @@ export default function PhotographerProfile() {
   };
 
   const removeItem = (type: 'specialty' | 'service' | 'equipment' | 'portfolio', index: number) => {
-    if (!profile) return;
+    const currentProfile = profile || {};
+    if (!currentProfile) return;
 
     const updates: Partial<PhotographerProfile> = {};
     
     switch (type) {
       case 'specialty':
-        updates.specialties = profile.specialties.filter((_, i) => i !== index);
+        updates.specialties = ((currentProfile as any)?.specialties || []).filter((_: any, i: number) => i !== index);
         break;
       case 'service':
-        updates.servicesOffered = profile.servicesOffered.filter((_, i) => i !== index);
+        updates.servicesOffered = ((currentProfile as any)?.servicesOffered || []).filter((_: any, i: number) => i !== index);
         break;
       case 'equipment':
-        updates.equipmentList = profile.equipmentList.filter((_, i) => i !== index);
+        updates.equipmentList = ((currentProfile as any)?.equipmentList || []).filter((_: any, i: number) => i !== index);
         break;
       case 'portfolio':
-        updates.portfolioUrls = profile.portfolioUrls.filter((_, i) => i !== index);
+        updates.portfolioUrls = ((currentProfile as any)?.portfolioUrls || []).filter((_: any, i: number) => i !== index);
         break;
     }
 
@@ -252,7 +249,7 @@ export default function PhotographerProfile() {
     );
   }
 
-  const completionPercentage = profile?.completionPercentage || 0;
+  const completionPercentage = (profile as any)?.completionPercentage || 0;
   const isNewUser = !profile || completionPercentage < 50;
 
   return (
@@ -293,9 +290,9 @@ export default function PhotographerProfile() {
       {/* Cover Photo Section */}
       <div className="relative mb-8">
         <div className="h-48 bg-gradient-to-r from-blue-400 to-purple-500 rounded-lg overflow-hidden relative">
-          {profile?.coverImageUrl ? (
+          {(profile as any)?.coverImageUrl ? (
             <img 
-              src={profile.coverImageUrl} 
+              src={(profile as any).coverImageUrl} 
               alt="Cover" 
               className="w-full h-full object-cover"
             />
@@ -324,9 +321,9 @@ export default function PhotographerProfile() {
         <div className="absolute -bottom-16 left-8">
           <div className="relative">
             <div className="w-32 h-32 rounded-full border-4 border-white bg-gray-200 overflow-hidden">
-              {profile?.profileImageUrl ? (
+              {(profile as any)?.profileImageUrl ? (
                 <img 
-                  src={profile.profileImageUrl} 
+                  src={(profile as any).profileImageUrl} 
                   alt="Profile" 
                   className="w-full h-full object-cover"
                 />
@@ -360,24 +357,24 @@ export default function PhotographerProfile() {
             <div className="flex items-center space-x-4">
               <div>
                 <CardTitle className="flex items-center space-x-2">
-                  <span>{profile?.displayName || user?.firstName + ' ' + user?.lastName || 'Photographer'}</span>
-                  {profile?.isVerified && (
+                  <span>{(profile as any)?.displayName || (user as any)?.firstName + ' ' + (user as any)?.lastName || 'Photographer'}</span>
+                  {(profile as any)?.isVerified && (
                     <Award className="w-5 h-5 text-blue-500" />
                   )}
                 </CardTitle>
                 <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
-                  {profile?.location && (
+                  {(profile as any)?.location && (
                     <div className="flex items-center space-x-1">
                       <MapPin className="w-4 h-4" />
-                      <span>{profile.location}</span>
+                      <span>{(profile as any).location}</span>
                     </div>
                   )}
-                  {profile?.yearsExperience && (
-                    <span>{profile.yearsExperience} years experience</span>
+                  {(profile as any)?.yearsExperience && (
+                    <span>{(profile as any).yearsExperience} years experience</span>
                   )}
                   <div className="flex items-center space-x-1">
                     <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                    <span>{profile?.avgRating?.toFixed(1) || '0.0'} ({profile?.totalReviews || 0} reviews)</span>
+                    <span>{(profile as any)?.avgRating?.toFixed(1) || '0.0'} ({(profile as any)?.totalReviews || 0} reviews)</span>
                   </div>
                 </div>
               </div>
@@ -393,14 +390,14 @@ export default function PhotographerProfile() {
 
           <CardContent>
             {isEditing ? (
-              <form action={handleSave} className="space-y-4">
+              <form action={handleSave as any} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="displayName">Display Name</Label>
                     <Input
                       id="displayName"
                       name="displayName"
-                      defaultValue={profile?.displayName || ''}
+                      defaultValue={(profile as any)?.displayName || ''}
                       placeholder="Professional display name"
                     />
                   </div>
@@ -410,7 +407,7 @@ export default function PhotographerProfile() {
                     <Input
                       id="location"
                       name="location"
-                      defaultValue={profile?.location || ''}
+                      defaultValue={(profile as any)?.location || ''}
                       placeholder="City, Country"
                     />
                   </div>
@@ -421,7 +418,7 @@ export default function PhotographerProfile() {
                       id="yearsExperience"
                       name="yearsExperience"
                       type="number"
-                      defaultValue={profile?.yearsExperience || ''}
+                      defaultValue={(profile as any)?.yearsExperience || ''}
                       placeholder="5"
                     />
                   </div>
@@ -431,7 +428,7 @@ export default function PhotographerProfile() {
                     <Input
                       id="website"
                       name="website"
-                      defaultValue={profile?.website || ''}
+                      defaultValue={(profile as any)?.website || ''}
                       placeholder="https://yourwebsite.com"
                     />
                   </div>
@@ -442,7 +439,7 @@ export default function PhotographerProfile() {
                   <Textarea
                     id="bio"
                     name="bio"
-                    defaultValue={profile?.bio || ''}
+                    defaultValue={(profile as any)?.bio || ''}
                     placeholder="Tell clients about your photography style and experience..."
                     rows={4}
                   />
@@ -454,7 +451,7 @@ export default function PhotographerProfile() {
                     <Input
                       id="socialInstagram"
                       name="socialInstagram"
-                      defaultValue={profile?.socialInstagram || ''}
+                      defaultValue={(profile as any)?.socialInstagram || ''}
                       placeholder="@username"
                     />
                   </div>
@@ -464,7 +461,7 @@ export default function PhotographerProfile() {
                     <Input
                       id="socialFacebook"
                       name="socialFacebook"
-                      defaultValue={profile?.socialFacebook || ''}
+                      defaultValue={(profile as any)?.socialFacebook || ''}
                       placeholder="facebook.com/page"
                     />
                   </div>
@@ -474,7 +471,7 @@ export default function PhotographerProfile() {
                     <Input
                       id="socialTwitter"
                       name="socialTwitter"
-                      defaultValue={profile?.socialTwitter || ''}
+                      defaultValue={(profile as any)?.socialTwitter || ''}
                       placeholder="@username"
                     />
                   </div>
@@ -488,7 +485,7 @@ export default function PhotographerProfile() {
                       name="minimumBookingFee"
                       type="number"
                       step="0.01"
-                      defaultValue={profile?.minimumBookingFee || ''}
+                      defaultValue={(profile as any)?.minimumBookingFee || ''}
                       placeholder="1500.00"
                     />
                   </div>
@@ -500,7 +497,7 @@ export default function PhotographerProfile() {
                       name="hourlyRate"
                       type="number"
                       step="0.01"
-                      defaultValue={profile?.hourlyRate || ''}
+                      defaultValue={(profile as any)?.hourlyRate || ''}
                       placeholder="500.00"
                     />
                   </div>
@@ -513,7 +510,7 @@ export default function PhotographerProfile() {
                       id="isAvailableForBooking"
                       name="isAvailableForBooking"
                       value="true"
-                      defaultChecked={profile?.isAvailableForBooking}
+                      defaultChecked={(profile as any)?.isAvailableForBooking}
                       className="rounded"
                     />
                     <Label htmlFor="isAvailableForBooking">Available for new bookings</Label>
@@ -527,35 +524,35 @@ export default function PhotographerProfile() {
               </form>
             ) : (
               <div className="space-y-4">
-                {profile?.bio && (
-                  <p className="text-muted-foreground">{profile.bio}</p>
+                {(profile as any)?.bio && (
+                  <p className="text-muted-foreground">{(profile as any).bio}</p>
                 )}
                 
                 <div className="flex flex-wrap gap-4">
-                  {profile?.website && (
-                    <a href={profile.website} target="_blank" rel="noopener noreferrer" 
+                  {(profile as any)?.website && (
+                    <a href={(profile as any).website} target="_blank" rel="noopener noreferrer" 
                        className="flex items-center space-x-1 text-blue-600 hover:underline">
                       <Globe className="w-4 h-4" />
                       <span>Website</span>
                     </a>
                   )}
-                  {profile?.socialInstagram && (
-                    <a href={`https://instagram.com/${profile.socialInstagram.replace('@', '')}`} 
+                  {(profile as any)?.socialInstagram && (
+                    <a href={`https://instagram.com/${(profile as any).socialInstagram.replace('@', '')}`} 
                        target="_blank" rel="noopener noreferrer"
                        className="flex items-center space-x-1 text-pink-600 hover:underline">
                       <Instagram className="w-4 h-4" />
                       <span>Instagram</span>
                     </a>
                   )}
-                  {profile?.socialFacebook && (
-                    <a href={profile.socialFacebook} target="_blank" rel="noopener noreferrer"
+                  {(profile as any)?.socialFacebook && (
+                    <a href={(profile as any).socialFacebook} target="_blank" rel="noopener noreferrer"
                        className="flex items-center space-x-1 text-blue-600 hover:underline">
                       <Facebook className="w-4 h-4" />
                       <span>Facebook</span>
                     </a>
                   )}
-                  {profile?.socialTwitter && (
-                    <a href={`https://twitter.com/${profile.socialTwitter.replace('@', '')}`}
+                  {(profile as any)?.socialTwitter && (
+                    <a href={`https://twitter.com/${(profile as any).socialTwitter.replace('@', '')}`}
                        target="_blank" rel="noopener noreferrer"
                        className="flex items-center space-x-1 text-blue-400 hover:underline">
                       <Twitter className="w-4 h-4" />
@@ -564,13 +561,13 @@ export default function PhotographerProfile() {
                   )}
                 </div>
 
-                {(profile?.minimumBookingFee || profile?.hourlyRate) && (
+                {((profile as any)?.minimumBookingFee || (profile as any)?.hourlyRate) && (
                   <div className="flex flex-wrap gap-4 text-sm">
-                    {profile.minimumBookingFee && (
-                      <span>Minimum booking: R{profile.minimumBookingFee.toFixed(2)}</span>
+                    {(profile as any).minimumBookingFee && (
+                      <span>Minimum booking: R{(profile as any).minimumBookingFee.toFixed(2)}</span>
                     )}
-                    {profile.hourlyRate && (
-                      <span>Hourly rate: R{profile.hourlyRate.toFixed(2)}</span>
+                    {(profile as any).hourlyRate && (
+                      <span>Hourly rate: R{(profile as any).hourlyRate.toFixed(2)}</span>
                     )}
                   </div>
                 )}
@@ -586,7 +583,7 @@ export default function PhotographerProfile() {
               <div className="flex items-center justify-center mb-2">
                 <TrendingUp className="w-5 h-5 text-green-600" />
               </div>
-              <div className="text-2xl font-bold">R{profile?.totalSales?.toFixed(2) || '0.00'}</div>
+              <div className="text-2xl font-bold">R{(profile as any)?.totalSales?.toFixed(2) || '0.00'}</div>
               <div className="text-xs text-muted-foreground">Total Earnings</div>
             </CardContent>
           </Card>
@@ -596,7 +593,7 @@ export default function PhotographerProfile() {
               <div className="flex items-center justify-center mb-2">
                 <Camera className="w-5 h-5 text-blue-600" />
               </div>
-              <div className="text-2xl font-bold">{profile?.totalPhotos || 0}</div>
+              <div className="text-2xl font-bold">{(profile as any)?.totalPhotos || 0}</div>
               <div className="text-xs text-muted-foreground">Photos Sold</div>
             </CardContent>
           </Card>
@@ -606,14 +603,14 @@ export default function PhotographerProfile() {
               <div className="flex items-center justify-center mb-2">
                 <Star className="w-5 h-5 text-yellow-500" />
               </div>
-              <div className="text-2xl font-bold">{profile?.avgRating?.toFixed(1) || '0.0'}</div>
+              <div className="text-2xl font-bold">{(profile as any)?.avgRating?.toFixed(1) || '0.0'}</div>
               <div className="text-xs text-muted-foreground">Avg Rating</div>
             </CardContent>
           </Card>
           
           <Card>
             <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold">{profile?.profileViews || 0}</div>
+              <div className="text-2xl font-bold">{(profile as any)?.profileViews || 0}</div>
               <div className="text-xs text-muted-foreground">Profile Views</div>
             </CardContent>
           </Card>

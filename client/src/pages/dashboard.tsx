@@ -528,110 +528,110 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Events */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[#2C3E50]">Recent Events</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {eventsLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex items-center space-x-4 animate-pulse">
-                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                  </div>
-                ))}
-              </div>
-            ) : userEvents.length === 0 ? (
-              <div className="text-center py-8">
-                <Calendar className="w-12 h-12 text-[#6C757D] mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
-                  No events yet
-                </h3>
-                <p className="text-[#6C757D] mb-4">
-                  Create your first event to start uploading and selling photos.
-                </p>
-                <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-                  <Link href="/create-event">Create Event</Link>
-                </Button>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
-                        Event Name
-                      </th>
-                      <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
-                        Date
-                      </th>
-                      <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
-                        Status
-                      </th>
-                      <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userEvents.map((event) => (
-                      <tr key={event.id} className="border-b">
-                        <td className="py-4 px-4">
-                          <div>
-                            <div className="font-medium text-[#2C3E50]">
-                              {event.name}
-                            </div>
-                            {event.location && (
-                              <div className="text-sm text-[#6C757D]">
-                                {event.location}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-4 px-4 text-[#6C757D]">
-                          {new Date(event.startDate).toLocaleDateString()}
-                        </td>
-                        <td className="py-4 px-4">
-                          <Badge className={getStatusColor(event.status)}>
-                            {event.status}
-                          </Badge>
-                        </td>
-                        <td className="py-4 px-4">
-                          <div className="flex gap-2">
-                            <Button
-                              asChild
-                              variant="ghost"
-                              size="sm"
-                              className="text-[#F39C12] hover:text-[#F39C12]/80"
-                            >
-                              <Link href={`/events/${event.id}`}>
-                                <Eye className="w-4 h-4" />
-                              </Link>
-                            </Button>
-                            <Button
-                              asChild
-                              variant="ghost"
-                              size="sm"
-                              className="text-[#2C3E50] hover:text-[#2C3E50]/80"
-                            >
-                              <Link href={`/edit-event/${event.id}`}>
-                                <Edit className="w-4 h-4" />
-                              </Link>
-                            </Button>
-                          </div>
-                        </td>
+        <ErrorBoundary>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-[#2C3E50]">Recent Events</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {eventsLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-center space-x-4 animate-pulse">
+                      <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                      <div className="h-4 bg-gray-200 rounded w-1/6"></div>
+                      <div className="h-4 bg-gray-200 rounded w-1/6"></div>
+                      <div className="h-4 bg-gray-200 rounded w-1/6"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : userEvents.length === 0 ? (
+                <div className="text-center py-8">
+                  <Calendar className="w-12 h-12 text-[#6C757D] mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
+                    No events yet
+                  </h3>
+                  <p className="text-[#6C757D] mb-4">
+                    Create your first event to start uploading and selling photos.
+                  </p>
+                  <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                    <Link href="/create-event">Create Event</Link>
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
+                          Event Name
+                        </th>
+                        <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
+                          Date
+                        </th>
+                        <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
+                          Status
+                        </th>
+                        <th className="text-left py-3 px-4 font-medium text-[#6C757D]">
+                          Actions
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-          </div>
+                    </thead>
+                    <tbody>
+                      {userEvents.map((event) => (
+                        <tr key={event.id} className="border-b">
+                          <td className="py-4 px-4">
+                            <div>
+                              <div className="font-medium text-[#2C3E50]">
+                                {event.name}
+                              </div>
+                              {event.location && (
+                                <div className="text-sm text-[#6C757D]">
+                                  {event.location}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-4 px-4 text-[#6C757D]">
+                            {new Date(event.startDate).toLocaleDateString()}
+                          </td>
+                          <td className="py-4 px-4">
+                            <Badge className={getStatusColor(event.status)}>
+                              {event.status}
+                            </Badge>
+                          </td>
+                          <td className="py-4 px-4">
+                            <div className="flex gap-2">
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="text-[#F39C12] hover:text-[#F39C12]/80"
+                              >
+                                <Link href={`/events/${event.id}`}>
+                                  <Eye className="w-4 h-4" />
+                                </Link>
+                              </Button>
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="text-[#2C3E50] hover:text-[#2C3E50]/80"
+                              >
+                                <Link href={`/edit-event/${event.id}`}>
+                                  <Edit className="w-4 h-4" />
+                                </Link>
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </ErrorBoundary>
       </div>
     </div>
