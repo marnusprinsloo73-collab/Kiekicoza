@@ -252,6 +252,20 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             Event Structure
           </CardTitle>
           {isPhotographerView && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setParentFolderId(null);
+                setCreateDialogOpen(true);
+              }}
+              className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              Add Folder
+            </Button>
+          )}
+          {isPhotographerView && (
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">

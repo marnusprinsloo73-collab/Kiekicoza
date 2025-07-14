@@ -100,17 +100,7 @@ export default function EventDetail() {
   // Check if user is event organizer or collaborator
   const isEventOrganizer = Boolean(user && event && event.organizerId === user.id);
   const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.userId === user.id));
-  
-  // Debug logging
-  console.log('Debug - Event Detail:', {
-    userId: user?.id,
-    isAuthenticated,
-    isPhotographer,
-    isEventOrganizer,
-    isEventCollaborator,
-    collaborators,
-    event: event ? { id: event.id, organizerId: event.organizerId } : null
-  });
+
   const canManagePhotos = Boolean(isPhotographer && user && event && (
     isEventOrganizer || 
     isEventCollaborator ||
