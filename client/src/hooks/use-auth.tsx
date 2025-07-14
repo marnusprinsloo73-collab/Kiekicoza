@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface User {
   id: number;
@@ -55,35 +55,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, []);
 
-  // Force re-check auth on mount and when user changes
-  useEffect(() => {
-    // Set up a visibility change listener to re-check auth when tab becomes visible
-    const handleVisibilityChange = () => {
-      if (!document.hidden && !user) {
-        console.log('Tab visible, rechecking auth...');
-        checkAuth();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [user]);
-
   const login = async (email: string, password: string): Promise<User> => {
     const response = await fetch('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ email, password }),
       credentials: 'include'
     });
-    
+
     if (!response.ok) {
       throw new Error('Login failed');
     }
-    
+
     const userData = await response.json();
     setUser(userData);
     return userData;
@@ -92,15 +77,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (userData: any): Promise<User> => {
     const response = await fetch('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(userData),
       credentials: 'include'
     });
-    
+
     if (!response.ok) {
       throw new Error('Registration failed');
     }
-    
+
     const newUser = await response.json();
     setUser(newUser);
     return newUser;
@@ -122,14 +109,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     isAuthenticated: !!user,
     isPhotographer: user?.role === 'photographer',
-    isAdmin: user?.role === 'admin',
+    isAdmin: user?.role === 'admin'
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return React.createElement(AuthContext.Provider, { value }, children);
 }
 
 export function useAuth() {
