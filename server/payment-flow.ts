@@ -47,6 +47,10 @@ export class PaymentFlowService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiry
 
+    // Calculate price per photo for sales attribution
+    const totalAmount = parseFloat(order.total);
+    const pricePerPhoto = totalAmount / order.photoIds.length;
+
     for (const photoId of order.photoIds) {
       // Check if download link already exists
       const existingDownload = await storage.getDownload(order.id, photoId);
@@ -66,6 +70,49 @@ export class PaymentFlowService {
       
       await storage.createDownload(downloadData);
       console.log(`Created download link for photo ${photoId}`);
+
+      // Record photographer sale for revenue tracking
+      await this.recordPhotographerSale(photoId, order.id, pricePerPhoto);
+    }
+  }
+
+  /**
+   * Record photographer sale for revenue sharing
+   */
+  private async recordPhotographerSale(photoId: number, orderId: string, saleAmount: number): Promise<void> {
+    try {
+      // Get photo details to find photographer
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        console.error(`Photo ${photoId} not found for sale recording`);
+        return;
+      }
+
+      const photographerId = photo.photographerId || photo.uploaderId;
+      if (!photographerId) {
+        console.error(`No photographer ID found for photo ${photoId}`);
+        return;
+      }
+
+      // Calculate commission (85% to photographer, 15% to platform)
+      const commissionRate = 85.00;
+      const photographerEarnings = (saleAmount * commissionRate) / 100;
+      const platformCommission = saleAmount - photographerEarnings;
+
+      // Record the sale using collaboration service
+      const success = await collaborationService.recordPhotographerSale(
+        photoId,
+        orderId,
+        saleAmount
+      );
+
+      if (success) {
+        console.log(`Photographer sale recorded: Photo ${photoId}, Photographer ${photographerId}, Earnings: R${photographerEarnings.toFixed(2)}`);
+      } else {
+        console.error(`Failed to record photographer sale for photo ${photoId}`);
+      }
+    } catch (error) {
+      console.error(`Error recording photographer sale for photo ${photoId}:`, error);
     }
   }
 

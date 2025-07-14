@@ -554,4 +554,174 @@ export function registerCollaborationRoutes(app: Express) {
       res.status(500).json({ error: "Failed to fetch collaboration history" });
     }
   });
+
+  // Create photographer-specific folder
+  app.post('/api/events/:eventId/folders/create', requireAuth, requirePhotographer, async (req: any, res) => {
+    const { eventId } = req.params;
+    const { name, description, isPrivate } = req.body;
+    const photographerId = req.session.userId;
+
+    try {
+      // Verify photographer is collaborator on event or event owner
+      const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
+      if (!event.length) {
+        return res.status(404).json({ error: 'Event not found' });
+      }
+
+      const isOwner = event[0].organizerId === photographerId;
+      
+      if (!isOwner) {
+        // Check if photographer is an active collaborator
+        const collaboration = await db.select()
+          .from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, parseInt(eventId)),
+            eq(eventCollaborators.photographerId, photographerId),
+            eq(eventCollaborators.status, "active")
+          ))
+          .limit(1);
+
+        if (!collaboration.length) {
+          return res.status(403).json({ error: 'You are not authorized to create folders for this event' });
+        }
+
+        const permissions = JSON.parse(collaboration[0].permissions || '{}');
+        if (!permissions.canCreateFolders) {
+          return res.status(403).json({ error: 'You do not have permission to create folders' });
+        }
+      }
+
+      // Create photographer-specific folder with unique identifier
+      const folderData = {
+        name: `${name} - Photographer ${photographerId}`,
+        description: description || `Photos by Photographer ${photographerId}`,
+        eventId: parseInt(eventId),
+        photographerId,
+        isPrivate: isPrivate || false,
+        type: "folder" as const,
+        isPublic: !isPrivate
+      };
+
+      const result = await db.insert(folders).values(folderData).returning();
+      const folderId = result[0].id;
+
+      // Grant full permissions to photographer for their folder
+      await db.insert(folderPermissions).values({
+        folderId,
+        photographerId,
+        canUpload: true,
+        canView: true,
+        canManage: true,
+        grantedBy: photographerId
+      });
+
+      res.json({ 
+        folderId,
+        message: 'Photographer folder created successfully',
+        folder: result[0]
+      });
+    } catch (error) {
+      console.error('Error creating photographer folder:', error);
+      res.status(500).json({ error: 'Failed to create folder' });
+    }
+  });
+
+  // Get photographer's folders for an event
+  app.get('/api/events/:eventId/photographer-folders', requireAuth, async (req: any, res) => {
+    const { eventId } = req.params;
+    const photographerId = req.session.userId;
+
+    try {
+      const photographerFolders = await db.select()
+        .from(folders)
+        .where(and(
+          eq(folders.eventId, parseInt(eventId)),
+          eq(folders.photographerId, photographerId)
+        ))
+        .orderBy(folders.createdAt);
+
+      res.json(photographerFolders);
+    } catch (error) {
+      console.error('Error fetching photographer folders:', error);
+      res.status(500).json({ error: 'Failed to fetch photographer folders' });
+    }
+  });
+
+  // Track sales for photographer attribution
+  app.post('/api/sales/record', requireAuth, async (req: any, res) => {
+    const { photoId, orderId, saleAmount } = req.body;
+
+    try {
+      // Get photo details including photographer ID
+      const photo = await db.select()
+        .from(photos)
+        .where(eq(photos.id, photoId))
+        .limit(1);
+
+      if (!photo.length) {
+        return res.status(404).json({ error: 'Photo not found' });
+      }
+
+      const photoData = photo[0];
+      const photographerId = photoData.photographerId || photoData.uploaderId;
+
+      // Calculate commission (85% to photographer, 15% to platform)
+      const commissionRate = 85.00;
+      const photographerEarnings = (parseFloat(saleAmount) * commissionRate) / 100;
+      const platformCommission = parseFloat(saleAmount) - photographerEarnings;
+
+      // Record the sale
+      const saleRecord = {
+        photoId,
+        photographerId,
+        orderId,
+        saleAmount: parseFloat(saleAmount),
+        commissionRate,
+        photographerEarnings,
+        platformCommission,
+        eventId: photoData.eventId
+      };
+
+      await db.insert(photographerSales).values(saleRecord);
+
+      res.json({ 
+        success: true, 
+        message: 'Sale recorded successfully',
+        photographerEarnings,
+        platformCommission
+      });
+    } catch (error) {
+      console.error('Error recording sale:', error);
+      res.status(500).json({ error: 'Failed to record sale' });
+    }
+  });
+
+  // Get photographer earnings for an event
+  app.get('/api/events/:eventId/photographer-earnings', requireAuth, async (req: any, res) => {
+    const { eventId } = req.params;
+    const photographerId = req.session.userId;
+
+    try {
+      const earnings = await db.select()
+        .from(photographerSales)
+        .where(and(
+          eq(photographerSales.eventId, parseInt(eventId)),
+          eq(photographerSales.photographerId, photographerId)
+        ))
+        .orderBy(photographerSales.createdAt);
+
+      const totalEarnings = earnings.reduce((sum, sale) => sum + parseFloat(sale.photographerEarnings), 0);
+      const totalSales = earnings.length;
+
+      res.json({
+        earnings,
+        totalEarnings,
+        totalSales,
+        commissionRate: 85.00
+      });
+    } catch (error) {
+      console.error('Error fetching photographer earnings:', error);
+      res.status(500).json({ error: 'Failed to fetch photographer earnings' });
+    }
+  });
 }

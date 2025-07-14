@@ -17,6 +17,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { MobileOptimizationManager } from "@/lib/mobile-optimizations";
 import { CollaborationInviteModal } from "@/components/collaboration-invite-modal";
 import { EventCollaborators } from "@/components/event-collaborators";
+import { PhotographerFolderModal } from "@/components/photographer-folder-modal";
+import { PhotographerSalesDashboard } from "@/components/photographer-sales-dashboard";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
@@ -315,6 +317,45 @@ export default function EventDetail() {
               eventName={event.name}
               isOwner={user.id === event.organizerId}
             />
+          </div>
+        )}
+
+        {/* Photographer Tools Section */}
+        {isAuthenticated && user && isPhotographer && (user.id === event.organizerId || event.collaboratorIds?.includes(user.id)) && (
+          <div className="mb-8">
+            <Tabs defaultValue="folders" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="folders">My Folders</TabsTrigger>
+                <TabsTrigger value="earnings">Earnings</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="folders" className="space-y-4">
+                <div className="bg-white rounded-xl shadow-sm border p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-[#2C3E50]">Photographer Folders</h3>
+                    <PhotographerFolderModal
+                      eventId={parseInt(id!)}
+                      photographerId={user.id}
+                      photographerName={user.firstName || user.email}
+                    />
+                  </div>
+                  <p className="text-sm text-[#6C757D] mb-4">
+                    Create photographer-specific folders to organize your photos and track your earnings accurately.
+                    Only you can upload photos to your folders, ensuring proper sales attribution and your 85% revenue share.
+                  </p>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="earnings" className="space-y-4">
+                <div className="bg-white rounded-xl shadow-sm border p-6">
+                  <h3 className="text-lg font-semibold text-[#2C3E50] mb-4">Sales & Earnings</h3>
+                  <PhotographerSalesDashboard
+                    eventId={parseInt(id!)}
+                    photographerId={user.id}
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         )}
 

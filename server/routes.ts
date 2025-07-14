@@ -565,13 +565,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       const { eventId, folderId, title, tags } = req.body;
 
-      // Validate folder upload permissions if folderId provided
+      // Validate folder upload permissions and ensure photographer attribution
+      let photographerId = userId; // Default photographer ID is the uploader
+      
       if (folderId) {
         // Check if user has permission to upload to this folder
         const folder = await storage.getFolder(parseInt(folderId));
-        if (!folder || folder.photographerId !== userId) {
-          return res.status(403).json({ error: "Permission denied: Cannot upload to this folder" });
+        if (!folder) {
+          return res.status(404).json({ error: "Folder not found" });
         }
+        
+        // Only the folder owner (photographer) can upload to their folder
+        if (folder.photographerId !== userId) {
+          return res.status(403).json({ error: "Permission denied: Only the folder owner can upload to their photographer-specific folder" });
+        }
+        
+        // Set photographer ID from folder for proper attribution
+        photographerId = folder.photographerId;
       }
 
       let metadata: any = {};
@@ -585,13 +595,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Upload to cloud storage (or local fallback)
       const uploadResult = await cloudStorage.uploadPhoto(file, 'photo');
       
-      // Create photo record with cloud storage metadata
+      // Create photo record with cloud storage metadata and photographer attribution
       const photoData = insertPhotoSchema.parse({
         ...metadata,
         url: uploadResult.url,
         thumbnailUrl: uploadResult.thumbnailUrl,
         uploaderId: req.session.userId,
-        folderId: metadata?.folderId || null,
+        photographerId: photographerId, // Ensure proper photographer attribution
+        folderId: folderId ? parseInt(folderId) : metadata?.folderId || null,
+        eventId: parseInt(eventId),
+        title: title || file.originalname,
+        tags: tags ? tags.split(',').map((tag: string) => tag.trim()) : [],
         // Cloud storage metadata
         storageProvider: cloudStorage.getStorageInfo().provider,
         storageKey: uploadResult.key,
