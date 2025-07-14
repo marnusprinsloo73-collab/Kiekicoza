@@ -350,7 +350,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const photos = await storage.getEventPhotos(event.id);
           return {
             ...event,
-            photoCount: photos.length
+            photoCount: photos.length,
+            isOwner: event.organizerId === userId // Add isOwner flag
           };
         })
       );

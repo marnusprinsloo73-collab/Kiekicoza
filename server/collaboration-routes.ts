@@ -417,6 +417,40 @@ export function registerCollaborationRoutes(app: Express) {
     }
   });
 
+  // Remove collaborator from event
+  app.delete('/api/events/:eventId/collaborators/:collaboratorId', requireAuth, async (req, res) => {
+    try {
+      const { eventId, collaboratorId } = req.params;
+      const userId = req.session.userId;
+
+      // Check if user is the event organizer
+      const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
+      if (!event.length) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      if (event[0].organizerId !== userId) {
+        return res.status(403).json({ error: "Only event organizers can remove collaborators" });
+      }
+
+      // Remove the collaborator
+      const result = await db.delete(eventCollaborators)
+        .where(and(
+          eq(eventCollaborators.eventId, parseInt(eventId)),
+          eq(eventCollaborators.photographerId, parseInt(collaboratorId))
+        ));
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: "Collaborator not found" });
+      }
+
+      res.json({ success: true, message: "Collaborator removed successfully" });
+    } catch (error) {
+      console.error("Error removing collaborator:", error);
+      res.status(500).json({ error: "Failed to remove collaborator" });
+    }
+  });
+
   // Partnership Management Routes
   
   // Send partnership request
