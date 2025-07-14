@@ -61,12 +61,15 @@ export default function EventDetail() {
   });
 
   // Fetch event collaborators
-  const { data: collaborators = [], error: collaboratorsError } = useQuery<any[]>({
+  const { data: collaboratorsData, error: collaboratorsError } = useQuery<any>({
     queryKey: [`/api/events/${id}/collaborators`],
     enabled: !!id,
     retry: 1,
     retryOnMount: false
   });
+
+  // Extract collaborators array from the response
+  const collaborators = collaboratorsData?.collaborators || [];
 
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
@@ -96,7 +99,18 @@ export default function EventDetail() {
 
   // Check if user is event organizer or collaborator
   const isEventOrganizer = Boolean(user && event && event.organizerId === user.id);
-  const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.photographerid === user.id));
+  const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.userId === user.id));
+  
+  // Debug logging
+  console.log('Debug - Event Detail:', {
+    userId: user?.id,
+    isAuthenticated,
+    isPhotographer,
+    isEventOrganizer,
+    isEventCollaborator,
+    collaborators,
+    event: event ? { id: event.id, organizerId: event.organizerId } : null
+  });
   const canManagePhotos = Boolean(isPhotographer && user && event && (
     isEventOrganizer || 
     isEventCollaborator ||
