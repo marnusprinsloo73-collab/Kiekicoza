@@ -323,7 +323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get events where user is a collaborator
-      const collaborationEvents = await db.select({
+      const collaboratorEvents = await db.select({
         id: events.id,
         name: events.name,
         description: events.description,
@@ -337,21 +337,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: eventCollaborators.role,
         collaborationStatus: eventCollaborators.status,
         joinedAt: eventCollaborators.joinedAt,
-        organizerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`
+        organizerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        isOwner: sql<boolean>`false` // User is collaborator, not owner
       })
       .from(eventCollaborators)
       .innerJoin(events, eq(eventCollaborators.eventId, events.id))
       .innerJoin(users, eq(events.organizerId, users.id))
       .where(eq(eventCollaborators.photographerId, userId.toString()));
 
+      // Get events where user is the organizer AND has collaborators
+      const organizerEvents = await db.select({
+        id: events.id,
+        name: events.name,
+        description: events.description,
+        startDate: events.startDate,
+        endDate: events.endDate,
+        location: events.location,
+        status: events.status,
+        coverImageUrl: events.coverImageUrl,
+        tags: events.tags,
+        organizerId: events.organizerId,
+        role: sql<string>`'organizer'`,
+        collaborationStatus: sql<string>`'accepted'`,
+        joinedAt: events.createdAt,
+        organizerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        isOwner: sql<boolean>`true` // User is the organizer/owner
+      })
+      .from(events)
+      .innerJoin(users, eq(events.organizerId, users.id))
+      .innerJoin(eventCollaborators, eq(eventCollaborators.eventId, events.id))
+      .where(eq(events.organizerId, userId))
+      .groupBy(events.id, users.firstName, users.lastName, events.name, events.description, 
+               events.startDate, events.endDate, events.location, events.status, 
+               events.coverImageUrl, events.tags, events.organizerId, events.createdAt);
+
+      // Combine both arrays and remove duplicates
+      const allEvents = [...collaboratorEvents, ...organizerEvents];
+      const uniqueEvents = allEvents.filter((event, index, self) => 
+        index === self.findIndex(e => e.id === event.id)
+      );
+
       // Add photo counts to each collaboration event
       const eventsWithCounts = await Promise.all(
-        collaborationEvents.map(async (event) => {
+        uniqueEvents.map(async (event) => {
           const photos = await storage.getEventPhotos(event.id);
           return {
             ...event,
             photoCount: photos.length,
-            isOwner: event.organizerId === userId // Add isOwner flag
+            isOwner: event.organizerId === userId // Ensure isOwner flag is correct
           };
         })
       );
