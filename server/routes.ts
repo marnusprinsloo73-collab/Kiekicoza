@@ -740,11 +740,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Access denied - only event collaborators can upload photos" });
       }
       
-      // If uploading to a folder, verify the user owns the folder
+      // If uploading to a folder, verify the user owns the folder or has permission
       if (photoData.folderId) {
         const folder = await storage.getFolder(photoData.folderId);
-        if (!folder || (folder.photographerId !== userId && !isOrganizer)) {
-          return res.status(403).json({ error: "Access denied - can only upload to your own folders" });
+        if (!folder) {
+          return res.status(404).json({ error: "Folder not found" });
+        }
+        
+        // Allow upload if user owns the folder, is event organizer, or is a collaborator
+        const canUpload = folder.photographerId === userId || 
+                         isOrganizer || 
+                         (isCollaborator.length > 0);
+        
+        if (!canUpload) {
+          return res.status(403).json({ error: "Access denied - insufficient permissions to upload to this folder" });
         }
       }
       

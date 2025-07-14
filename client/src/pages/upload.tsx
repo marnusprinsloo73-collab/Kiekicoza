@@ -31,10 +31,19 @@ export default function Upload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: events = [] } = useQuery<Event[]>({
+  // Fetch both owned events and collaboration events
+  const { data: ownedEvents = [] } = useQuery<Event[]>({
     queryKey: [`/api/users/${user?.id}/events`],
     enabled: !!user?.id,
   });
+
+  const { data: collaborationEvents = [] } = useQuery<Event[]>({
+    queryKey: [`/api/users/${user?.id}/collaboration-events`],
+    enabled: !!user?.id,
+  });
+
+  // Combine both event types
+  const events = [...ownedEvents, ...collaborationEvents];
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -276,9 +285,14 @@ export default function Upload() {
                   <SelectValue placeholder="Choose an event" />
                 </SelectTrigger>
                 <SelectContent>
-                  {events.map((event) => (
+                  {ownedEvents.map((event) => (
                     <SelectItem key={event.id} value={event.id.toString()}>
-                      {event.name}
+                      {event.name} (Owner)
+                    </SelectItem>
+                  ))}
+                  {collaborationEvents.map((event) => (
+                    <SelectItem key={event.id} value={event.id.toString()}>
+                      {event.name} (Collaborator)
                     </SelectItem>
                   ))}
                 </SelectContent>
