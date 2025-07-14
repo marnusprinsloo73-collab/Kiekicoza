@@ -216,14 +216,20 @@ export class EmailService {
     }
 
     try {
-      const subject = `Collaboration Invite: ${data.eventName}`;
+      const subject = `Photography Collaboration Invitation - ${data.eventName}`;
       const html = this.generateCollaborationInviteHTML(data);
 
       await this.transporter!.sendMail({
-        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
         to: data.partnerName,
         subject,
-        html
+        html,
+        headers: {
+          'X-Mailer': 'Kieki Photography Platform',
+          'Reply-To': process.env.SMTP_USER,
+          'X-Priority': '1',
+          'Importance': 'high'
+        }
       });
 
       console.log(`✅ Collaboration invite email sent for event: ${data.eventName}`);
@@ -492,64 +498,52 @@ export class EmailService {
   }
 
   private generateCollaborationInviteHTML(data: CollaborationInviteEmailData): string {
-    const eventSection = data.eventDetails ? `
-      <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-        ${data.eventDetails.coverImageUrl ? 
-          `<img src="${data.eventDetails.coverImageUrl}" alt="Event" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">` : ''
-        }
-        <h3 style="margin: 0 0 10px 0; color: #333;">${data.eventName}</h3>
-        <p style="margin: 5px 0;"><strong>📅 Date:</strong> ${data.eventDate ? data.eventDate.toLocaleDateString() : 'Date TBD'}</p>
-        ${data.location ? `<p style="margin: 5px 0;"><strong>📍 Location:</strong> ${data.location}</p>` : ''}
-        ${data.eventDetails.description ? `<p style="margin: 10px 0;">${data.eventDetails.description}</p>` : ''}
-      </div>
-    ` : '';
-
     return `
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Collaboration Invite - Kieki</title>
+          <title>Photography Collaboration Invitation</title>
         </head>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="color: #F39C12; margin: 0;">🤝 Collaboration Invitation</h1>
+            <h1 style="color: #F39C12; margin: 0;">Photography Collaboration Invitation</h1>
           </div>
           
           <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
             <h2 style="color: #333; margin-top: 0;">You're Invited to Collaborate!</h2>
             
-            <p>Hi ${data.partnerName},</p>
+            <p>Hi there,</p>
             
-            <p><strong>${data.inviterName}</strong> has invited you to collaborate as a <strong>${data.role}</strong> on an upcoming event.</p>
+            <p><strong>${data.inviterName}</strong> has invited you to collaborate as a <strong>${data.role}</strong> on an upcoming photography event.</p>
 
-            ${eventSection}
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3 style="margin: 0 0 10px 0; color: #333;">${data.eventName}</h3>
+              <p style="margin: 5px 0;"><strong>Date:</strong> ${data.eventDate ? data.eventDate.toLocaleDateString() : 'Date TBD'}</p>
+              ${data.location ? `<p style="margin: 5px 0;"><strong>Location:</strong> ${data.location}</p>` : ''}
+            </div>
             
             <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <h4 style="margin: 0 0 15px 0; color: #2e7d32;">Your Collaboration Details:</h4>
+              <h4 style="margin: 0 0 15px 0; color: #2e7d32;">Collaboration Details:</h4>
               <ul style="margin: 0; padding-left: 20px;">
                 <li><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</li>
                 <li><strong>Revenue Share:</strong> ${data.permissions.revenueShare}%</li>
-                <li><strong>Upload Photos:</strong> ${data.permissions.canUpload ? '✅ Yes' : '❌ No'}</li>
-                <li><strong>Manage Folders:</strong> ${data.permissions.canManageFolders ? '✅ Yes' : '❌ No'}</li>
-                <li><strong>Invite Others:</strong> ${data.permissions.canInviteOthers ? '✅ Yes' : '❌ No'}</li>
+                <li><strong>Photo Upload:</strong> ${data.permissions.canUpload ? 'Yes' : 'No'}</li>
+                <li><strong>Folder Management:</strong> ${data.permissions.canManageFolders ? 'Yes' : 'No'}</li>
               </ul>
             </div>
             
             ${data.message ? `
-              <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2196f3;">
+              <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0;">
                 <strong>Message from ${data.inviterName}:</strong><br>
                 "${data.message}"
               </div>
             ` : ''}
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${data.acceptUrl}" style="background: #4caf50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold; margin-right: 10px;">
+              <a href="${data.acceptUrl}" style="background: #4caf50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">
                 Accept Collaboration
-              </a>
-              <a href="${data.acceptUrl}" style="background: #666; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; display: inline-block;">
-                View Details
               </a>
             </div>
             
