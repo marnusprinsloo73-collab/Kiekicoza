@@ -153,7 +153,7 @@ export function registerCollaborationRoutes(app: Express) {
 
       const emailData = {
         inviterName,
-        partnerName: inviteeEmail,
+        partnerName: inviteeEmail, // This is the email address to send to
         eventName: eventData.name,
         eventDate: eventData.startDate,
         location: eventData.location,
@@ -161,7 +161,8 @@ export function registerCollaborationRoutes(app: Express) {
         permissions: {
           canUpload: true,
           canManageFolders: role === 'owner',
-          canInviteOthers: role === 'owner'
+          canInviteOthers: role === 'owner',
+          revenueShare: 85 // Standard revenue share
         },
         message,
         acceptUrl,

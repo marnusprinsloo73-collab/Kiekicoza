@@ -221,7 +221,7 @@ export class EmailService {
 
       await this.transporter!.sendMail({
         from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
-        to: data.partnerName,
+        to: data.partnerName, // This should be the email address
         subject,
         html,
         headers: {

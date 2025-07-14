@@ -347,16 +347,10 @@ export default function EventDetail() {
               <TabsContent value="folders" className="space-y-4">
                 <div className="bg-white rounded-xl shadow-sm border p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-[#2C3E50]">Photographer Folders</h3>
-                    <PhotographerFolderModal
-                      eventId={parseInt(id!)}
-                      photographerId={user.id}
-                      photographerName={user.firstName || user.email}
-                    />
+                    <h3 className="text-lg font-semibold text-[#2C3E50]">My Folders</h3>
                   </div>
                   <p className="text-sm text-[#6C757D] mb-4">
-                    Create photographer-specific folders to organize your photos and track your earnings accurately.
-                    Only you can upload photos to your folders, ensuring proper sales attribution and your 85% revenue share.
+                    Use the "Add" button in Event Structure below to create folders and organize your photos.
                   </p>
                 </div>
               </TabsContent>

@@ -89,6 +89,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - ✅ Fixed collaborator detection and permission logic
 - ✅ Restored "Add Folder" button functionality for both organizers and collaborators
 - ✅ Ensured proper API data structure mapping for collaborators display
+- ✅ Removed "Photographer Folders" section from collaborator view to reduce clutter
+- ✅ Fixed collaboration invite email delivery issues with proper email addressing
 
 ## User Preferences
 - Focus on real data integration (no mock/placeholder data)
