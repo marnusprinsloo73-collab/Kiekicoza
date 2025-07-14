@@ -881,15 +881,28 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEventCollaborators(eventId: number): Promise<User[]> {
-    const event = await this.getEvent(eventId);
-    if (!event || !event.collaboratorIds?.length) {
-      return [];
-    }
+  async getEventCollaborators(eventId: number): Promise<any[]> {
+    const collaborators = await db.select({
+      id: eventCollaborators.id,
+      photographerId: eventCollaborators.photographerId,
+      role: eventCollaborators.role,
+      permissions: eventCollaborators.permissions,
+      status: eventCollaborators.status,
+      joinedAt: eventCollaborators.joinedAt,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+      profileImageUrl: users.profileImageUrl
+    })
+    .from(eventCollaborators)
+    .innerJoin(users, eq(eventCollaborators.photographerId, users.id))
+    .where(and(
+      eq(eventCollaborators.eventId, eventId),
+      eq(eventCollaborators.status, "active")
+    ))
+    .orderBy(desc(eventCollaborators.joinedAt));
 
-    return await db.select()
-      .from(users)
-      .where(inArray(users.id, event.collaboratorIds));
+    return collaborators;
   }
 
   // Abandoned cart operations
