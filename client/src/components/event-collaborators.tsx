@@ -6,7 +6,9 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 import { CollaborationInviteModal } from './collaboration-invite-modal';
+import { isUnauthorizedError } from '@/lib/authUtils';
 import { 
   Users, 
   UserPlus, 
@@ -55,12 +57,54 @@ interface CollaboratorsData {
 
 export function EventCollaborators({ eventId, eventName, isOwner }: EventCollaboratorsProps) {
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   const { data: collaboratorsData, isLoading, error } = useQuery<CollaboratorsData>({
     queryKey: [`/api/events/${eventId}/collaborators`],
-    retry: 1
+    retry: 1,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: !!eventId && isAuthenticated
   });
+
+  // Debug logging
+  console.log('EventCollaborators Debug:', {
+    eventId,
+    isAuthenticated,
+    collaboratorsData,
+    isLoading,
+    error,
+    hasCollaborators: collaboratorsData?.collaborators?.length,
+    hasPendingInvites: collaboratorsData?.pendingInvites?.length
+  });
+
+  // If not authenticated, show login prompt
+  if (!isAuthenticated) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center text-[#2C3E50]">
+            <Users className="w-5 h-5 mr-2 text-[#F39C12]" />
+            Event Collaborators
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-8">
+            <div className="text-center">
+              <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+              <p className="text-[#6C757D]">Please log in to view collaborators</p>
+              <Button 
+                onClick={() => window.location.href = '/api/login'} 
+                className="mt-4 bg-[#F39C12] hover:bg-[#F39C12]/90"
+              >
+                Log In
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`.toUpperCase() || '?';
@@ -117,6 +161,34 @@ export function EventCollaborators({ eventId, eventName, isOwner }: EventCollabo
   }
 
   if (error) {
+    // Handle unauthorized errors specifically
+    if (isUnauthorizedError(error)) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center text-[#2C3E50]">
+              <Users className="w-5 h-5 mr-2 text-[#F39C12]" />
+              Event Collaborators
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <AlertCircle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+                <p className="text-[#6C757D]">Please log in to view collaborators</p>
+                <Button 
+                  onClick={() => window.location.href = '/api/login'} 
+                  className="mt-4 bg-[#F39C12] hover:bg-[#F39C12]/90"
+                >
+                  Log In
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      );
+    }
+
     return (
       <Card>
         <CardHeader>
@@ -130,6 +202,9 @@ export function EventCollaborators({ eventId, eventName, isOwner }: EventCollabo
             <div className="text-center">
               <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
               <p className="text-[#6C757D]">Failed to load collaborators</p>
+              <p className="text-xs text-[#6C757D] mt-2">
+                {error?.message || 'Unknown error occurred'}
+              </p>
             </div>
           </div>
         </CardContent>
@@ -164,7 +239,7 @@ export function EventCollaborators({ eventId, eventName, isOwner }: EventCollabo
         <div className="space-y-4">
           <div>
             <h3 className="font-semibold text-[#2C3E50] mb-3">Active Collaborators</h3>
-            {collaboratorsData?.collaborators.length === 0 ? (
+            {!collaboratorsData?.collaborators || collaboratorsData.collaborators.length === 0 ? (
               <div className="text-center py-6 text-[#6C757D]">
                 <Users className="w-12 h-12 mx-auto mb-2 text-gray-400" />
                 <p>No collaborators yet</p>
@@ -174,7 +249,7 @@ export function EventCollaborators({ eventId, eventName, isOwner }: EventCollabo
               </div>
             ) : (
               <div className="space-y-3">
-                {collaboratorsData?.collaborators.map((collaborator) => (
+                {collaboratorsData?.collaborators?.map((collaborator) => (
                   <div key={collaborator.id} className="flex items-center justify-between p-3 bg-[#F8F9FA] rounded-lg">
                     <div className="flex items-center space-x-3">
                       <Avatar className="h-10 w-10">

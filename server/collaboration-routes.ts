@@ -293,7 +293,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
 
       const eventData = event[0];
-      const isOwner = eventData.userId === userId;
+      const isOwner = eventData.organizerId === userId;
       
       if (!isOwner) {
         const collaborator = await db.select().from(eventCollaborators)
