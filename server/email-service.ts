@@ -226,7 +226,11 @@ export class EmailService {
         html
       });
 
-      console.log(`Collaboration invite email sent for event: ${data.eventName}`);
+      console.log(`✅ Collaboration invite email sent for event: ${data.eventName}`);
+      console.log(`📧 Email sent to: ${data.partnerName}`);
+      console.log(`📅 Event date: ${data.eventDate ? data.eventDate.toLocaleDateString() : 'TBD'}`);
+      console.log(`👤 Inviter: ${data.inviterName}`);
+      console.log(`🔗 Accept URL: ${data.acceptUrl}`);
       return true;
     } catch (error) {
       console.error("Failed to send collaboration invite email:", error);

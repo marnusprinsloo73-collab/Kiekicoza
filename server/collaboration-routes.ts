@@ -116,11 +116,22 @@ export function registerCollaborationRoutes(app: Express) {
         }
       };
 
+      console.log('📤 Attempting to send collaboration invitation email...');
+      console.log('📧 Email data:', {
+        to: emailData.partnerName,
+        event: emailData.eventName,
+        inviter: emailData.inviterName,
+        role: emailData.role
+      });
+      
       const emailSent = await emailService.sendCollaborationInvite(emailData);
       
       if (!emailSent) {
+        console.error('❌ Failed to send collaboration invitation email');
         return res.status(500).json({ error: "Failed to send invitation email" });
       }
+      
+      console.log('✅ Collaboration invitation email sent successfully');
 
       res.json({ 
         success: true, 
