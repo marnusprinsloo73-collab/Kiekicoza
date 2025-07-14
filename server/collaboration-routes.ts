@@ -8,16 +8,21 @@ import type { InsertEventCollaborator, InsertCollaboratorInvite } from "../share
 import crypto from "crypto";
 
 function requireAuth(req: any, res: any, next: any) {
-  if (!req.user) {
+  if (!req.session.userId) {
     return res.status(401).json({ error: "Authentication required" });
   }
   next();
 }
 
 function requirePhotographer(req: any, res: any, next: any) {
-  if (!req.user || req.user.role !== 'photographer') {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  
+  if (req.session.userRole !== "photographer" && req.session.userRole !== "admin") {
     return res.status(403).json({ error: "Photographer access required" });
   }
+  
   next();
 }
 
@@ -29,7 +34,7 @@ export function registerCollaborationRoutes(app: Express) {
     try {
       const { eventId } = req.params;
       const { inviteeEmail, message, role = 'collaborator' } = req.body;
-      const inviterId = req.user.id;
+      const inviterId = req.session.userId;
 
       if (!inviteeEmail) {
         return res.status(400).json({ error: "Invitee email is required" });
@@ -133,7 +138,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.post('/api/events/:eventId/accept-invite/:token', requireAuth, async (req, res) => {
     try {
       const { eventId, token } = req.params;
-      const userId = req.user.id;
+      const userId = req.session.userId;
 
       // Find the invitation
       const invitation = await db.select().from(collaboratorInvites)
@@ -284,7 +289,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.get('/api/events/:eventId/collaborators', requireAuth, async (req, res) => {
     try {
       const { eventId } = req.params;
-      const userId = req.user.id;
+      const userId = req.session.userId;
 
       // Check if user has access to this event
       const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
@@ -349,7 +354,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.post('/api/partnerships/request', requirePhotographer, async (req, res) => {
     try {
       const { partnerEmail, message } = req.body;
-      const requesterId = req.user.id;
+      const requesterId = req.session.userId;
 
       if (!partnerEmail) {
         return res.status(400).json({ error: "Partner email is required" });
@@ -377,7 +382,7 @@ export function registerCollaborationRoutes(app: Express) {
     try {
       const { requestId } = req.params;
       const { response } = req.body; // 'accept' or 'decline'
-      const userId = req.user.id;
+      const userId = req.session.userId;
 
       if (!['accept', 'decline'].includes(response)) {
         return res.status(400).json({ error: "Invalid response. Must be 'accept' or 'decline'" });
@@ -406,7 +411,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Get photographer's partnerships
   app.get('/api/partnerships', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       const partnerships = await photographerPartnershipsService.getPhotographerPartnerships(userId);
       res.json(partnerships);
     } catch (error) {
@@ -418,7 +423,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Search photographers for partnership
   app.get('/api/partnerships/search', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       const { query, specialty, location } = req.query;
       
       const photographers = await photographerPartnershipsService.searchPhotographersForPartnership(
@@ -438,7 +443,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Get recommended partners
   app.get('/api/partnerships/recommended', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       const recommended = await photographerPartnershipsService.getRecommendedPartners(userId);
       res.json(recommended);
     } catch (error) {
@@ -460,7 +465,7 @@ export function registerCollaborationRoutes(app: Express) {
         message
       } = req.body;
       
-      const inviterId = req.user.id;
+      const inviterId = req.session.userId;
 
       if (!partnerId || !eventId || !role || !permissions) {
         return res.status(400).json({ 
@@ -493,7 +498,7 @@ export function registerCollaborationRoutes(app: Express) {
     try {
       const { inviteId } = req.params;
       const { response } = req.body; // 'accept' or 'decline'
-      const userId = req.user.id;
+      const userId = req.session.userId;
 
       if (!['accept', 'decline'].includes(response)) {
         return res.status(400).json({ error: "Invalid response. Must be 'accept' or 'decline'" });
@@ -522,7 +527,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Get pending partnership requests for user
   app.get('/api/partnerships/requests/pending', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       // This would need to be implemented in the partnerships service
       res.json([]);
     } catch (error) {
@@ -534,7 +539,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Get pending collaboration invites for user
   app.get('/api/collaborations/invites/pending', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       // This would need to be implemented in the partnerships service
       res.json([]);
     } catch (error) {
@@ -546,7 +551,7 @@ export function registerCollaborationRoutes(app: Express) {
   // Get collaboration history for user
   app.get('/api/collaborations/history', requirePhotographer, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.session.userId;
       // This would need to be implemented in the partnerships service
       res.json([]);
     } catch (error) {
