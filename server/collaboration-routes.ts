@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { photographerPartnershipsService } from "./photographer-partnerships";
 import { emailService } from "./email-service";
 import { db } from "./db";
-import { events, users, eventCollaborators, collaboratorInvites } from "../shared/schema";
+import { events, users, eventCollaborators, collaboratorInvites, photographerSales } from "../shared/schema";
 import { eq, and } from "drizzle-orm";
 import type { InsertEventCollaborator, InsertCollaboratorInvite } from "../shared/schema";
 import crypto from "crypto";
