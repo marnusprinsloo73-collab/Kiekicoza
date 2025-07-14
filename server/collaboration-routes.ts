@@ -97,7 +97,7 @@ export function registerCollaborationRoutes(app: Express) {
         inviterName,
         partnerName: inviteeEmail,
         eventName: eventData.name,
-        eventDate: eventData.date,
+        eventDate: eventData.startDate,
         location: eventData.location,
         role,
         permissions: {

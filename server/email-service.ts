@@ -473,7 +473,7 @@ export class EmailService {
             </div>
             
             <p style="color: #666; font-size: 14px;">
-              This invitation expires on ${data.expiresAt.toLocaleDateString()}. 
+              This invitation expires on ${data.expiresAt ? data.expiresAt.toLocaleDateString() : 'soon'}. 
               You can accept, decline, or learn more about ${data.requesterName} through the link above.
             </p>
           </div>
@@ -494,7 +494,7 @@ export class EmailService {
           `<img src="${data.eventDetails.coverImageUrl}" alt="Event" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">` : ''
         }
         <h3 style="margin: 0 0 10px 0; color: #333;">${data.eventName}</h3>
-        <p style="margin: 5px 0;"><strong>📅 Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+        <p style="margin: 5px 0;"><strong>📅 Date:</strong> ${data.eventDate ? data.eventDate.toLocaleDateString() : 'Date TBD'}</p>
         ${data.location ? `<p style="margin: 5px 0;"><strong>📍 Location:</strong> ${data.location}</p>` : ''}
         ${data.eventDetails.description ? `<p style="margin: 10px 0;">${data.eventDetails.description}</p>` : ''}
       </div>
