@@ -71,9 +71,7 @@ export default function AcceptCollaborationInvite() {
 
     setProcessing(true);
     try {
-      await apiRequest(`/api/events/${eventId}/accept-invite/${token}`, {
-        method: 'POST'
-      });
+      await apiRequest('POST', `/api/events/${eventId}/accept-invite/${token}`);
 
       setInvitationStatus('accepted');
       toast({
@@ -101,9 +99,7 @@ export default function AcceptCollaborationInvite() {
   const handleDecline = async () => {
     setProcessing(true);
     try {
-      await apiRequest(`/api/events/${eventId}/decline-invite/${token}`, {
-        method: 'POST'
-      });
+      await apiRequest('POST', `/api/events/${eventId}/decline-invite/${token}`);
 
       setInvitationStatus('declined');
       toast({
