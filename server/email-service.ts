@@ -159,6 +159,39 @@ export class EmailService {
     }
   }
 
+  async sendTestEmail(recipientEmail: string): Promise<boolean> {
+    if (!this.isConfigured || !this.transporter) {
+      console.warn('Email service not configured');
+      return false;
+    }
+
+    try {
+      const result = await this.transporter.sendMail({
+        from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
+        to: recipientEmail,
+        subject: 'Test Email from Kieki - Email Service Working',
+        html: `
+          <h1>Email Service Test</h1>
+          <p>This is a test email to verify your email configuration is working correctly.</p>
+          <p><strong>Configuration Details:</strong></p>
+          <ul>
+            <li>SMTP Host: ${process.env.SMTP_HOST}</li>
+            <li>SMTP Port: ${process.env.SMTP_PORT}</li>
+            <li>SMTP Secure: ${process.env.SMTP_SECURE}</li>
+            <li>SMTP User: ${process.env.SMTP_USER}</li>
+          </ul>
+          <p>If you received this email, your SMTP configuration is working correctly!</p>
+        `
+      });
+
+      console.log('Test email sent successfully:', result.messageId);
+      return true;
+    } catch (error) {
+      console.error('Test email failed:', error);
+      return false;
+    }
+  }
+
   async sendOrderConfirmation(orderData: OrderEmailData): Promise<boolean> {
     if (!this.isConfigured || !this.transporter) {
       console.warn('Email not configured, skipping order confirmation');
@@ -216,10 +249,27 @@ export class EmailService {
     }
 
     try {
+      // Test connection first
+      console.log('🔍 Testing SMTP connection before sending...');
+      const connectionTest = await this.testConnection();
+      if (!connectionTest) {
+        console.error('❌ SMTP connection test failed');
+        return false;
+      }
+      console.log('✅ SMTP connection verified');
+
       const subject = `Photography Collaboration Invitation - ${data.eventName}`;
       const html = this.generateCollaborationInviteHTML(data);
 
-      await this.transporter!.sendMail({
+      console.log('📧 Sending email with details:');
+      console.log(`   From: "Kieki Photography" <${process.env.SMTP_USER}>`);
+      console.log(`   To: ${data.partnerName}`);
+      console.log(`   Subject: ${subject}`);
+      console.log(`   SMTP Host: ${process.env.SMTP_HOST}`);
+      console.log(`   SMTP Port: ${process.env.SMTP_PORT}`);
+      console.log(`   SMTP Secure: ${process.env.SMTP_SECURE}`);
+
+      const mailOptions = {
         from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
         to: data.partnerName, // This should be the email address
         subject,
@@ -230,16 +280,28 @@ export class EmailService {
           'X-Priority': '1',
           'Importance': 'high'
         }
-      });
+      };
 
+      const result = await this.transporter!.sendMail(mailOptions);
+      
       console.log(`✅ Collaboration invite email sent for event: ${data.eventName}`);
       console.log(`📧 Email sent to: ${data.partnerName}`);
       console.log(`📅 Event date: ${data.eventDate ? data.eventDate.toLocaleDateString() : 'TBD'}`);
       console.log(`👤 Inviter: ${data.inviterName}`);
       console.log(`🔗 Accept URL: ${data.acceptUrl}`);
+      console.log(`📋 Message ID: ${result.messageId}`);
+      console.log(`📤 Response: ${result.response}`);
+      
       return true;
     } catch (error) {
       console.error("Failed to send collaboration invite email:", error);
+      console.error("Error details:", {
+        message: error.message,
+        code: error.code,
+        command: error.command,
+        response: error.response,
+        responseCode: error.responseCode
+      });
       return false;
     }
   }

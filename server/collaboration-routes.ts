@@ -98,6 +98,12 @@ export function registerCollaborationRoutes(app: Express) {
         return res.status(400).json({ error: "Invitee email is required" });
       }
 
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(inviteeEmail)) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
+
       // Check if inviter has permission to invite others to this event
       const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
       if (!event.length) {
@@ -126,6 +132,31 @@ export function registerCollaborationRoutes(app: Express) {
       // Check if user already exists
       const existingUser = await db.select().from(users).where(eq(users.email, inviteeEmail)).limit(1);
       const inviteeUserId = existingUser.length ? existingUser[0].id : null;
+
+      // Check for existing pending invitations
+      const existingInvitation = await db.select().from(collaboratorInvites)
+        .where(and(
+          eq(collaboratorInvites.eventId, parseInt(eventId)),
+          eq(collaboratorInvites.inviteeEmail, inviteeEmail),
+          eq(collaboratorInvites.status, 'pending')
+        )).limit(1);
+
+      if (existingInvitation.length) {
+        return res.status(409).json({ error: "A pending invitation already exists for this email" });
+      }
+
+      // Check if user is already a collaborator
+      if (inviteeUserId) {
+        const existingCollaborator = await db.select().from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, parseInt(eventId)),
+            eq(eventCollaborators.photographerId, inviteeUserId)
+          )).limit(1);
+
+        if (existingCollaborator.length) {
+          return res.status(409).json({ error: "User is already a collaborator for this event" });
+        }
+      }
 
       // Create invitation
       const invitation: InsertCollaboratorInvite = {
