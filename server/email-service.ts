@@ -195,7 +195,7 @@ export class EmailService {
       const html = this.generatePartnershipRequestHTML(data);
 
       await this.transporter!.sendMail({
-        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
         to: data.partnerName,
         subject,
         html
@@ -220,7 +220,7 @@ export class EmailService {
       const html = this.generateCollaborationInviteHTML(data);
 
       await this.transporter!.sendMail({
-        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
         to: data.partnerName,
         subject,
         html
@@ -245,7 +245,7 @@ export class EmailService {
       const html = this.generatePartnershipConfirmedHTML(data);
 
       await this.transporter!.sendMail({
-        from: process.env.SMTP_FROM || 'noreply@kieki.com',
+        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
         to: data.yourName,
         subject,
         html
