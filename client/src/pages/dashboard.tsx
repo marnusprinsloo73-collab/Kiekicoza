@@ -42,6 +42,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import WhatsAppService from "@/lib/whatsapp";
+import { OnboardingTour } from "@/components/onboarding-tour";
+import { PhotographerProfilePrompt } from "@/components/photographer-profile-prompt";
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
@@ -295,8 +297,56 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [eventSettingsOpen, setEventSettingsOpen] = useState(false);
+  const [showOnboardingTour, setShowOnboardingTour] = useState(false);
+  const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Get photographer profile for checking completion
+  const { data: photographerProfile } = useQuery({
+    queryKey: [`/api/photographer-profiles/${user?.id}`],
+    enabled: !!user?.id && user?.role === 'photographer',
+  });
+
+  // Check if user is new and should see onboarding tour or profile prompt
+  useEffect(() => {
+    if (user) {
+      const hasSeenTour = localStorage.getItem(`onboarding_tour_${user.id}`);
+      const hasSeenProfilePrompt = localStorage.getItem(`profile_prompt_${user.id}`);
+      
+      if (user.role === 'photographer' && !hasSeenProfilePrompt) {
+        // Show profile prompt for new photographers
+        setTimeout(() => setShowProfilePrompt(true), 2000);
+      } else if (!hasSeenTour) {
+        // Show tour after a brief delay to let the UI render
+        setTimeout(() => setShowOnboardingTour(true), 1000);
+      }
+    }
+  }, [user]);
+
+  const handleTourComplete = () => {
+    setShowOnboardingTour(false);
+    if (user) {
+      localStorage.setItem(`onboarding_tour_${user.id}`, 'completed');
+    }
+  };
+
+  const handleProfilePromptStart = () => {
+    setShowProfilePrompt(false);
+    if (user) {
+      localStorage.setItem(`profile_prompt_${user.id}`, 'dismissed');
+    }
+    setLocation('/photographer-onboarding');
+  };
+
+  const handleProfilePromptDismiss = () => {
+    setShowProfilePrompt(false);
+    if (user) {
+      localStorage.setItem(`profile_prompt_${user.id}`, 'dismissed');
+    }
+    // Show regular onboarding tour after dismissing profile prompt
+    setTimeout(() => setShowOnboardingTour(true), 500);
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -483,16 +533,16 @@ export default function Dashboard() {
         {/* Events Tabs */}
         <Tabs defaultValue="own" className="space-y-6">
           <TabsList className={`grid w-full ${user?.role === 'photographer' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <TabsTrigger value="own" className="flex items-center gap-2">
+            <TabsTrigger value="own" data-tab="own" className="flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
               My Events ({ownEvents?.length || 0})
             </TabsTrigger>
-            <TabsTrigger value="collaboration" className="flex items-center gap-2">
+            <TabsTrigger value="collaboration" data-tab="collaboration" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               Collaboration Events ({collaborationEvents?.length || 0})
             </TabsTrigger>
             {user?.role === 'photographer' && (
-              <TabsTrigger value="profile" className="flex items-center gap-2">
+              <TabsTrigger value="profile" data-tab="profile" className="flex items-center gap-2">
                 <User className="h-4 w-4" />
                 Profile
               </TabsTrigger>
@@ -650,6 +700,24 @@ export default function Dashboard() {
             </TabsContent>
           )}
         </Tabs>
+        
+        {/* Onboarding Tour */}
+        {user && (
+          <OnboardingTour
+            userRole={user.role as 'photographer' | 'customer'}
+            onComplete={handleTourComplete}
+            isVisible={showOnboardingTour}
+          />
+        )}
+        
+        {/* Photographer Profile Prompt */}
+        {user?.role === 'photographer' && (
+          <PhotographerProfilePrompt
+            onStartOnboarding={handleProfilePromptStart}
+            onDismiss={handleProfilePromptDismiss}
+            isVisible={showProfilePrompt}
+          />
+        )}
       </div>
 
       {/* Event Settings Modal */}

@@ -45,25 +45,7 @@ export default function Auth() {
         variant: "success"
       });
       
-      // Check if photographer should complete onboarding
-      if (user?.role === 'photographer') {
-        try {
-          const response = await fetch(`/api/photographer-profiles/${user.id}/onboarding-status`, {
-            credentials: 'include'
-          });
-          
-          if (response.ok) {
-            const onboardingStatus = await response.json();
-            if (!onboardingStatus.onboardingCompleted) {
-              setLocation("/photographer-onboarding");
-              return;
-            }
-          }
-        } catch (error) {
-          console.error('Error checking onboarding status:', error);
-        }
-      }
-      
+      // Always redirect to dashboard for better UX
       setLocation("/dashboard");
     } catch (error) {
       toast({
@@ -104,12 +86,8 @@ export default function Auth() {
         variant: "success"
       });
       
-      // Redirect photographers to onboarding, others to dashboard
-      if (registerData.role === 'photographer') {
-        setLocation("/photographer-onboarding");
-      } else {
-        setLocation("/dashboard");
-      }
+      // Always redirect to dashboard for better UX
+      setLocation("/dashboard");
     } catch (error) {
       toast({
         title: "Error",

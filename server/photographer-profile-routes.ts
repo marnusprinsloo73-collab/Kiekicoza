@@ -36,19 +36,7 @@ export function registerPhotographerProfileRoutes(app: Express) {
       }
 
       const profile = await db.query.photographerProfiles.findFirst({
-        where: eq(photographerProfiles.userId, userId),
-        with: {
-          user: {
-            columns: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              role: true,
-              createdAt: true,
-            }
-          }
-        }
+        where: eq(photographerProfiles.userId, userId)
       });
 
       if (!profile) {
