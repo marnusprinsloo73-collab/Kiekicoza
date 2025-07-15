@@ -859,6 +859,7 @@ function LegalTermsStep({
               termsAccepted: !!checked,
               termsAcceptedAt: checked ? new Date() : undefined
             })}
+            className={`${!formData.termsAccepted ? 'border-[#F39C12] border-2' : ''}`}
           />
           <label htmlFor="termsAccepted" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
             I accept the Terms and Conditions *
@@ -874,6 +875,7 @@ function LegalTermsStep({
               privacyPolicyAccepted: !!checked,
               privacyPolicyAcceptedAt: checked ? new Date() : undefined
             })}
+            className={`${!formData.privacyPolicyAccepted ? 'border-[#F39C12] border-2' : ''}`}
           />
           <label htmlFor="privacyAccepted" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
             I accept the Privacy Policy *
