@@ -3,6 +3,61 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { X, ArrowRight, Camera, Users, User, Settings } from 'lucide-react';
 
+// Add chalk-style CSS animations
+const chalkStyles = `
+  .chalk-arrow {
+    animation: chalk-float 3s ease-in-out infinite;
+    transform-origin: center;
+  }
+  
+  @keyframes chalk-float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    25% { transform: translateY(-3px) rotate(1deg); }
+    50% { transform: translateY(0px) rotate(0deg); }
+    75% { transform: translateY(-2px) rotate(-1deg); }
+  }
+  
+  .chalk-line-animation {
+    animation: chalk-draw 2s ease-out forwards;
+  }
+  
+  @keyframes chalk-draw {
+    0% { stroke-dashoffset: 300; opacity: 0; }
+    20% { opacity: 0.8; }
+    100% { stroke-dashoffset: 0; opacity: 0.85; }
+  }
+  
+  .chalk-dust {
+    animation: chalk-dust-float 2s ease-in-out infinite;
+  }
+  
+  @keyframes chalk-dust-float {
+    0%, 100% { transform: translateY(0px) scale(1); opacity: 0.3; }
+    50% { transform: translateY(-5px) scale(1.2); opacity: 0.7; }
+  }
+  
+  .chalk-tooltip {
+    animation: tooltip-appear 0.5s ease-out forwards;
+  }
+  
+  @keyframes tooltip-appear {
+    0% { transform: scale(0.8) translateY(10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  
+  @keyframes icon-pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(243, 156, 18, 0.7); }
+    50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(243, 156, 18, 0); }
+  }
+`;
+
+// Inject styles into head
+if (typeof document !== 'undefined') {
+  const styleElement = document.createElement('style');
+  styleElement.textContent = chalkStyles;
+  document.head.appendChild(styleElement);
+}
+
 interface OnboardingStep {
   id: string;
   title: string;
@@ -159,58 +214,99 @@ export function OnboardingTour({ userRole, onComplete, isVisible }: OnboardingTo
       {/* Overlay */}
       <div className="fixed inset-0 bg-black/20 z-40 pointer-events-none" />
       
-      {/* Curved Arrow */}
+      {/* Chalk-style Curved Arrow */}
       <div
-        className="fixed z-50 pointer-events-none"
+        className="fixed z-50 pointer-events-none chalk-arrow"
         style={{
-          left: tooltipPosition.x - 40,
-          top: tooltipPosition.y - 60,
+          left: tooltipPosition.x - 80,
+          top: tooltipPosition.y - 100,
         }}
       >
         <svg
-          width="80"
-          height="80"
-          viewBox="0 0 80 80"
-          className="text-[#F39C12]"
+          width="160"
+          height="120"
+          viewBox="0 0 160 120"
+          className="text-[#F39C12] drop-shadow-lg"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path
-            d="M20 20 Q40 10 60 30 Q65 35 60 40"
-            stroke="currentColor"
-            strokeWidth="3"
-            fill="none"
-            markerEnd="url(#arrowhead)"
-          />
           <defs>
+            {/* Chalk texture filter */}
+            <filter id="chalk-texture">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" result="noise"/>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="2"/>
+              <feGaussianBlur stdDeviation="0.5"/>
+            </filter>
+            
+            {/* Chalk-style arrowhead */}
             <marker
-              id="arrowhead"
-              markerWidth="10"
-              markerHeight="7"
-              refX="9"
-              refY="3.5"
+              id="chalk-arrowhead"
+              markerWidth="16"
+              markerHeight="12"
+              refX="14"
+              refY="6"
               orient="auto"
             >
-              <polygon
-                points="0 0, 10 3.5, 0 7"
+              <path
+                d="M2 2 L14 6 L2 10 L6 6 Z"
                 fill="currentColor"
+                filter="url(#chalk-texture)"
+                opacity="0.9"
               />
             </marker>
           </defs>
+          
+          {/* Main chalk curved path with hand-drawn wobble */}
+          <path
+            d="M40 35 Q45 34 50 33 Q55 32 60 28 Q65 24 70 22 Q75 20 80 22 Q85 24 90 28 Q95 32 100 38 Q105 44 110 50 Q115 56 118 62 Q120 65 118 68 Q116 70 112 68"
+            stroke="currentColor"
+            strokeWidth="6"
+            fill="none"
+            markerEnd="url(#chalk-arrowhead)"
+            filter="url(#chalk-texture)"
+            strokeDasharray="300"
+            strokeDashoffset="300"
+            className="chalk-line-animation"
+            opacity="0.85"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          
+          {/* Secondary wobbly line for texture */}
+          <path
+            d="M42 37 Q47 36 52 35 Q57 34 62 30 Q67 26 72 24 Q77 22 82 24 Q87 26 92 30 Q97 34 102 40 Q107 46 112 52 Q117 58 120 64"
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            filter="url(#chalk-texture)"
+            strokeDasharray="280"
+            strokeDashoffset="280"
+            className="chalk-line-animation"
+            opacity="0.4"
+            strokeLinecap="round"
+            style={{animationDelay: '0.2s'}}
+          />
+          
+          {/* Chalk dust particles */}
+          <circle cx="60" cy="30" r="1.5" fill="currentColor" opacity="0.3" className="chalk-dust" />
+          <circle cx="80" cy="25" r="1" fill="currentColor" opacity="0.4" className="chalk-dust" style={{animationDelay: '0.5s'}} />
+          <circle cx="100" cy="40" r="1.2" fill="currentColor" opacity="0.2" className="chalk-dust" style={{animationDelay: '1s'}} />
+          <circle cx="115" cy="55" r="0.8" fill="currentColor" opacity="0.5" className="chalk-dust" style={{animationDelay: '1.5s'}} />
         </svg>
       </div>
       
       {/* Tooltip */}
       <Card
-        className="fixed z-50 max-w-sm border-2 border-[#F39C12] shadow-lg"
+        className="fixed z-50 max-w-sm border-2 border-[#F39C12] shadow-lg chalk-tooltip"
         style={{
           left: Math.max(16, Math.min(tooltipPosition.x - 150, window.innerWidth - 320)),
           top: Math.max(16, tooltipPosition.y - 100),
+          animation: 'tooltip-appear 0.5s ease-out forwards'
         }}
       >
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 w-8 h-8 bg-[#F39C12] rounded-full flex items-center justify-center text-white">
+            <div className="flex-shrink-0 w-8 h-8 bg-[#F39C12] rounded-full flex items-center justify-center text-white shadow-lg" style={{animation: 'icon-pulse 2s ease-in-out infinite'}}>
               {currentStepData.icon}
             </div>
             <div className="flex-1 min-w-0">
