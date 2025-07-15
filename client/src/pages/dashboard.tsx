@@ -151,123 +151,128 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="bg-[#F8F9FA] p-6 rounded-lg">
-            {/* Profile Header */}
-            <div className="flex items-start gap-6 mb-6">
-              <div className="relative">
-                <Avatar className="w-24 h-24">
-                  <AvatarImage src={photographerProfile.profileImage} />
-                  <AvatarFallback className="bg-[#F39C12] text-white text-lg">
-                    {photographerProfile.firstName?.[0]}{photographerProfile.lastName?.[0]}
-                  </AvatarFallback>
-                </Avatar>
+          <div className="bg-[#F8F9FA] rounded-lg overflow-hidden">
+            {/* Cover Image */}
+            <div className="relative h-32 bg-gradient-to-r from-[#F39C12] to-[#E67E22]">
+              {photographerProfile.coverImageUrl && (
+                <img
+                  src={photographerProfile.coverImageUrl}
+                  alt="Cover"
+                  className="w-full h-full object-cover"
+                />
+              )}
+              <div className="absolute inset-0 bg-black bg-opacity-20"></div>
+            </div>
+            
+            {/* Profile Content */}
+            <div className="p-6">
+              {/* Profile Header */}
+              <div className="flex items-start gap-6 mb-6 -mt-12">
+                <div className="relative">
+                  <Avatar className="w-24 h-24 border-4 border-white">
+                    <AvatarImage src={photographerProfile.profileImageUrl} />
+                    <AvatarFallback className="bg-[#F39C12] text-white text-lg">
+                      {photographerProfile.displayName?.[0] || 'P'}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+                
+                <div className="flex-1 mt-12">
+                  <h2 className="text-2xl font-bold text-[#2C3E50] mb-2">
+                    {photographerProfile.displayName || 'Photographer'}
+                  </h2>
+                  
+                  {photographerProfile.bio && (
+                    <p className="text-[#6C757D] mb-4 leading-relaxed">
+                      {photographerProfile.bio}
+                    </p>
+                  )}
+                  
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {photographerProfile.specialties?.map((specialty: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="bg-[#F39C12]/10 text-[#F39C12]">
+                        {specialty}
+                      </Badge>
+                    ))}
+                  </div>
+                  
+                  <div className="flex items-center gap-4 text-sm text-[#6C757D]">
+                    {photographerProfile.location && (
+                      <div className="flex items-center gap-1">
+                        <MapPin className="w-4 h-4" />
+                        <span>{photographerProfile.location}</span>
+                      </div>
+                    )}
+                    
+                    {photographerProfile.yearsExperience && (
+                      <div className="flex items-center gap-1">
+                        <Star className="w-4 h-4" />
+                        <span>{photographerProfile.yearsExperience} years experience</span>
+                      </div>
+                    )}
+                    
+                    {photographerEvents && photographerEvents.length > 0 && (
+                      <div className="flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        <span>{photographerEvents.length} events</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               
-              <div className="flex-1">
-                <h2 className="text-2xl font-bold text-[#2C3E50] mb-2">
-                  {photographerProfile.firstName} {photographerProfile.lastName}
-                </h2>
-                
-                {photographerProfile.bio && (
-                  <p className="text-[#6C757D] mb-4 leading-relaxed">
-                    {photographerProfile.bio}
-                  </p>
+              {/* Contact Options */}
+              <div className="flex flex-wrap gap-3 mb-6">
+                {photographerProfile.whatsappNumber && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => WhatsAppService.sendMessage(photographerProfile.whatsappNumber || '', 'Hi! I found your profile on Kieki and would like to discuss photography services.')}
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    WhatsApp
+                  </Button>
                 )}
                 
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {photographerProfile.specialties?.map((specialty: string, index: number) => (
-                    <Badge key={index} variant="secondary" className="bg-[#F39C12]/10 text-[#F39C12]">
-                      {specialty}
-                    </Badge>
-                  ))}
-                </div>
+                {photographerProfile.phoneNumber && (
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={`tel:${photographerProfile.phoneNumber}`}>
+                      <Phone className="w-4 h-4 mr-2" />
+                      Call
+                    </a>
+                  </Button>
+                )}
                 
-                <div className="flex items-center gap-4 text-sm text-[#6C757D]">
-                  {photographerProfile.location && (
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      <span>{photographerProfile.location}</span>
-                    </div>
-                  )}
-                  
-                  {photographerProfile.experience && (
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4" />
-                      <span>{photographerProfile.experience} years experience</span>
-                    </div>
-                  )}
-                  
-                  {photographerEvents && photographerEvents.length > 0 && (
-                    <div className="flex items-center gap-1">
-                      <Camera className="w-4 h-4" />
-                      <span>{photographerEvents.length} events</span>
-                    </div>
-                  )}
+                {photographerProfile.website && (
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={photographerProfile.website} target="_blank" rel="noopener noreferrer">
+                      <Globe className="w-4 h-4 mr-2" />
+                      Website
+                    </a>
+                  </Button>
+                )}
+              </div>
+              
+              {/* Stats */}
+              <div className="grid grid-cols-4 gap-4 pt-4 border-t border-[#E9ECEF]">
+                <div className="text-center">
+                  <div className="text-xl font-bold text-[#F39C12]">{photographerProfile.totalPhotos || 0}</div>
+                  <div className="text-sm text-[#6C757D]">Photos</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-[#F39C12]">{photographerEvents?.length || 0}</div>
+                  <div className="text-sm text-[#6C757D]">Events</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-[#F39C12]">{photographerProfile.profileViews || 0}</div>
+                  <div className="text-sm text-[#6C757D]">Views</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-[#F39C12]">{photographerProfile.avgRating || 0}</div>
+                  <div className="text-sm text-[#6C757D]">Rating</div>
                 </div>
               </div>
             </div>
-            
-            {/* Contact Actions */}
-            <div className="flex gap-3 mb-6">
-              {photographerProfile.whatsapp_number && (
-                <Button 
-                  className="bg-[#25D366] hover:bg-[#25D366]/90 text-white"
-                  onClick={() => {
-                    const message = WhatsAppService.generateInquiryMessage(
-                      `${photographerProfile.firstName} ${photographerProfile.lastName}`
-                    );
-                    WhatsAppService.openChat(photographerProfile.whatsapp_number, message);
-                  }}
-                >
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  WhatsApp
-                </Button>
-              )}
-              
-              {photographerProfile.phone_number && (
-                <Button variant="outline">
-                  <Phone className="w-4 h-4 mr-2" />
-                  {WhatsAppService.formatPhoneNumber(photographerProfile.phone_number)}
-                </Button>
-              )}
-              
-              {photographerProfile.website && (
-                <Button variant="outline">
-                  <Globe className="w-4 h-4 mr-2" />
-                  Website
-                </Button>
-              )}
-            </div>
-            
-            {/* Portfolio Section */}
-            {photographerEvents && photographerEvents.length > 0 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-[#2C3E50]">Recent Work</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {photographerEvents.slice(0, 4).map((event: any) => (
-                    <Card key={event.id} className="hover:shadow-md transition-shadow">
-                      <CardContent className="p-4">
-                        <div className="aspect-video bg-gray-200 rounded-lg mb-3 overflow-hidden">
-                          {event.coverImage ? (
-                            <img 
-                              src={event.coverImage} 
-                              alt={event.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <Camera className="w-8 h-8 text-gray-400" />
-                            </div>
-                          )}
-                        </div>
-                        <h4 className="font-semibold text-[#2C3E50] mb-1">{event.name}</h4>
-                        <p className="text-sm text-[#6C757D]">{event.photoCount || 0} photos</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </CardContent>
       </Card>
