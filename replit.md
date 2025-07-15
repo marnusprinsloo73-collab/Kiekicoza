@@ -21,6 +21,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Orange border styling for unchecked Terms and Conditions checkboxes
 - **NEW**: Orange progress bars for image uploads with brand-consistent styling
 - **NEW**: Enhanced Public Profile Preview on dashboard with cover images and profile photos
+- **NEW**: 404 error handling - all 404 pages now redirect to Home page automatically
+- **NEW**: Collaboration invite flow improvements for new and existing users
+- **NEW**: Welcome message for new users arriving from collaboration invites
 - **ENHANCED**: Authentication system redirects all users to dashboard for better UX
 - **ENHANCED**: Photographer profile completion percentage calculation
 - **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
@@ -28,6 +31,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: File upload error handling with fallback mechanisms
 - **ENHANCED**: Profile update system with improved array data handling
 - **ENHANCED**: Profile completion gating - public profiles only viewable after onboarding completion
+- **ENHANCED**: Authentication redirect handling to support collaboration invite flows
+- **ENHANCED**: Logged-in users accepting collaboration invites now go directly to event page
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
 - **REMOVED**: All tag-related UI elements from customer-facing interfaces (event cards, event details, photo modal, search filters, create/edit event forms)
 - **UPDATED**: Removed commission rate references from collaboration invitation benefits and UI
@@ -37,6 +42,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Data type conversion issues in profile updates (arrays, booleans, numbers)
 - **FIXED**: API response structure to include user information for profile pages
 - **FIXED**: JavaScript errors in profile viewing with safe navigation
+- **FIXED**: 404 errors now redirect to Home page instead of showing error page
+- **FIXED**: Collaboration invite flow for users without accounts - now properly redirects to dashboard after signup
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

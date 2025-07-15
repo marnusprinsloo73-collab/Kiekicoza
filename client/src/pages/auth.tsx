@@ -18,6 +18,22 @@ export default function Auth() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  
+  // Get redirect URL from query parameters
+  const getRedirectUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect');
+    
+    if (redirect) {
+      // If coming from collaboration invite, add flag to dashboard
+      if (redirect.includes('accept-invite')) {
+        return '/dashboard?from=collaboration-invite';
+      }
+      return redirect;
+    }
+    
+    return '/dashboard';
+  };
 
   const [loginData, setLoginData] = useState({
     email: "",
@@ -45,8 +61,9 @@ export default function Auth() {
         variant: "success"
       });
       
-      // Always redirect to dashboard for better UX
-      setLocation("/dashboard");
+      // Redirect to intended page or dashboard
+      const redirectUrl = getRedirectUrl();
+      setLocation(redirectUrl);
     } catch (error) {
       toast({
         title: "Error",
@@ -86,8 +103,9 @@ export default function Auth() {
         variant: "success"
       });
       
-      // Always redirect to dashboard for better UX
-      setLocation("/dashboard");
+      // Redirect to intended page or dashboard
+      const redirectUrl = getRedirectUrl();
+      setLocation(redirectUrl);
     } catch (error) {
       toast({
         title: "Error",

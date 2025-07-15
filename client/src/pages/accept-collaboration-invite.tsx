@@ -79,7 +79,7 @@ export default function AcceptCollaborationInvite() {
         description: "You've been added as a collaborator to this event",
       });
 
-      // Redirect to event page after 2 seconds
+      // Redirect logged-in users directly to event page
       setTimeout(() => {
         setLocation(`/events/${eventId}`);
       }, 2000);

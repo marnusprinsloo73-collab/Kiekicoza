@@ -313,6 +313,18 @@ export default function Dashboard() {
     enabled: !!user?.id && user?.role === 'photographer',
   });
 
+  // Show welcome message for new users coming from collaboration invites
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('from') === 'collaboration-invite') {
+      toast({
+        title: "Welcome to Kieki!",
+        description: "Complete your photographer profile to see collaboration events and start working with other photographers.",
+        duration: 5000,
+      });
+    }
+  }, [toast]);
+
   // Check if user is new and should see onboarding tour or profile prompt
   useEffect(() => {
     if (user) {
