@@ -19,6 +19,8 @@ import EventDetail from "@/pages/event-detail";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
 import PhotoUpload from "@/pages/photo-upload";
+import PhotographerOnboarding from "@/pages/photographer-onboarding";
+import PhotographerProfile from "@/pages/photographer-profile";
 import SearchPage from "@/pages/search";
 import Checkout from "@/pages/checkout";
 import Analytics from "@/pages/analytics";
@@ -65,6 +67,8 @@ function Router() {
           <Route path="/admin/dashboard" component={AdminDashboard} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/upload" component={Upload} />
+          <Route path="/photographer-onboarding" component={PhotographerOnboarding} />
+          <Route path="/photographer/:photographerId" component={PhotographerProfile} />
           <Route path="/auth" component={Auth} />
           <Route path="/create-event" component={CreateEvent} />
           <Route path="/edit-event/:id" component={EditEvent} />

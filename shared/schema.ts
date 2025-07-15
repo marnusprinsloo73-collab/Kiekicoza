@@ -49,6 +49,50 @@ export const photographerProfiles = pgTable("photographer_profiles", {
   totalReviews: integer("total_reviews").default(0),
   isVerified: boolean("is_verified").default(false),
   verificationBadges: text("verification_badges").array().default([]),
+  
+  // Banking and payment information
+  bankAccountName: text("bank_account_name"),
+  bankAccountNumber: text("bank_account_number"),
+  bankName: text("bank_name"),
+  bankBranch: text("bank_branch"),
+  bankBranchCode: text("bank_branch_code"),
+  
+  // Contact information
+  phoneNumber: text("phone_number"),
+  whatsappNumber: text("whatsapp_number"),
+  businessAddress: text("business_address"),
+  businessName: text("business_name"),
+  businessType: text("business_type"), // "individual", "company", "partnership"
+  taxId: text("tax_id"),
+  idNumber: text("id_number"),
+  
+  // Pricing and services
+  packageDetails: jsonb("package_details"), // Array of service packages
+  travelFees: decimal("travel_fees", { precision: 10, scale: 2 }),
+  equipmentRental: boolean("equipment_rental").default(false),
+  equipmentRentalRates: jsonb("equipment_rental_rates"),
+  
+  // Availability and booking
+  workingHours: jsonb("working_hours"), // Daily schedule
+  blackoutDates: text("blackout_dates").array(),
+  bookingLeadTime: integer("booking_lead_time").default(7), // Days in advance
+  maxBookingsPerDay: integer("max_bookings_per_day").default(1),
+  
+  // Professional details
+  certifications: text("certifications").array(),
+  awards: text("awards").array(),
+  languages: text("languages").array(),
+  
+  // Legal compliance
+  termsAccepted: boolean("terms_accepted").default(false),
+  termsAcceptedAt: timestamp("terms_accepted_at"),
+  privacyPolicyAccepted: boolean("privacy_policy_accepted").default(false),
+  privacyPolicyAcceptedAt: timestamp("privacy_policy_accepted_at"),
+  
+  // Profile completion tracking
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  onboardingStep: integer("onboarding_step").default(1),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -358,6 +402,21 @@ export const insertPhotographerProfileSchema = createInsertSchema(photographerPr
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  // Validation for banking information
+  bankAccountNumber: z.string().optional(),
+  bankName: z.string().optional(),
+  
+  // Validation for contact information
+  phoneNumber: z.string().optional(),
+  whatsappNumber: z.string().optional(),
+  
+  // Validation for business information
+  businessType: z.enum(['individual', 'company', 'partnership']).optional(),
+  
+  // Validation for legal compliance
+  termsAccepted: z.boolean().default(false),
+  privacyPolicyAccepted: z.boolean().default(false),
 });
 
 export const insertPhotoAnalyticsSchema = createInsertSchema(photoAnalytics).omit({

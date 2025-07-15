@@ -155,6 +155,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.session.userId = user.id;
       req.session.userRole = user.role;
       
+      // Create photographer profile if user is a photographer
+      if (user.role === 'photographer') {
+        try {
+          const { photographerProfileService } = await import('./photographer-profile-service');
+          await photographerProfileService.getProfile(user.id);
+        } catch (error) {
+          console.error('Error creating photographer profile:', error);
+        }
+      }
+      
       // Return user without password
       const { password, ...userWithoutPassword } = user;
       res.status(201).json(userWithoutPassword);

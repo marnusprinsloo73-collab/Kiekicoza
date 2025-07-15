@@ -1,624 +1,562 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useParams, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { 
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog";
-import { 
-  Camera, 
-  Upload, 
-  Save, 
-  Star, 
   MapPin, 
+  Phone, 
   Globe, 
-  Instagram, 
-  Facebook, 
-  Twitter,
-  Check,
-  AlertCircle,
-  Plus,
-  X,
+  Calendar,
+  Camera,
+  Star,
   Award,
-  TrendingUp
+  Users,
+  Image as ImageIcon,
+  MessageCircle,
+  Share2,
+  Instagram,
+  Facebook,
+  Twitter,
+  ExternalLink,
+  Mail,
+  CheckCircle
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
-import { CameraCapture } from "@/components/camera-capture";
-
-interface PhotographerProfile {
-  id: number;
-  userId: number;
-  displayName?: string;
-  bio?: string;
-  specialties: string[];
-  location?: string;
-  website?: string;
-  socialInstagram?: string;
-  socialFacebook?: string;
-  socialTwitter?: string;
-  profileImageUrl?: string;
-  coverImageUrl?: string;
-  yearsExperience?: number;
-  equipmentList: string[];
-  servicesOffered: string[];
-  portfolioUrls: string[];
-  minimumBookingFee?: number;
-  hourlyRate?: number;
-  isAvailableForBooking: boolean;
-  completionPercentage: number;
-  profileViews: number;
-  totalSales: number;
-  totalPhotos: number;
-  avgRating: number;
-  totalReviews: number;
-  isVerified: boolean;
-  verificationBadges: string[];
-}
-
-const SPECIALTIES = [
-  "Wedding", "Portrait", "Event", "Sports", "Nature", "Fashion", 
-  "Corporate", "Product", "Real Estate", "Street", "Documentary", "Fine Art"
-];
-
-const SERVICES = [
-  "Event Photography", "Portrait Sessions", "Wedding Photography", 
-  "Commercial Photography", "Photo Editing", "Photo Retouching",
-  "Drone Photography", "Video Production", "Photo Workshops"
-];
-
-const EQUIPMENT = [
-  "DSLR Camera", "Mirrorless Camera", "Medium Format", "Film Camera",
-  "Professional Lenses", "Studio Lighting", "Portable Flash", "Tripods",
-  "Drone", "Gimbal Stabilizer", "Photo Editing Software"
-];
+import { useAuth } from "@/hooks/use-auth";
+import type { PhotographerProfile, Photo, Event, User } from "@shared/schema";
 
 export default function PhotographerProfile() {
-  const [isEditing, setIsEditing] = useState(false);
-  const [showCamera, setShowCamera] = useState(false);
-  const [uploadType, setUploadType] = useState<'profile' | 'cover'>('profile');
-  const [newSpecialty, setNewSpecialty] = useState("");
-  const [newService, setNewService] = useState("");
-  const [newEquipment, setNewEquipment] = useState("");
-  const [newPortfolioUrl, setNewPortfolioUrl] = useState("");
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const { photographerId } = useParams<{ photographerId: string }>();
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState("about");
 
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ['/api/photographer/profile'],
-    retry: 1
+  // Fetch photographer profile
+  const { data: profile, isLoading } = useQuery<PhotographerProfile & { user: User }>({
+    queryKey: [`/api/photographer-profiles/${photographerId}`],
+    enabled: !!photographerId,
   });
 
-  const { data: user } = useQuery({
-    queryKey: ['/api/auth/me'],
-    retry: false
+  // Fetch photographer's photos
+  const { data: photos = [] } = useQuery<Photo[]>({
+    queryKey: [`/api/photographer-profiles/${photographerId}/photos`],
+    enabled: !!photographerId,
   });
 
-  const updateProfileMutation = useMutation({
-    mutationFn: async (data: Partial<PhotographerProfile>) => {
-      return apiRequest('/api/photographer/profile', 'PATCH', data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/photographer/profile'] });
-      toast({
-        title: "Profile Updated",
-        description: "Your photographer profile has been updated successfully!"
-      });
-      setIsEditing(false);
-    },
-    onError: () => {
-      toast({
-        title: "Update Failed",
-        description: "Failed to update profile. Please try again.",
-        variant: "destructive"
-      });
-    }
+  // Fetch photographer's events
+  const { data: events = [] } = useQuery<Event[]>({
+    queryKey: [`/api/photographer-profiles/${photographerId}/events`],
+    enabled: !!photographerId,
   });
 
-  const uploadImageMutation = useMutation({
-    mutationFn: async ({ file, type }: { file: File; type: 'profile' | 'cover' }) => {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('type', type);
-      
-      return apiRequest('/api/photographer/profile/image', 'POST', formData);
-    },
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/photographer/profile'] });
-      toast({
-        title: "Image Uploaded",
-        description: `${variables.type === 'profile' ? 'Profile' : 'Cover'} image updated successfully!`
-      });
-      setShowCamera(false);
-    },
-    onError: () => {
-      toast({
-        title: "Upload Failed",
-        description: "Failed to upload image. Please try again.",
-        variant: "destructive"
-      });
-    }
+  // Fetch photographer's reviews
+  const { data: reviews = [] } = useQuery<any[]>({
+    queryKey: [`/api/photographer-profiles/${photographerId}/reviews`],
+    enabled: !!photographerId,
   });
-
-  const handleImageUpload = (file: File) => {
-    uploadImageMutation.mutate({ file, type: uploadType });
-  };
-
-  const handleSave = (formData: FormData) => {
-    const currentProfile = profile || {};
-    const data: Partial<PhotographerProfile> = {
-      displayName: formData.get('displayName') as string,
-      bio: formData.get('bio') as string,
-      location: formData.get('location') as string,
-      website: formData.get('website') as string,
-      socialInstagram: formData.get('socialInstagram') as string,
-      socialFacebook: formData.get('socialFacebook') as string,
-      socialTwitter: formData.get('socialTwitter') as string,
-      yearsExperience: parseInt(formData.get('yearsExperience') as string) || undefined,
-      minimumBookingFee: parseFloat(formData.get('minimumBookingFee') as string) || undefined,
-      hourlyRate: parseFloat(formData.get('hourlyRate') as string) || undefined,
-      isAvailableForBooking: formData.get('isAvailableForBooking') === 'true',
-      specialties: (currentProfile as any)?.specialties || [],
-      servicesOffered: (currentProfile as any)?.servicesOffered || [],
-      equipmentList: (currentProfile as any)?.equipmentList || [],
-      portfolioUrls: (currentProfile as any)?.portfolioUrls || []
-    };
-
-    updateProfileMutation.mutate(data);
-  };
-
-  const addItem = (type: 'specialty' | 'service' | 'equipment' | 'portfolio', value: string) => {
-    if (!value.trim()) return;
-
-    const currentProfile = profile || {};
-    const updates: Partial<PhotographerProfile> = {};
-    
-    switch (type) {
-      case 'specialty':
-        updates.specialties = [...((currentProfile as any)?.specialties || []), value];
-        setNewSpecialty("");
-        break;
-      case 'service':
-        updates.servicesOffered = [...((currentProfile as any)?.servicesOffered || []), value];
-        setNewService("");
-        break;
-      case 'equipment':
-        updates.equipmentList = [...((currentProfile as any)?.equipmentList || []), value];
-        setNewEquipment("");
-        break;
-      case 'portfolio':
-        updates.portfolioUrls = [...((currentProfile as any)?.portfolioUrls || []), value];
-        setNewPortfolioUrl("");
-        break;
-    }
-
-    updateProfileMutation.mutate(updates);
-  };
-
-  const removeItem = (type: 'specialty' | 'service' | 'equipment' | 'portfolio', index: number) => {
-    const currentProfile = profile || {};
-    if (!currentProfile) return;
-
-    const updates: Partial<PhotographerProfile> = {};
-    
-    switch (type) {
-      case 'specialty':
-        updates.specialties = ((currentProfile as any)?.specialties || []).filter((_: any, i: number) => i !== index);
-        break;
-      case 'service':
-        updates.servicesOffered = ((currentProfile as any)?.servicesOffered || []).filter((_: any, i: number) => i !== index);
-        break;
-      case 'equipment':
-        updates.equipmentList = ((currentProfile as any)?.equipmentList || []).filter((_: any, i: number) => i !== index);
-        break;
-      case 'portfolio':
-        updates.portfolioUrls = ((currentProfile as any)?.portfolioUrls || []).filter((_: any, i: number) => i !== index);
-        break;
-    }
-
-    updateProfileMutation.mutate(updates);
-  };
 
   if (isLoading) {
     return (
-      <div className="container max-w-4xl mx-auto py-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-48 bg-gray-200 rounded-lg"></div>
-          <div className="h-32 bg-gray-200 rounded-lg"></div>
-          <div className="h-24 bg-gray-200 rounded-lg"></div>
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+          <p className="text-[#6C757D]">Loading photographer profile...</p>
         </div>
       </div>
     );
   }
 
-  const completionPercentage = (profile as any)?.completionPercentage || 0;
-  const isNewUser = !profile || completionPercentage < 50;
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#2C3E50] mb-2">Profile Not Found</h1>
+          <p className="text-[#6C757D] mb-4">The photographer profile you're looking for doesn't exist.</p>
+          <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+            <Link href="/">Back to Home</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const whatsappUrl = profile.whatsappNumber 
+    ? `https://wa.me/${profile.whatsappNumber.replace(/[^0-9]/g, '')}?text=Hi ${profile.displayName}, I found your profile on Kieki and would like to discuss photography services.`
+    : null;
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${profile.displayName} - Photographer`,
+          text: `Check out ${profile.displayName}'s photography portfolio on Kieki`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(window.location.href);
+    }
+  };
 
   return (
-    <div className="container max-w-4xl mx-auto py-8">
-      {showCamera && (
-        <CameraCapture
-          onPhotoCapture={handleImageUpload}
-          onClose={() => setShowCamera(false)}
-        />
-      )}
-
-      {/* Profile Completion Banner */}
-      {isNewUser && (
-        <Card className="mb-6 border-orange-200 bg-orange-50">
-          <CardContent className="p-6">
-            <div className="flex items-start space-x-4">
-              <AlertCircle className="w-6 h-6 text-orange-600 mt-1" />
-              <div className="flex-1">
-                <h3 className="font-semibold text-orange-900 mb-2">
-                  Complete Your Photographer Profile
-                </h3>
-                <p className="text-orange-700 mb-4">
-                  A complete profile helps clients find and hire you. Add photos, specialties, and portfolio to attract more bookings.
-                </p>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-orange-700">Profile Completion</span>
-                    <span className="font-medium">{completionPercentage}%</span>
-                  </div>
-                  <Progress value={completionPercentage} className="h-2" />
+    <div className="min-h-screen bg-[#F8F9FA]">
+      {/* Cover Image */}
+      <div className="relative h-64 md:h-80 bg-gradient-to-r from-[#F39C12] to-[#E67E22] overflow-hidden">
+        {profile.coverImageUrl && (
+          <img
+            src={profile.coverImageUrl}
+            alt="Cover"
+            className="w-full h-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+        
+        {/* Profile Header */}
+        <div className="absolute bottom-0 left-0 right-0 p-6">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex flex-col md:flex-row items-start md:items-end gap-4">
+              <Avatar className="w-24 h-24 border-4 border-white">
+                <AvatarImage src={profile.profileImageUrl} alt={profile.displayName} />
+                <AvatarFallback className="bg-[#F39C12] text-white text-2xl">
+                  {profile.displayName?.charAt(0) || profile.user.firstName?.charAt(0) || '?'}
+                </AvatarFallback>
+              </Avatar>
+              
+              <div className="flex-1 text-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <h1 className="text-3xl font-bold">{profile.displayName}</h1>
+                  {profile.isVerified && (
+                    <CheckCircle className="w-6 h-6 text-blue-400" />
+                  )}
+                </div>
+                <p className="text-lg opacity-90 mb-2">{profile.bio}</p>
+                <div className="flex items-center gap-4 text-sm opacity-80">
+                  {profile.location && (
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-4 h-4" />
+                      {profile.location}
+                    </span>
+                  )}
+                  {profile.yearsExperience && (
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" />
+                      {profile.yearsExperience} years experience
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                    {profile.avgRating} ({profile.totalReviews} reviews)
+                  </span>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Cover Photo Section */}
-      <div className="relative mb-8">
-        <div className="h-48 bg-gradient-to-r from-blue-400 to-purple-500 rounded-lg overflow-hidden relative">
-          {(profile as any)?.coverImageUrl ? (
-            <img 
-              src={(profile as any).coverImageUrl} 
-              alt="Cover" 
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full text-white">
-              <Camera className="w-12 h-12 opacity-50" />
-            </div>
-          )}
-          
-          {isEditing && (
-            <Button
-              onClick={() => {
-                setUploadType('cover');
-                setShowCamera(true);
-              }}
-              className="absolute top-4 right-4"
-              size="sm"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Change Cover
-            </Button>
-          )}
-        </div>
-
-        {/* Profile Image */}
-        <div className="absolute -bottom-16 left-8">
-          <div className="relative">
-            <div className="w-32 h-32 rounded-full border-4 border-white bg-gray-200 overflow-hidden">
-              {(profile as any)?.profileImageUrl ? (
-                <img 
-                  src={(profile as any).profileImageUrl} 
-                  alt="Profile" 
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full text-gray-400">
-                  <Camera className="w-8 h-8" />
-                </div>
-              )}
-            </div>
-            
-            {isEditing && (
-              <Button
-                onClick={() => {
-                  setUploadType('profile');
-                  setShowCamera(true);
-                }}
-                className="absolute bottom-0 right-0 rounded-full w-8 h-8 p-0"
-                size="sm"
-              >
-                <Upload className="w-4 h-4" />
-              </Button>
-            )}
           </div>
         </div>
       </div>
 
-      <div className="pt-16 space-y-6">
-        {/* Basic Info */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div>
-                <CardTitle className="flex items-center space-x-2">
-                  <span>{(profile as any)?.displayName || (user as any)?.firstName + ' ' + (user as any)?.lastName || 'Photographer'}</span>
-                  {(profile as any)?.isVerified && (
-                    <Award className="w-5 h-5 text-blue-500" />
-                  )}
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column - Profile Info */}
+          <div className="lg:col-span-1">
+            <Card className="sticky top-8">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Camera className="w-5 h-5" />
+                  Quick Actions
                 </CardTitle>
-                <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
-                  {(profile as any)?.location && (
-                    <div className="flex items-center space-x-1">
-                      <MapPin className="w-4 h-4" />
-                      <span>{(profile as any).location}</span>
-                    </div>
-                  )}
-                  {(profile as any)?.yearsExperience && (
-                    <span>{(profile as any).yearsExperience} years experience</span>
-                  )}
-                  <div className="flex items-center space-x-1">
-                    <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                    <span>{(profile as any)?.avgRating?.toFixed(1) || '0.0'} ({(profile as any)?.totalReviews || 0} reviews)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <Button
-              onClick={() => setIsEditing(!isEditing)}
-              variant={isEditing ? "outline" : "default"}
-            >
-              {isEditing ? "Cancel" : "Edit Profile"}
-            </Button>
-          </CardHeader>
-
-          <CardContent>
-            {isEditing ? (
-              <form action={handleSave as any} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="displayName">Display Name</Label>
-                    <Input
-                      id="displayName"
-                      name="displayName"
-                      defaultValue={(profile as any)?.displayName || ''}
-                      placeholder="Professional display name"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="location">Location</Label>
-                    <Input
-                      id="location"
-                      name="location"
-                      defaultValue={(profile as any)?.location || ''}
-                      placeholder="City, Country"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="yearsExperience">Years of Experience</Label>
-                    <Input
-                      id="yearsExperience"
-                      name="yearsExperience"
-                      type="number"
-                      defaultValue={(profile as any)?.yearsExperience || ''}
-                      placeholder="5"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="website">Website</Label>
-                    <Input
-                      id="website"
-                      name="website"
-                      defaultValue={(profile as any)?.website || ''}
-                      placeholder="https://yourwebsite.com"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="bio">Bio</Label>
-                  <Textarea
-                    id="bio"
-                    name="bio"
-                    defaultValue={(profile as any)?.bio || ''}
-                    placeholder="Tell clients about your photography style and experience..."
-                    rows={4}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="socialInstagram">Instagram</Label>
-                    <Input
-                      id="socialInstagram"
-                      name="socialInstagram"
-                      defaultValue={(profile as any)?.socialInstagram || ''}
-                      placeholder="@username"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="socialFacebook">Facebook</Label>
-                    <Input
-                      id="socialFacebook"
-                      name="socialFacebook"
-                      defaultValue={(profile as any)?.socialFacebook || ''}
-                      placeholder="facebook.com/page"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="socialTwitter">Twitter</Label>
-                    <Input
-                      id="socialTwitter"
-                      name="socialTwitter"
-                      defaultValue={(profile as any)?.socialTwitter || ''}
-                      placeholder="@username"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="minimumBookingFee">Minimum Booking Fee (ZAR)</Label>
-                    <Input
-                      id="minimumBookingFee"
-                      name="minimumBookingFee"
-                      type="number"
-                      step="0.01"
-                      defaultValue={(profile as any)?.minimumBookingFee || ''}
-                      placeholder="1500.00"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="hourlyRate">Hourly Rate (ZAR)</Label>
-                    <Input
-                      id="hourlyRate"
-                      name="hourlyRate"
-                      type="number"
-                      step="0.01"
-                      defaultValue={(profile as any)?.hourlyRate || ''}
-                      placeholder="500.00"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      id="isAvailableForBooking"
-                      name="isAvailableForBooking"
-                      value="true"
-                      defaultChecked={(profile as any)?.isAvailableForBooking}
-                      className="rounded"
-                    />
-                    <Label htmlFor="isAvailableForBooking">Available for new bookings</Label>
-                  </div>
-                  
-                  <Button type="submit" disabled={updateProfileMutation.isPending}>
-                    <Save className="w-4 h-4 mr-2" />
-                    {updateProfileMutation.isPending ? "Saving..." : "Save Changes"}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {whatsappUrl && (
+                  <Button asChild className="w-full bg-green-600 hover:bg-green-700">
+                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="w-4 h-4 mr-2" />
+                      WhatsApp Chat
+                    </a>
                   </Button>
-                </div>
-              </form>
-            ) : (
-              <div className="space-y-4">
-                {(profile as any)?.bio && (
-                  <p className="text-muted-foreground">{(profile as any).bio}</p>
                 )}
                 
-                <div className="flex flex-wrap gap-4">
-                  {(profile as any)?.website && (
-                    <a href={(profile as any).website} target="_blank" rel="noopener noreferrer" 
-                       className="flex items-center space-x-1 text-blue-600 hover:underline">
-                      <Globe className="w-4 h-4" />
-                      <span>Website</span>
+                {profile.phoneNumber && (
+                  <Button asChild variant="outline" className="w-full">
+                    <a href={`tel:${profile.phoneNumber}`}>
+                      <Phone className="w-4 h-4 mr-2" />
+                      Call Now
                     </a>
-                  )}
-                  {(profile as any)?.socialInstagram && (
-                    <a href={`https://instagram.com/${(profile as any).socialInstagram.replace('@', '')}`} 
-                       target="_blank" rel="noopener noreferrer"
-                       className="flex items-center space-x-1 text-pink-600 hover:underline">
-                      <Instagram className="w-4 h-4" />
-                      <span>Instagram</span>
-                    </a>
-                  )}
-                  {(profile as any)?.socialFacebook && (
-                    <a href={(profile as any).socialFacebook} target="_blank" rel="noopener noreferrer"
-                       className="flex items-center space-x-1 text-blue-600 hover:underline">
-                      <Facebook className="w-4 h-4" />
-                      <span>Facebook</span>
-                    </a>
-                  )}
-                  {(profile as any)?.socialTwitter && (
-                    <a href={`https://twitter.com/${(profile as any).socialTwitter.replace('@', '')}`}
-                       target="_blank" rel="noopener noreferrer"
-                       className="flex items-center space-x-1 text-blue-400 hover:underline">
-                      <Twitter className="w-4 h-4" />
-                      <span>Twitter</span>
-                    </a>
-                  )}
-                </div>
+                  </Button>
+                )}
+                
+                <Button asChild variant="outline" className="w-full">
+                  <a href={`mailto:${profile.user.email}?subject=Photography Inquiry from Kieki`}>
+                    <Mail className="w-4 h-4 mr-2" />
+                    Send Email
+                  </a>
+                </Button>
+                
+                <Button variant="outline" className="w-full" onClick={handleShare}>
+                  <Share2 className="w-4 h-4 mr-2" />
+                  Share Profile
+                </Button>
+              </CardContent>
+            </Card>
 
-                {((profile as any)?.minimumBookingFee || (profile as any)?.hourlyRate) && (
-                  <div className="flex flex-wrap gap-4 text-sm">
-                    {(profile as any).minimumBookingFee && (
-                      <span>Minimum booking: R{(profile as any).minimumBookingFee.toFixed(2)}</span>
-                    )}
-                    {(profile as any).hourlyRate && (
-                      <span>Hourly rate: R{(profile as any).hourlyRate.toFixed(2)}</span>
-                    )}
+            {/* Statistics */}
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle>Statistics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-[#F39C12]">{profile.totalPhotos}</div>
+                    <div className="text-sm text-[#6C757D]">Photos</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-[#F39C12]">{events.length}</div>
+                    <div className="text-sm text-[#6C757D]">Events</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-[#F39C12]">{profile.profileViews}</div>
+                    <div className="text-sm text-[#6C757D]">Profile Views</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-[#F39C12]">{profile.totalReviews}</div>
+                    <div className="text-sm text-[#6C757D]">Reviews</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Contact Info */}
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle>Contact Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {profile.businessName && (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#6C757D]" />
+                    <span className="text-sm">{profile.businessName}</span>
                   </div>
                 )}
-              </div>
-            )}
+                
+                {profile.phoneNumber && (
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-[#6C757D]" />
+                    <span className="text-sm">{profile.phoneNumber}</span>
+                  </div>
+                )}
+                
+                {profile.website && (
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-[#6C757D]" />
+                    <a 
+                      href={profile.website} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-sm text-[#F39C12] hover:underline"
+                    >
+                      Visit Website
+                    </a>
+                  </div>
+                )}
+                
+                {/* Social Media */}
+                <div className="flex gap-2 pt-2">
+                  {profile.socialInstagram && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={profile.socialInstagram} target="_blank" rel="noopener noreferrer">
+                        <Instagram className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {profile.socialFacebook && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={profile.socialFacebook} target="_blank" rel="noopener noreferrer">
+                        <Facebook className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {profile.socialTwitter && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={profile.socialTwitter} target="_blank" rel="noopener noreferrer">
+                        <Twitter className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Right Column - Main Content */}
+          <div className="lg:col-span-2">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="about">About</TabsTrigger>
+                <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
+                <TabsTrigger value="events">Events</TabsTrigger>
+                <TabsTrigger value="reviews">Reviews</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="about" className="space-y-6">
+                <AboutTab profile={profile} />
+              </TabsContent>
+              
+              <TabsContent value="portfolio" className="space-y-6">
+                <PortfolioTab photos={photos} />
+              </TabsContent>
+              
+              <TabsContent value="events" className="space-y-6">
+                <EventsTab events={events} />
+              </TabsContent>
+              
+              <TabsContent value="reviews" className="space-y-6">
+                <ReviewsTab reviews={reviews} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AboutTab({ profile }: { profile: PhotographerProfile }) {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>About {profile.displayName}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-[#6C757D] leading-relaxed">{profile.bio}</p>
+        </CardContent>
+      </Card>
+      
+      {profile.specialties && profile.specialties.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Photography Specialties</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {profile.specialties.map((specialty, index) => (
+                <Badge key={index} variant="secondary">
+                  {specialty}
+                </Badge>
+              ))}
+            </div>
           </CardContent>
         </Card>
+      )}
+      
+      {profile.servicesOffered && profile.servicesOffered.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Services Offered</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {profile.servicesOffered.map((service, index) => (
+                <li key={index} className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                  <span>{service}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      
+      {profile.equipmentList && profile.equipmentList.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Equipment</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {profile.equipmentList.map((equipment, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-[#6C757D]" />
+                  <span className="text-sm">{equipment}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
+      {profile.awards && profile.awards.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Awards & Recognition</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {profile.awards.map((award, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-yellow-600" />
+                  <span>{award}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <div className="flex items-center justify-center mb-2">
-                <TrendingUp className="w-5 h-5 text-green-600" />
-              </div>
-              <div className="text-2xl font-bold">R{(profile as any)?.totalSales?.toFixed(2) || '0.00'}</div>
-              <div className="text-xs text-muted-foreground">Total Earnings</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <div className="flex items-center justify-center mb-2">
-                <Camera className="w-5 h-5 text-blue-600" />
-              </div>
-              <div className="text-2xl font-bold">{(profile as any)?.totalPhotos || 0}</div>
-              <div className="text-xs text-muted-foreground">Photos Sold</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <div className="flex items-center justify-center mb-2">
-                <Star className="w-5 h-5 text-yellow-500" />
-              </div>
-              <div className="text-2xl font-bold">{(profile as any)?.avgRating?.toFixed(1) || '0.0'}</div>
-              <div className="text-xs text-muted-foreground">Avg Rating</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold">{(profile as any)?.profileViews || 0}</div>
-              <div className="text-xs text-muted-foreground">Profile Views</div>
-            </CardContent>
-          </Card>
-        </div>
+function PortfolioTab({ photos }: { photos: Photo[] }) {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ImageIcon className="w-5 h-5" />
+            Portfolio ({photos.length} photos)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {photos.length === 0 ? (
+            <div className="text-center py-8">
+              <ImageIcon className="w-12 h-12 mx-auto text-[#6C757D] mb-4" />
+              <p className="text-[#6C757D]">No photos available yet</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {photos.map((photo) => (
+                <div key={photo.id} className="relative group">
+                  <img
+                    src={photo.thumbnailUrl || photo.url}
+                    alt={photo.title}
+                    className="w-full h-48 object-cover rounded-lg"
+                  />
+                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all duration-300 rounded-lg flex items-center justify-center">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      asChild
+                    >
+                      <Link href={`/photos/${photo.id}`}>
+                        View Photo
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
-        {/* Specialties, Services, Equipment, Portfolio sections would continue here... */}
-        {/* For brevity, I'm including the key sections above */}
-      </div>
+function EventsTab({ events }: { events: Event[] }) {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Events ({events.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {events.length === 0 ? (
+            <div className="text-center py-8">
+              <Calendar className="w-12 h-12 mx-auto text-[#6C757D] mb-4" />
+              <p className="text-[#6C757D]">No events available yet</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {events.map((event) => (
+                <div key={event.id} className="border rounded-lg p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-[#2C3E50]">{event.name}</h3>
+                      {event.description && (
+                        <p className="text-sm text-[#6C757D] mt-1">{event.description}</p>
+                      )}
+                      <div className="flex items-center gap-4 mt-2 text-sm text-[#6C757D]">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-4 h-4" />
+                          {new Date(event.startDate).toLocaleDateString()}
+                        </span>
+                        {event.location && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="w-4 h-4" />
+                            {event.location}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href={`/events/${event.id}`}>
+                        View Event
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ReviewsTab({ reviews }: { reviews: any[] }) {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Client Reviews ({reviews.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {reviews.length === 0 ? (
+            <div className="text-center py-8">
+              <Star className="w-12 h-12 mx-auto text-[#6C757D] mb-4" />
+              <p className="text-[#6C757D]">No reviews available yet</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {reviews.map((review, index) => (
+                <div key={index} className="border rounded-lg p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">{review.clientName}</span>
+                        <div className="flex items-center">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`w-4 h-4 ${
+                                i < review.rating 
+                                  ? 'fill-yellow-400 text-yellow-400' 
+                                  : 'text-gray-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm text-[#6C757D]">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[#6C757D]">{review.comment}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

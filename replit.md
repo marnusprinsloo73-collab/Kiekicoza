@@ -3,27 +3,25 @@
 ## Overview
 Comprehensive photography event marketplace with advanced collaboration features, enhanced photographer attribution, and sophisticated email marketing system. Built with React, TypeScript, Express, and PostgreSQL.
 
-## Recent Changes (June 2025)
-- Enhanced SMTP email system with comprehensive abandoned cart recovery
-- Added photo thumbnails and recommendations in email templates
-- Implemented cart recovery tokens for one-click restoration
-- Added urgency offers with discount codes (10%, 15%, 20% based on timing)
-- Enhanced photographer dashboard with interactive analytics modals
-- Added 30-minute trigger for faster abandoned cart engagement
-- Improved email personalization with buyer names and photo details
-- Restricted Accounting tab to Super Admin only access
-- **COMPLETED**: Comprehensive dashboard improvement implementation with all 6 steps
-- **ADDED**: Enhanced error handling, performance optimizations, and user experience improvements
-- **FIXED**: Authentication issues and session management problems
-- **CREATED**: Reusable dashboard components with proper error states and retry mechanisms
-- **NEW**: Photographer partnership system for regular collaborators (Dana van Wyk & Marnus Prinsloo example)
-- **NEW**: Email invites for event collaboration using custom SMTP setup
-- **NEW**: Partnership management with search, recommendations, and email workflows
-- **NEW**: Collaboration invite system with role-based permissions and revenue sharing
+## Recent Changes (July 2025)
+- **NEW**: Comprehensive photographer profile system with social media-style showcase pages
+- **NEW**: Enhanced photographer onboarding with 5-step completion process
+- **NEW**: Banking information capture for photographer payouts (account details, tax info)
+- **NEW**: WhatsApp integration for direct client communication from profile pages
+- **NEW**: Terms and conditions acceptance requirement for photographer registration
+- **NEW**: Profile and cover image upload capability with cloud storage integration
+- **NEW**: Business information capture (business name, type, address, ID numbers)
+- **NEW**: Professional details tracking (certifications, awards, languages, equipment)
+- **NEW**: Public photographer profile pages with portfolio, events, and contact info
+- **NEW**: Photographer search and discovery with filtering by specialty and location
+- **NEW**: Onboarding completion tracking with progress indicators
+- **NEW**: Automatic photographer profile creation on registration
+- **ENHANCED**: Authentication system redirects photographers to onboarding flow
+- **ENHANCED**: Photographer profile completion percentage calculation
+- **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
 - **REMOVED**: All tag-related UI elements from customer-facing interfaces (event cards, event details, photo modal, search filters, create/edit event forms)
 - **UPDATED**: Removed commission rate references from collaboration invitation benefits and UI
-- **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
@@ -46,6 +44,12 @@ Comprehensive photography event marketplace with advanced collaboration features
 - Email invites for event collaboration with custom SMTP
 - Partnership discovery with search and recommendations
 - Role-based collaboration permissions and revenue sharing
+- **Social media-style photographer showcase pages** with portfolio display
+- **WhatsApp integration** for direct client-photographer communication
+- **Comprehensive photographer onboarding** with banking and business details
+- **Professional profile management** with certifications, awards, and equipment tracking
+- **Terms and conditions acceptance** system for legal compliance
+- **Public photographer discovery** with search and filtering capabilities
 
 ## Current Status
 ### Email Enhancement System

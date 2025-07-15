@@ -38,13 +38,33 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      await login(loginData.email, loginData.password);
+      const user = await login(loginData.email, loginData.password);
       toast({
         title: "Success",
         description: "Successfully logged in!",
         variant: "success"
       });
-      setLocation("/");
+      
+      // Check if photographer should complete onboarding
+      if (user?.role === 'photographer') {
+        try {
+          const response = await fetch(`/api/photographer-profiles/${user.id}/onboarding-status`, {
+            credentials: 'include'
+          });
+          
+          if (response.ok) {
+            const onboardingStatus = await response.json();
+            if (!onboardingStatus.onboardingCompleted) {
+              setLocation("/photographer-onboarding");
+              return;
+            }
+          }
+        } catch (error) {
+          console.error('Error checking onboarding status:', error);
+        }
+      }
+      
+      setLocation("/dashboard");
     } catch (error) {
       toast({
         title: "Error",
@@ -83,7 +103,13 @@ export default function Auth() {
         description: "Account created successfully!",
         variant: "success"
       });
-      setLocation("/dashboard");
+      
+      // Redirect photographers to onboarding, others to dashboard
+      if (registerData.role === 'photographer') {
+        setLocation("/photographer-onboarding");
+      } else {
+        setLocation("/dashboard");
+      }
     } catch (error) {
       toast({
         title: "Error",

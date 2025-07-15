@@ -1,0 +1,378 @@
+import { Express } from 'express';
+import { eq, and, sql } from 'drizzle-orm';
+import { db } from './db';
+import { photographerProfiles, users, photos, events, photoOrders } from '@shared/schema';
+import { photographerProfileService } from './photographer-profile-service';
+import { cloudStorage } from './cloud-storage';
+import multer from 'multer';
+
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 } // 25MB limit
+});
+
+function requireAuth(req: any, res: any, next: any) {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  next();
+}
+
+function requirePhotographer(req: any, res: any, next: any) {
+  if (req.session.userRole !== 'photographer') {
+    return res.status(403).json({ error: 'Photographer access required' });
+  }
+  next();
+}
+
+export function registerPhotographerProfileRoutes(app: Express) {
+  // Get photographer profile (public)
+  app.get('/api/photographer-profiles/:userId', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const profile = await db.query.photographerProfiles.findFirst({
+        where: eq(photographerProfiles.userId, userId),
+        with: {
+          user: {
+            columns: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              role: true,
+              createdAt: true,
+            }
+          }
+        }
+      });
+
+      if (!profile) {
+        return res.status(404).json({ error: 'Profile not found' });
+      }
+
+      // Increment profile view count
+      await db.update(photographerProfiles)
+        .set({ 
+          profileViews: sql`${photographerProfiles.profileViews} + 1` 
+        })
+        .where(eq(photographerProfiles.userId, userId));
+
+      res.json(profile);
+    } catch (error) {
+      console.error('Error fetching photographer profile:', error);
+      res.status(500).json({ error: 'Failed to fetch profile' });
+    }
+  });
+
+  // Update photographer profile (authenticated)
+  app.put('/api/photographer-profiles/:userId', requireAuth, requirePhotographer, upload.fields([
+    { name: 'profileImage', maxCount: 1 },
+    { name: 'coverImage', maxCount: 1 }
+  ]), async (req: any, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (isNaN(userId) || userId !== req.session.userId) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const updateData = { ...req.body };
+      const files = req.files as any;
+
+      // Handle file uploads
+      if (files?.profileImage?.[0]) {
+        const uploadResult = await cloudStorage.uploadPhoto(files.profileImage[0], 'photo');
+        updateData.profileImageUrl = uploadResult.url;
+        updateData.profileImageKey = uploadResult.key;
+      }
+
+      if (files?.coverImage?.[0]) {
+        const uploadResult = await cloudStorage.uploadPhoto(files.coverImage[0], 'cover');
+        updateData.coverImageUrl = uploadResult.url;
+        updateData.coverImageKey = uploadResult.key;
+      }
+
+      // Parse JSON fields
+      if (updateData.specialties && typeof updateData.specialties === 'string') {
+        updateData.specialties = JSON.parse(updateData.specialties);
+      }
+      if (updateData.equipmentList && typeof updateData.equipmentList === 'string') {
+        updateData.equipmentList = JSON.parse(updateData.equipmentList);
+      }
+      if (updateData.servicesOffered && typeof updateData.servicesOffered === 'string') {
+        updateData.servicesOffered = JSON.parse(updateData.servicesOffered);
+      }
+      if (updateData.languages && typeof updateData.languages === 'string') {
+        updateData.languages = JSON.parse(updateData.languages);
+      }
+      if (updateData.certifications && typeof updateData.certifications === 'string') {
+        updateData.certifications = JSON.parse(updateData.certifications);
+      }
+      if (updateData.awards && typeof updateData.awards === 'string') {
+        updateData.awards = JSON.parse(updateData.awards);
+      }
+
+      // Convert string booleans to actual booleans
+      if (updateData.termsAccepted === 'true') updateData.termsAccepted = true;
+      if (updateData.termsAccepted === 'false') updateData.termsAccepted = false;
+      if (updateData.privacyPolicyAccepted === 'true') updateData.privacyPolicyAccepted = true;
+      if (updateData.privacyPolicyAccepted === 'false') updateData.privacyPolicyAccepted = false;
+
+      // Add timestamps for legal acceptance
+      if (updateData.termsAccepted) {
+        updateData.termsAcceptedAt = new Date();
+      }
+      if (updateData.privacyPolicyAccepted) {
+        updateData.privacyPolicyAcceptedAt = new Date();
+      }
+
+      // Update the profile
+      const [updatedProfile] = await db.update(photographerProfiles)
+        .set({
+          ...updateData,
+          updatedAt: new Date()
+        })
+        .where(eq(photographerProfiles.userId, userId))
+        .returning();
+
+      // Recalculate completion percentage
+      await photographerProfileService.calculateCompletionPercentage(userId);
+
+      res.json(updatedProfile);
+    } catch (error) {
+      console.error('Error updating photographer profile:', error);
+      res.status(500).json({ error: 'Failed to update profile' });
+    }
+  });
+
+  // Get photographer's photos (public)
+  app.get('/api/photographer-profiles/:userId/photos', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const photographerPhotos = await db.query.photos.findMany({
+        where: eq(photos.photographerId, userId),
+        limit,
+        offset,
+        orderBy: sql`${photos.createdAt} DESC`,
+        with: {
+          event: {
+            columns: {
+              id: true,
+              name: true,
+              startDate: true,
+              location: true,
+            }
+          }
+        }
+      });
+
+      res.json(photographerPhotos);
+    } catch (error) {
+      console.error('Error fetching photographer photos:', error);
+      res.status(500).json({ error: 'Failed to fetch photos' });
+    }
+  });
+
+  // Get photographer's events (public)
+  app.get('/api/photographer-profiles/:userId/events', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const limit = parseInt(req.query.limit as string) || 10;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const photographerEvents = await db.query.events.findMany({
+        where: eq(events.organizerId, userId),
+        limit,
+        offset,
+        orderBy: sql`${events.startDate} DESC`,
+        columns: {
+          id: true,
+          name: true,
+          description: true,
+          location: true,
+          startDate: true,
+          endDate: true,
+          coverImageUrl: true,
+          isPublic: true,
+          createdAt: true,
+        }
+      });
+
+      res.json(photographerEvents);
+    } catch (error) {
+      console.error('Error fetching photographer events:', error);
+      res.status(500).json({ error: 'Failed to fetch events' });
+    }
+  });
+
+  // Get photographer's reviews (public)
+  app.get('/api/photographer-profiles/:userId/reviews', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const limit = parseInt(req.query.limit as string) || 10;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      // For now, return empty array as reviews system is not implemented
+      // TODO: Implement reviews system
+      res.json([]);
+    } catch (error) {
+      console.error('Error fetching photographer reviews:', error);
+      res.status(500).json({ error: 'Failed to fetch reviews' });
+    }
+  });
+
+  // Get photographer statistics (public)
+  app.get('/api/photographer-profiles/:userId/stats', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      // Get total photos
+      const totalPhotos = await db.select({ count: sql`COUNT(*)` })
+        .from(photos)
+        .where(eq(photos.photographerId, userId));
+
+      // Get total events
+      const totalEvents = await db.select({ count: sql`COUNT(*)` })
+        .from(events)
+        .where(eq(events.organizerId, userId));
+
+      // Get total sales
+      const totalSales = await db.select({ 
+        count: sql`COUNT(*)`,
+        total: sql`SUM(${photoOrders.price})` 
+      })
+        .from(photoOrders)
+        .innerJoin(photos, eq(photoOrders.photoId, photos.id))
+        .where(eq(photos.photographerId, userId));
+
+      res.json({
+        totalPhotos: parseInt(totalPhotos[0]?.count as string) || 0,
+        totalEvents: parseInt(totalEvents[0]?.count as string) || 0,
+        totalSales: parseInt(totalSales[0]?.count as string) || 0,
+        totalEarnings: parseFloat(totalSales[0]?.total as string) || 0,
+      });
+    } catch (error) {
+      console.error('Error fetching photographer stats:', error);
+      res.status(500).json({ error: 'Failed to fetch statistics' });
+    }
+  });
+
+  // Search photographers (public)
+  app.get('/api/photographers', async (req, res) => {
+    try {
+      const search = req.query.search as string;
+      const specialty = req.query.specialty as string;
+      const location = req.query.location as string;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+
+      let whereConditions = [];
+      
+      if (search) {
+        whereConditions.push(
+          sql`(${photographerProfiles.displayName} ILIKE ${`%${search}%`} OR 
+               ${photographerProfiles.bio} ILIKE ${`%${search}%`})`
+        );
+      }
+      
+      if (specialty) {
+        whereConditions.push(
+          sql`${specialty} = ANY(${photographerProfiles.specialties})`
+        );
+      }
+      
+      if (location) {
+        whereConditions.push(
+          sql`${photographerProfiles.location} ILIKE ${`%${location}%`}`
+        );
+      }
+
+      const whereClause = whereConditions.length > 0 
+        ? sql`WHERE ${sql.join(whereConditions, sql` AND `)}`
+        : sql``;
+
+      const photographers = await db.select({
+        id: photographerProfiles.id,
+        userId: photographerProfiles.userId,
+        displayName: photographerProfiles.displayName,
+        bio: photographerProfiles.bio,
+        location: photographerProfiles.location,
+        specialties: photographerProfiles.specialties,
+        profileImageUrl: photographerProfiles.profileImageUrl,
+        coverImageUrl: photographerProfiles.coverImageUrl,
+        yearsExperience: photographerProfiles.yearsExperience,
+        avgRating: photographerProfiles.avgRating,
+        totalReviews: photographerProfiles.totalReviews,
+        totalPhotos: photographerProfiles.totalPhotos,
+        isVerified: photographerProfiles.isVerified,
+        isAvailableForBooking: photographerProfiles.isAvailableForBooking,
+        createdAt: photographerProfiles.createdAt,
+      })
+        .from(photographerProfiles)
+        .where(whereClause)
+        .limit(limit)
+        .offset(offset)
+        .orderBy(sql`${photographerProfiles.avgRating} DESC, ${photographerProfiles.totalReviews} DESC`);
+
+      res.json(photographers);
+    } catch (error) {
+      console.error('Error searching photographers:', error);
+      res.status(500).json({ error: 'Failed to search photographers' });
+    }
+  });
+
+  // Get onboarding status (authenticated)
+  app.get('/api/photographer-profiles/:userId/onboarding-status', requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (isNaN(userId) || userId !== req.session.userId) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const profile = await db.query.photographerProfiles.findFirst({
+        where: eq(photographerProfiles.userId, userId),
+        columns: {
+          onboardingCompleted: true,
+          onboardingStep: true,
+          completionPercentage: true,
+          termsAccepted: true,
+          privacyPolicyAccepted: true,
+        }
+      });
+
+      if (!profile) {
+        return res.status(404).json({ error: 'Profile not found' });
+      }
+
+      res.json(profile);
+    } catch (error) {
+      console.error('Error fetching onboarding status:', error);
+      res.status(500).json({ error: 'Failed to fetch onboarding status' });
+    }
+  });
+}
