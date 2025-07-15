@@ -24,11 +24,271 @@ import {
   Settings,
   X,
   User,
-  Trash2
+  Trash2,
+  MessageCircle, 
+  Phone, 
+  Globe, 
+  Share2, 
+  Edit, 
+  CheckCircle, 
+  Award, 
+  Instagram, 
+  Facebook, 
+  Twitter
 } from "lucide-react";
 import { EventCard } from "@/components/event-card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { Link } from "wouter";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import WhatsAppService from "@/lib/whatsapp";
+
+// Photographer Profile Tab Component
+function PhotographerProfileTab({ userId }: { userId: number }) {
+  const { data: photographerProfile, isLoading } = useQuery({
+    queryKey: [`/api/photographer-profiles/${userId}`],
+    enabled: !!userId,
+  });
+
+  const { data: photographerEvents } = useQuery({
+    queryKey: [`/api/users/${userId}/events`],
+    enabled: !!userId,
+  });
+
+  const [, setLocation] = useLocation();
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="p-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+            <p className="text-[#6C757D]">Loading your profile...</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!photographerProfile) {
+    return (
+      <Card>
+        <CardContent className="p-8">
+          <div className="text-center">
+            <User className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-[#6C757D] mb-4">Complete your photographer profile to showcase your work</p>
+            <Button 
+              onClick={() => setLocation("/photographer-onboarding")}
+              className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+            >
+              Complete Profile Setup
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const completionPercentage = calculateProfileCompletion(photographerProfile);
+
+  return (
+    <div className="space-y-6">
+      {/* Profile Completion Status */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-semibold text-[#2C3E50]">Profile Status</h3>
+              <p className="text-sm text-[#6C757D]">
+                {completionPercentage}% complete
+              </p>
+            </div>
+            <div className="text-right">
+              <Button 
+                variant="outline"
+                onClick={() => setLocation("/photographer-onboarding")}
+                className="mb-2"
+              >
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Profile
+              </Button>
+              {photographerProfile.onboarding_completed && (
+                <p className="text-xs text-green-600 flex items-center">
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Profile Complete
+                </p>
+              )}
+            </div>
+          </div>
+          
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div 
+              className="bg-[#F39C12] h-2 rounded-full transition-all duration-300"
+              style={{ width: `${completionPercentage}%` }}
+            ></div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Profile Preview */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-5 w-5" />
+              Public Profile Preview
+            </CardTitle>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setLocation(`/photographer/${userId}`)}
+            >
+              <ExternalLink className="w-4 h-4 mr-2" />
+              View Public Page
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-[#F8F9FA] p-6 rounded-lg">
+            {/* Profile Header */}
+            <div className="flex items-start gap-6 mb-6">
+              <div className="relative">
+                <Avatar className="w-24 h-24">
+                  <AvatarImage src={photographerProfile.profileImage} />
+                  <AvatarFallback className="bg-[#F39C12] text-white text-lg">
+                    {photographerProfile.firstName?.[0]}{photographerProfile.lastName?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
+              
+              <div className="flex-1">
+                <h2 className="text-2xl font-bold text-[#2C3E50] mb-2">
+                  {photographerProfile.firstName} {photographerProfile.lastName}
+                </h2>
+                
+                {photographerProfile.bio && (
+                  <p className="text-[#6C757D] mb-4 leading-relaxed">
+                    {photographerProfile.bio}
+                  </p>
+                )}
+                
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {photographerProfile.specialties?.map((specialty: string, index: number) => (
+                    <Badge key={index} variant="secondary" className="bg-[#F39C12]/10 text-[#F39C12]">
+                      {specialty}
+                    </Badge>
+                  ))}
+                </div>
+                
+                <div className="flex items-center gap-4 text-sm text-[#6C757D]">
+                  {photographerProfile.location && (
+                    <div className="flex items-center gap-1">
+                      <MapPin className="w-4 h-4" />
+                      <span>{photographerProfile.location}</span>
+                    </div>
+                  )}
+                  
+                  {photographerProfile.experience && (
+                    <div className="flex items-center gap-1">
+                      <Star className="w-4 h-4" />
+                      <span>{photographerProfile.experience} years experience</span>
+                    </div>
+                  )}
+                  
+                  {photographerEvents && photographerEvents.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <Camera className="w-4 h-4" />
+                      <span>{photographerEvents.length} events</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Contact Actions */}
+            <div className="flex gap-3 mb-6">
+              {photographerProfile.whatsapp_number && (
+                <Button 
+                  className="bg-[#25D366] hover:bg-[#25D366]/90 text-white"
+                  onClick={() => {
+                    const message = WhatsAppService.generateInquiryMessage(
+                      `${photographerProfile.firstName} ${photographerProfile.lastName}`
+                    );
+                    WhatsAppService.openChat(photographerProfile.whatsapp_number, message);
+                  }}
+                >
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  WhatsApp
+                </Button>
+              )}
+              
+              {photographerProfile.phone_number && (
+                <Button variant="outline">
+                  <Phone className="w-4 h-4 mr-2" />
+                  {WhatsAppService.formatPhoneNumber(photographerProfile.phone_number)}
+                </Button>
+              )}
+              
+              {photographerProfile.website && (
+                <Button variant="outline">
+                  <Globe className="w-4 h-4 mr-2" />
+                  Website
+                </Button>
+              )}
+            </div>
+            
+            {/* Portfolio Section */}
+            {photographerEvents && photographerEvents.length > 0 && (
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-[#2C3E50]">Recent Work</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {photographerEvents.slice(0, 4).map((event: any) => (
+                    <Card key={event.id} className="hover:shadow-md transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="aspect-video bg-gray-200 rounded-lg mb-3 overflow-hidden">
+                          {event.coverImage ? (
+                            <img 
+                              src={event.coverImage} 
+                              alt={event.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Camera className="w-8 h-8 text-gray-400" />
+                            </div>
+                          )}
+                        </div>
+                        <h4 className="font-semibold text-[#2C3E50] mb-1">{event.name}</h4>
+                        <p className="text-sm text-[#6C757D]">{event.photoCount || 0} photos</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Helper function to calculate profile completion
+function calculateProfileCompletion(profile: any): number {
+  const requiredFields = [
+    'firstName', 'lastName', 'bio', 'specialties', 'location', 
+    'phone_number', 'profileImage', 'bank_account_name', 'bank_account_number',
+    'terms_accepted'
+  ];
+  
+  const completedFields = requiredFields.filter(field => {
+    const value = profile[field];
+    return value !== null && value !== undefined && value !== '' && 
+           (Array.isArray(value) ? value.length > 0 : true);
+  });
+  
+  return Math.round((completedFields.length / requiredFields.length) * 100);
+}
 
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
@@ -222,7 +482,7 @@ export default function Dashboard() {
 
         {/* Events Tabs */}
         <Tabs defaultValue="own" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className={`grid w-full ${user?.role === 'photographer' ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger value="own" className="flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
               My Events ({ownEvents?.length || 0})
@@ -231,6 +491,12 @@ export default function Dashboard() {
               <Users className="h-4 w-4" />
               Collaboration Events ({collaborationEvents?.length || 0})
             </TabsTrigger>
+            {user?.role === 'photographer' && (
+              <TabsTrigger value="profile" className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Profile
+              </TabsTrigger>
+            )}
           </TabsList>
           
           <TabsContent value="own" className="space-y-6">
@@ -376,6 +642,13 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </TabsContent>
+          
+          {/* Profile Tab - Only for photographers */}
+          {user?.role === 'photographer' && (
+            <TabsContent value="profile" className="space-y-6">
+              <PhotographerProfileTab userId={user.id} />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
 
