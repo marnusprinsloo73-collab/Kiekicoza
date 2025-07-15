@@ -73,11 +73,14 @@ export function registerPhotographerProfileRoutes(app: Express) {
       const files = req.files as any;
 
       // Handle file uploads
+      console.log('Files received:', files);
       if (files?.profileImage?.[0]) {
+        console.log('Processing profile image:', files.profileImage[0]);
         try {
           const uploadResult = await cloudStorage.uploadPhoto(files.profileImage[0], 'photo');
           updateData.profileImageUrl = uploadResult.url;
           updateData.profileImageKey = uploadResult.key;
+          console.log('Profile image uploaded successfully:', uploadResult.url);
         } catch (error) {
           console.error('Profile image upload failed:', error);
           // Continue without failing the entire update
@@ -85,10 +88,12 @@ export function registerPhotographerProfileRoutes(app: Express) {
       }
 
       if (files?.coverImage?.[0]) {
+        console.log('Processing cover image:', files.coverImage[0]);
         try {
           const uploadResult = await cloudStorage.uploadPhoto(files.coverImage[0], 'cover');
           updateData.coverImageUrl = uploadResult.url;
           updateData.coverImageKey = uploadResult.key;
+          console.log('Cover image uploaded successfully:', uploadResult.url);
         } catch (error) {
           console.error('Cover image upload failed:', error);
           // Continue without failing the entire update
@@ -112,6 +117,9 @@ export function registerPhotographerProfileRoutes(app: Express) {
           if (!Array.isArray(updateData[field])) {
             updateData[field] = [];
           }
+        } else {
+          // Set to empty array if not provided
+          updateData[field] = [];
         }
       }
 
@@ -128,6 +136,15 @@ export function registerPhotographerProfileRoutes(app: Express) {
       if (updateData.privacyPolicyAccepted) {
         updateData.privacyPolicyAcceptedAt = new Date();
       }
+
+      // Remove undefined values and log the final update data
+      Object.keys(updateData).forEach(key => {
+        if (updateData[key] === undefined) {
+          delete updateData[key];
+        }
+      });
+
+      console.log('Final update data:', JSON.stringify(updateData, null, 2));
 
       // Update the profile
       const [updatedProfile] = await db.update(photographerProfiles)

@@ -55,6 +55,19 @@ export class CloudinaryStorageService {
       throw new Error('Cloudinary not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET');
     }
 
+    console.log('Cloudinary uploadPhoto called with file:', {
+      originalname: file.originalname,
+      mimetype: file.mimetype,
+      size: file.size,
+      hasPath: !!file.path,
+      hasBuffer: !!file.buffer
+    });
+
+    // Check if file exists
+    if (!file) {
+      throw new Error('No file provided');
+    }
+
     try {
       const fileExtension = path.extname(file.originalname).toLowerCase();
       const timestamp = Date.now();
@@ -78,18 +91,47 @@ export class CloudinaryStorageService {
       const publicId = `kieki/${type}s/${timestamp}-${randomSuffix}`;
 
       // Upload main image to Cloudinary
-      const uploadResult = await cloudinary.uploader.upload(processedFilePath, {
-        public_id: publicId,
-        folder: `kieki/${type}s`,
-        resource_type: 'image',
-        quality: 'auto:good',
-        fetch_format: 'auto',
-        transformation: type === 'cover' ? [
-          { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
-        ] : [
-          { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
-        ]
-      });
+      console.log('Uploading to Cloudinary:', { processedFilePath, publicId });
+      
+      let uploadResult;
+      if (processedFilePath && fs.existsSync(processedFilePath)) {
+        uploadResult = await cloudinary.uploader.upload(processedFilePath, {
+          public_id: publicId,
+          folder: `kieki/${type}s`,
+          resource_type: 'image',
+          quality: 'auto:good',
+          fetch_format: 'auto',
+          transformation: type === 'cover' ? [
+            { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
+          ] : [
+            { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
+          ]
+        });
+      } else if (file.buffer) {
+        // Use buffer if path doesn't exist
+        uploadResult = await new Promise((resolve, reject) => {
+          cloudinary.uploader.upload_stream(
+            {
+              public_id: publicId,
+              folder: `kieki/${type}s`,
+              resource_type: 'image',
+              quality: 'auto:good',
+              fetch_format: 'auto',
+              transformation: type === 'cover' ? [
+                { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
+              ] : [
+                { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
+              ]
+            },
+            (error, result) => {
+              if (error) reject(error);
+              else resolve(result);
+            }
+          ).end(file.buffer);
+        });
+      } else {
+        throw new Error('No file data available for upload');
+      }
 
       // Create thumbnail
       let thumbnailResult = null;
