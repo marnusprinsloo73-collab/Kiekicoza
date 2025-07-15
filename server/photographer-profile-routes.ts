@@ -101,7 +101,7 @@ export function registerPhotographerProfileRoutes(app: Express) {
       }
 
       // Parse JSON fields and handle arrays
-      const arrayFields = ['specialties', 'equipmentList', 'servicesOffered', 'languages', 'certifications', 'awards'];
+      const arrayFields = ['specialties', 'equipmentList', 'servicesOffered', 'languages', 'certifications', 'awards', 'portfolioUrls', 'verificationBadges'];
       
       for (const field of arrayFields) {
         if (updateData[field]) {
@@ -123,6 +123,40 @@ export function registerPhotographerProfileRoutes(app: Express) {
         }
       }
 
+      // Handle numeric fields that are coming as strings
+      const numericFields = ['completionPercentage', 'profileViews', 'totalPhotos', 'avgRating', 'totalReviews', 'bookingLeadTime', 'maxBookingsPerDay'];
+      for (const field of numericFields) {
+        if (updateData[field] && typeof updateData[field] === 'string') {
+          const numValue = parseFloat(updateData[field]);
+          if (!isNaN(numValue)) {
+            updateData[field] = numValue;
+          }
+        }
+      }
+
+      // Handle boolean fields that are coming as strings
+      const booleanFields = ['isAvailableForBooking', 'isVerified', 'equipmentRental', 'onboardingCompleted'];
+      for (const field of booleanFields) {
+        if (updateData[field] === 'true') {
+          updateData[field] = true;
+        } else if (updateData[field] === 'false') {
+          updateData[field] = false;
+        }
+      }
+
+      // Handle decimal fields that are coming as strings
+      if (updateData.totalSales && typeof updateData.totalSales === 'string') {
+        updateData.totalSales = parseFloat(updateData.totalSales) || 0;
+      }
+
+      // Handle date fields that are coming as strings
+      const dateFields = ['createdAt', 'updatedAt'];
+      for (const field of dateFields) {
+        if (updateData[field] && typeof updateData[field] === 'string') {
+          updateData[field] = new Date(updateData[field]);
+        }
+      }
+
       // Convert string booleans to actual booleans
       if (updateData.termsAccepted === 'true') updateData.termsAccepted = true;
       if (updateData.termsAccepted === 'false') updateData.termsAccepted = false;
@@ -137,9 +171,10 @@ export function registerPhotographerProfileRoutes(app: Express) {
         updateData.privacyPolicyAcceptedAt = new Date();
       }
 
-      // Remove undefined values and log the final update data
+      // Remove undefined values, null values, and fields that shouldn't be updated
+      const fieldsToExclude = ['id', 'userId', 'createdAt'];
       Object.keys(updateData).forEach(key => {
-        if (updateData[key] === undefined) {
+        if (updateData[key] === undefined || updateData[key] === null || fieldsToExclude.includes(key)) {
           delete updateData[key];
         }
       });
