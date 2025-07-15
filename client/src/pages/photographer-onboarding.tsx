@@ -94,7 +94,8 @@ export default function PhotographerOnboarding() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to update profile');
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(errorData.error || 'Failed to update profile');
       }
       
       return response.json();

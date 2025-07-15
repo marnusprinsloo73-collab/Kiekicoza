@@ -69,6 +69,21 @@ app.use((req, res, next) => {
   // Serve uploaded files statically BEFORE other routes
   app.use('/uploads', express.static('uploads'));
   
+  // Serve service worker with correct MIME type
+  app.get('/sw.js', (req, res) => {
+    res.setHeader('Content-Type', 'application/javascript');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.sendFile('sw.js', { root: 'public' });
+  });
+  
+  // Serve manifest.json with correct MIME type
+  app.get('/manifest.json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.sendFile('manifest.json', { root: 'public' });
+  });
+  
   const server = await registerRoutes(app);
   
   // Register additional route modules

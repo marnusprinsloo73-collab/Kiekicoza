@@ -74,35 +74,45 @@ export function registerPhotographerProfileRoutes(app: Express) {
 
       // Handle file uploads
       if (files?.profileImage?.[0]) {
-        const uploadResult = await cloudStorage.uploadPhoto(files.profileImage[0], 'photo');
-        updateData.profileImageUrl = uploadResult.url;
-        updateData.profileImageKey = uploadResult.key;
+        try {
+          const uploadResult = await cloudStorage.uploadPhoto(files.profileImage[0], 'photo');
+          updateData.profileImageUrl = uploadResult.url;
+          updateData.profileImageKey = uploadResult.key;
+        } catch (error) {
+          console.error('Profile image upload failed:', error);
+          // Continue without failing the entire update
+        }
       }
 
       if (files?.coverImage?.[0]) {
-        const uploadResult = await cloudStorage.uploadPhoto(files.coverImage[0], 'cover');
-        updateData.coverImageUrl = uploadResult.url;
-        updateData.coverImageKey = uploadResult.key;
+        try {
+          const uploadResult = await cloudStorage.uploadPhoto(files.coverImage[0], 'cover');
+          updateData.coverImageUrl = uploadResult.url;
+          updateData.coverImageKey = uploadResult.key;
+        } catch (error) {
+          console.error('Cover image upload failed:', error);
+          // Continue without failing the entire update
+        }
       }
 
-      // Parse JSON fields
-      if (updateData.specialties && typeof updateData.specialties === 'string') {
-        updateData.specialties = JSON.parse(updateData.specialties);
-      }
-      if (updateData.equipmentList && typeof updateData.equipmentList === 'string') {
-        updateData.equipmentList = JSON.parse(updateData.equipmentList);
-      }
-      if (updateData.servicesOffered && typeof updateData.servicesOffered === 'string') {
-        updateData.servicesOffered = JSON.parse(updateData.servicesOffered);
-      }
-      if (updateData.languages && typeof updateData.languages === 'string') {
-        updateData.languages = JSON.parse(updateData.languages);
-      }
-      if (updateData.certifications && typeof updateData.certifications === 'string') {
-        updateData.certifications = JSON.parse(updateData.certifications);
-      }
-      if (updateData.awards && typeof updateData.awards === 'string') {
-        updateData.awards = JSON.parse(updateData.awards);
+      // Parse JSON fields and handle arrays
+      const arrayFields = ['specialties', 'equipmentList', 'servicesOffered', 'languages', 'certifications', 'awards'];
+      
+      for (const field of arrayFields) {
+        if (updateData[field]) {
+          if (typeof updateData[field] === 'string') {
+            try {
+              updateData[field] = JSON.parse(updateData[field]);
+            } catch (error) {
+              console.error(`Failed to parse ${field}:`, error);
+              updateData[field] = [];
+            }
+          }
+          // Ensure it's an array
+          if (!Array.isArray(updateData[field])) {
+            updateData[field] = [];
+          }
+        }
       }
 
       // Convert string booleans to actual booleans

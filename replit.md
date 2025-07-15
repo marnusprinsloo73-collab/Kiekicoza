@@ -16,12 +16,21 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Photographer search and discovery with filtering by specialty and location
 - **NEW**: Onboarding completion tracking with progress indicators
 - **NEW**: Automatic photographer profile creation on registration
-- **ENHANCED**: Authentication system redirects photographers to onboarding flow
+- **NEW**: Interactive onboarding tour with playful chalk-style orange arrows
+- **NEW**: Photographer profile completion prompt for new accounts
+- **NEW**: Orange border styling for unchecked Terms and Conditions checkboxes
+- **ENHANCED**: Authentication system redirects all users to dashboard for better UX
 - **ENHANCED**: Photographer profile completion percentage calculation
 - **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
+- **ENHANCED**: PWA service worker with proper MIME type handling and offline support
+- **ENHANCED**: File upload error handling with fallback mechanisms
+- **ENHANCED**: Profile update system with improved array data handling
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
 - **REMOVED**: All tag-related UI elements from customer-facing interfaces (event cards, event details, photo modal, search filters, create/edit event forms)
 - **UPDATED**: Removed commission rate references from collaboration invitation benefits and UI
+- **FIXED**: PWA service worker registration with correct Content-Type headers
+- **FIXED**: Profile image upload fallback to prevent system crashes
+- **FIXED**: Array field parsing in photographer profile updates
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

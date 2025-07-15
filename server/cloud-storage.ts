@@ -174,7 +174,17 @@ export class CloudStorageService {
       fileName = jpegFileName;
       finalPath = jpegPath;
     } else {
-      fs.renameSync(file.path, finalPath);
+      // Check if file.path exists before renaming
+      if (file.path && fs.existsSync(file.path)) {
+        fs.renameSync(file.path, finalPath);
+      } else {
+        // If file.path doesn't exist, use buffer instead
+        if (file.buffer) {
+          fs.writeFileSync(finalPath, file.buffer);
+        } else {
+          throw new Error('No file data available for upload');
+        }
+      }
     }
     
     // Generate thumbnail
