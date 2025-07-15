@@ -51,6 +51,21 @@ export function registerPhotographerProfileRoutes(app: Express) {
         });
       }
 
+      // Get user information for the photographer
+      const photographer = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: {
+          id: true,
+          email: true,
+          name: true,
+          role: true
+        }
+      });
+
+      if (!photographer) {
+        return res.status(404).json({ error: 'Photographer not found' });
+      }
+
       // Increment profile view count
       await db.update(photographerProfiles)
         .set({ 
@@ -58,7 +73,10 @@ export function registerPhotographerProfileRoutes(app: Express) {
         })
         .where(eq(photographerProfiles.userId, userId));
 
-      res.json(profile);
+      res.json({
+        ...profile,
+        user: photographer
+      });
     } catch (error) {
       console.error('Error fetching photographer profile:', error);
       res.status(500).json({ error: 'Failed to fetch profile' });

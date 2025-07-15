@@ -217,12 +217,14 @@ export default function PhotographerProfile() {
                   </Button>
                 )}
                 
-                <Button asChild variant="outline" className="w-full">
-                  <a href={`mailto:${profile.user.email}?subject=Photography Inquiry from Kieki`}>
-                    <Mail className="w-4 h-4 mr-2" />
-                    Send Email
-                  </a>
-                </Button>
+                {profile.user?.email && (
+                  <Button asChild variant="outline" className="w-full">
+                    <a href={`mailto:${profile.user.email}?subject=Photography Inquiry from Kieki`}>
+                      <Mail className="w-4 h-4 mr-2" />
+                      Send Email
+                    </a>
+                  </Button>
+                )}
                 
                 <Button variant="outline" className="w-full" onClick={handleShare}>
                   <Share2 className="w-4 h-4 mr-2" />
