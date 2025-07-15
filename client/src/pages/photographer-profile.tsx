@@ -34,9 +34,16 @@ export default function PhotographerProfile() {
   const [activeTab, setActiveTab] = useState("about");
 
   // Fetch photographer profile
-  const { data: profile, isLoading } = useQuery<PhotographerProfile & { user: User }>({
+  const { data: profile, isLoading, error } = useQuery<PhotographerProfile & { user: User }>({
     queryKey: [`/api/photographer-profiles/${photographerId}`],
     enabled: !!photographerId,
+    retry: (failureCount, error: any) => {
+      // Don't retry if it's a 403 (profile not completed) error
+      if (error?.response?.status === 403) {
+        return false;
+      }
+      return failureCount < 3;
+    },
   });
 
   // Fetch photographer's photos
@@ -69,6 +76,26 @@ export default function PhotographerProfile() {
   }
 
   if (!profile) {
+    // Check if it's a 403 error (profile not completed)
+    if (error && (error as any).response?.status === 403) {
+      return (
+        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+          <div className="text-center max-w-md mx-auto px-4">
+            <div className="w-16 h-16 bg-[#F39C12] rounded-full flex items-center justify-center mx-auto mb-4">
+              <Camera className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-2xl font-bold text-[#2C3E50] mb-2">Profile Not Ready</h1>
+            <p className="text-[#6C757D] mb-4">
+              This photographer is still completing their profile setup. Please check back later!
+            </p>
+            <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+              <Link href="/">Browse Other Photographers</Link>
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    
     return (
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
         <div className="text-center">

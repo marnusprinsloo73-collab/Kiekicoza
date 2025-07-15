@@ -56,6 +56,10 @@ export default function PhotographerOnboarding() {
   
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{
+    profile: number;
+    cover: number;
+  }>({ profile: 0, cover: 0 });
 
   // Fetch existing profile
   const { data: profile, isLoading } = useQuery<PhotographerProfile>({
@@ -79,26 +83,52 @@ export default function PhotographerOnboarding() {
         }
       });
       
-      // Add images
+      // Add images with progress tracking
       if (profileImage) {
         formDataToSend.append('profileImage', profileImage);
+        setUploadProgress(prev => ({ ...prev, profile: 25 }));
       }
       if (coverImage) {
         formDataToSend.append('coverImage', coverImage);
+        setUploadProgress(prev => ({ ...prev, cover: 25 }));
       }
       
-      const response = await fetch(`/api/photographer-profiles/${user?.id}`, {
-        method: 'PUT',
-        body: formDataToSend,
-        credentials: 'include',
-      });
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => ({
+          profile: profileImage ? Math.min(prev.profile + 15, 85) : 0,
+          cover: coverImage ? Math.min(prev.cover + 15, 85) : 0
+        }));
+      }, 500);
       
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to update profile');
+      try {
+        const response = await fetch(`/api/photographer-profiles/${user?.id}`, {
+          method: 'PUT',
+          body: formDataToSend,
+          credentials: 'include',
+        });
+        
+        clearInterval(progressInterval);
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          throw new Error(errorData.error || 'Failed to update profile');
+        }
+        
+        // Complete the progress
+        setUploadProgress({ profile: 100, cover: 100 });
+        
+        // Reset progress after a short delay
+        setTimeout(() => {
+          setUploadProgress({ profile: 0, cover: 0 });
+        }, 2000);
+        
+        return response.json();
+      } catch (error) {
+        clearInterval(progressInterval);
+        setUploadProgress({ profile: 0, cover: 0 });
+        throw error;
       }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/photographer-profiles/${user?.id}`] });
@@ -316,6 +346,7 @@ export default function PhotographerOnboarding() {
                 setProfileImage={setProfileImage}
                 coverImage={coverImage}
                 setCoverImage={setCoverImage}
+                uploadProgress={uploadProgress}
               />
             )}
             
@@ -403,7 +434,8 @@ function BasicInformationStep({
   profileImage, 
   setProfileImage, 
   coverImage, 
-  setCoverImage 
+  setCoverImage,
+  uploadProgress
 }: {
   formData: Partial<InsertPhotographerProfile>;
   setFormData: (data: Partial<InsertPhotographerProfile>) => void;
@@ -411,6 +443,7 @@ function BasicInformationStep({
   setProfileImage: (file: File | null) => void;
   coverImage: File | null;
   setCoverImage: (file: File | null) => void;
+  uploadProgress: { profile: number; cover: number };
 }) {
   return (
     <div className="space-y-4">
@@ -467,6 +500,21 @@ function BasicInformationStep({
               if (file) setProfileImage(file);
             }}
           />
+          {profileImage && (
+            <div className="mt-2">
+              <div className="text-sm text-[#6C757D] mb-1">
+                {uploadProgress.profile > 0 ? `Uploading ${profileImage.name}... ${uploadProgress.profile}%` : profileImage.name}
+              </div>
+              {uploadProgress.profile > 0 && (
+                <div className="w-full bg-[#E9ECEF] rounded-full h-2">
+                  <div 
+                    className="bg-[#F39C12] h-2 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress.profile}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
         
         <div>
@@ -480,6 +528,21 @@ function BasicInformationStep({
               if (file) setCoverImage(file);
             }}
           />
+          {coverImage && (
+            <div className="mt-2">
+              <div className="text-sm text-[#6C757D] mb-1">
+                {uploadProgress.cover > 0 ? `Uploading ${coverImage.name}... ${uploadProgress.cover}%` : coverImage.name}
+              </div>
+              {uploadProgress.cover > 0 && (
+                <div className="w-full bg-[#E9ECEF] rounded-full h-2">
+                  <div 
+                    className="bg-[#F39C12] h-2 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress.cover}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

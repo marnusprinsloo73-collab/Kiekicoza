@@ -43,6 +43,14 @@ export function registerPhotographerProfileRoutes(app: Express) {
         return res.status(404).json({ error: 'Profile not found' });
       }
 
+      // Check if profile is completed - required for public viewing
+      if (!profile.onboardingCompleted) {
+        return res.status(403).json({ 
+          error: 'Profile not available',
+          message: 'This photographer profile is not yet complete and available for public viewing.'
+        });
+      }
+
       // Increment profile view count
       await db.update(photographerProfiles)
         .set({ 
