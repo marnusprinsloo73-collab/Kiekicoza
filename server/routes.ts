@@ -278,7 +278,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Logout error:", err);
         return res.status(500).json({ error: "Logout failed" });
       }
-      res.clearCookie('connect.sid'); // Clear session cookie
+      res.clearCookie('kieki.sid'); // Clear session cookie
       res.json({ message: "Logged out successfully" });
     });
   });
