@@ -20,9 +20,24 @@ import { useLocation } from "wouter";
 
 interface CreateEventModalProps {
   children: React.ReactNode;
+  event?: {
+    id: number;
+    name: string;
+    description: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    isPublic: boolean;
+    category: string;
+    schoolAffiliation: string;
+    tags?: string[];
+    collaborators?: string[];
+    coverImageUrl?: string;
+  };
+  isEditing?: boolean;
 }
 
-export function CreateEventModal({ children }: CreateEventModalProps) {
+export function CreateEventModal({ children, event, isEditing = false }: CreateEventModalProps) {
   const [open, setOpen] = useState(false);
   const [, setLocation] = useLocation();
   const { user, isAuthenticated } = useAuth();
@@ -30,17 +45,17 @@ export function CreateEventModal({ children }: CreateEventModalProps) {
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    location: "",
-    startDate: undefined as Date | undefined,
-    endDate: undefined as Date | undefined,
-    isPublic: true,
-    category: "general",
-    schoolAffiliation: "none",
-    tags: [] as string[],
+    name: event?.name || "",
+    description: event?.description || "",
+    location: event?.location || "",
+    startDate: event?.startDate ? new Date(event.startDate) : undefined as Date | undefined,
+    endDate: event?.endDate ? new Date(event.endDate) : undefined as Date | undefined,
+    isPublic: event?.isPublic ?? true,
+    category: event?.category || "general",
+    schoolAffiliation: event?.schoolAffiliation || "none",
+    tags: event?.tags || [] as string[],
     coverImage: null as File | null,
-    collaborators: [] as string[],
+    collaborators: event?.collaborators || [] as string[],
   });
 
   const [newTag, setNewTag] = useState("");
@@ -65,24 +80,31 @@ export function CreateEventModal({ children }: CreateEventModalProps) {
         }
       });
 
-      return apiRequest("/api/events", {
-        method: "POST",
+      const url = isEditing ? `/api/events/${event?.id}` : "/api/events";
+      const method = isEditing ? "PUT" : "POST";
+
+      return apiRequest(url, {
+        method,
         body: formDataToSend,
       });
     },
     onSuccess: (data) => {
       toast({
-        title: "Event Created",
-        description: "Your event has been created successfully!",
+        title: isEditing ? "Event Updated" : "Event Created",
+        description: isEditing ? "Your event has been updated successfully!" : "Your event has been created successfully!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "events"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "collaboration-events"] });
       setOpen(false);
-      setLocation(`/events/${data.id}`);
+      if (!isEditing) {
+        setLocation(`/events/${data.id}`);
+      }
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create event",
+        description: error.message || (isEditing ? "Failed to update event" : "Failed to create event"),
         variant: "destructive",
       });
     },
@@ -166,7 +188,7 @@ export function CreateEventModal({ children }: CreateEventModalProps) {
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create New Event</DialogTitle>
+          <DialogTitle>{isEditing ? `Edit Event - ${event?.name}` : "Create New Event"}</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -314,7 +336,7 @@ export function CreateEventModal({ children }: CreateEventModalProps) {
               Cancel
             </Button>
             <Button type="submit" disabled={createEventMutation.isPending}>
-              {createEventMutation.isPending ? "Creating..." : "Create Event"}
+              {createEventMutation.isPending ? (isEditing ? "Updating..." : "Creating...") : (isEditing ? "Update Event" : "Create Event")}
             </Button>
           </div>
         </form>

@@ -44,6 +44,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import WhatsAppService from "@/lib/whatsapp";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { PhotographerProfilePrompt } from "@/components/photographer-profile-prompt";
+import { CreateEventModal } from "@/components/create-event-modal";
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
@@ -300,8 +301,7 @@ function calculateProfileCompletion(profile: any): number {
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
-  const [selectedEvent, setSelectedEvent] = useState<any>(null);
-  const [eventSettingsOpen, setEventSettingsOpen] = useState(false);
+
   const [showOnboardingTour, setShowOnboardingTour] = useState(false);
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const { toast } = useToast();
@@ -389,60 +389,9 @@ export default function Dashboard() {
     enabled: !!user?.id,
   });
 
-  // Get event collaborators for selected event
-  const { data: eventCollaborators, isLoading: collaboratorsLoading } = useQuery({
-    queryKey: [`/api/events/${selectedEvent?.id}/collaborators`],
-    enabled: !!selectedEvent?.id,
-  });
 
-  // Remove collaborator mutation
-  const removeCollaboratorMutation = useMutation({
-    mutationFn: async ({ eventId, collaboratorId }: { eventId: number; collaboratorId: number }) => {
-      return await apiRequest(`/api/events/${eventId}/collaborators/${collaboratorId}`, {
-        method: 'DELETE',
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Collaborator removed successfully",
-      });
-      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEvent?.id}/collaborators`] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to remove collaborator",
-        variant: "destructive",
-      });
-    },
-  });
 
-  // Update event mutation
-  const updateEventMutation = useMutation({
-    mutationFn: async ({ eventId, data }: { eventId: number; data: any }) => {
-      return await apiRequest(`/api/events/${eventId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(data),
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Event updated successfully",
-      });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/events`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/collaboration-events`] });
-      setEventSettingsOpen(false);
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error", 
-        description: error.message || "Failed to update event",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   if (!isAuthenticated) {
     return null;
@@ -680,17 +629,31 @@ export default function Dashboard() {
                             
                             <div className="flex items-center gap-2 ml-4">
                               {event.isOwner && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    setSelectedEvent(event);
-                                    setEventSettingsOpen(true);
+                                <CreateEventModal
+                                  event={{
+                                    id: event.id,
+                                    name: event.name,
+                                    description: event.description,
+                                    location: event.location,
+                                    startDate: event.startDate,
+                                    endDate: event.endDate,
+                                    isPublic: event.isPublic ?? true,
+                                    category: event.category || "general",
+                                    schoolAffiliation: event.schoolAffiliation || "none",
+                                    tags: event.tags || [],
+                                    collaborators: event.collaborators || [],
+                                    coverImageUrl: event.coverImageUrl
                                   }}
-                                  className="p-2"
+                                  isEditing={true}
                                 >
-                                  <Settings className="w-4 h-4" />
-                                </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="p-2"
+                                  >
+                                    <Settings className="w-4 h-4" />
+                                  </Button>
+                                </CreateEventModal>
                               )}
                               <Button 
                                 onClick={() => setLocation(`/events/${event.id}`)}
@@ -737,158 +700,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Event Settings Modal */}
-      <Dialog open={eventSettingsOpen} onOpenChange={setEventSettingsOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Event Settings - {selectedEvent?.name}</DialogTitle>
-          </DialogHeader>
-          
-          <div className="space-y-6">
-            <form id="eventSettingsForm" className="space-y-4">
-              {/* Event Details Form */}
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="eventName">Event Name</Label>
-                    <Input 
-                      id="eventName"
-                      name="name"
-                      defaultValue={selectedEvent?.name}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="eventDate">Event Date</Label>
-                    <Input 
-                      id="eventDate"
-                      name="startDate"
-                      type="date"
-                      defaultValue={selectedEvent?.startDate?.split('T')[0]}
-                      className="mt-1"
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label htmlFor="eventLocation">Location</Label>
-                  <Input 
-                    id="eventLocation"
-                    name="location"
-                    defaultValue={selectedEvent?.location}
-                    className="mt-1"
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="eventDescription">Description</Label>
-                  <Textarea 
-                    id="eventDescription"
-                    name="description"
-                    defaultValue={selectedEvent?.description}
-                    rows={3}
-                    className="mt-1"
-                  />
-                </div>
-              </div>
-            </form>
 
-            {/* Collaborators Section */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">Collaborators</h3>
-                <Badge variant="outline">
-                  {eventCollaborators?.collaborators?.length || 0} active
-                </Badge>
-              </div>
-              
-              {collaboratorsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#F39C12]"></div>
-                </div>
-              ) : !eventCollaborators?.collaborators?.length ? (
-                <div className="text-center py-8 text-gray-500">
-                  <Users className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                  <p>No collaborators yet</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {eventCollaborators.collaborators.map((collaborator: any) => (
-                    <div
-                      key={collaborator.id}
-                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-[#F39C12] rounded-full flex items-center justify-center">
-                          <User className="w-4 h-4 text-white" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">
-                            {collaborator.firstName} {collaborator.lastName}
-                          </p>
-                          <p className="text-xs text-gray-500">{collaborator.email}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline" className="text-xs">
-                          {collaborator.role}
-                        </Badge>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => removeCollaboratorMutation.mutate({
-                            eventId: selectedEvent.id,
-                            collaboratorId: collaborator.id
-                          })}
-                          disabled={removeCollaboratorMutation.isPending}
-                          className="p-1 h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                        >
-                          {removeCollaboratorMutation.isPending ? (
-                            <div className="animate-spin rounded-full h-3 w-3 border-b border-red-500"></div>
-                          ) : (
-                            <X className="h-3 w-3" />
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end space-x-3 pt-4 border-t">
-              <Button
-                variant="outline"
-                onClick={() => setEventSettingsOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  const form = document.getElementById('eventSettingsForm') as HTMLFormElement;
-                  if (form) {
-                    const formData = new FormData(form);
-                    const data = Object.fromEntries(formData);
-                    updateEventMutation.mutate({
-                      eventId: selectedEvent.id,
-                      data
-                    });
-                  }
-                }}
-                disabled={updateEventMutation.isPending}
-                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-              >
-                {updateEventMutation.isPending ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                ) : null}
-                Save Changes
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
