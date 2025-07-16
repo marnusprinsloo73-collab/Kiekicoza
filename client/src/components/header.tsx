@@ -40,7 +40,7 @@ export function Header() {
             <img 
               src={logoImage}
               alt="Kieki Logo"
-              className="h-8 w-auto"
+              className="h-10 w-auto"
             />
           </Link>
 

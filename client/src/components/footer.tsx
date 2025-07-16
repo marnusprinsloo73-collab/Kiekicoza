@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Facebook, Instagram, Twitter } from "lucide-react";
-import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
+import logoImageWhite from "@assets/kieki-logo-white.png";
 
 export function Footer() {
   return (
@@ -10,9 +10,9 @@ export function Footer() {
           {/* Brand */}
           <div>
             <img 
-              src={logoImage}
+              src={logoImageWhite}
               alt="Kieki Logo"
-              className="h-8 w-auto mb-4"
+              className="h-10 w-auto mb-4"
             />
             <p className="text-gray-300 mb-4">
               The ultimate platform for event photographers to showcase and sell their work.
