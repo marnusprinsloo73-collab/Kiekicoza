@@ -906,20 +906,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Folder not found" });
       }
 
-      // Check if user owns the folder or is the event organizer
-      const event = await storage.getEvent(folder.eventId);
-      if (!event || (folder.photographerId !== userId && event.organizerId !== userId)) {
-        return res.status(403).json({ error: "Access denied - can only delete your own folders" });
+      // Check if user owns the folder (only folder owners can delete, not event organizers for safety)
+      if (folder.photographerId !== userId) {
+        return res.status(403).json({ error: "Access denied - you can only delete folders you created" });
       }
 
-      // Check if folder has photos
+      // Get all photos in the folder
       const photos = await storage.getFolderPhotos(folderId);
-      if (photos.length > 0) {
-        return res.status(400).json({ error: "Cannot delete folder with photos. Please move or delete photos first." });
+      
+      // Delete all photos in the folder first
+      for (const photo of photos) {
+        try {
+          // Remove from cloud storage
+          await cloudStorage.deletePhoto(photo.key, photo.thumbnailKey);
+          console.log(`✅ Deleted photo from cloud storage: ${photo.key}`);
+        } catch (error) {
+          console.error(`❌ Failed to delete photo from cloud storage: ${photo.key}`, error);
+          // Continue with database deletion even if cloud storage fails
+        }
+        
+        // Remove from database
+        await storage.deletePhoto(photo.id);
       }
 
+      // Delete the folder itself
       await storage.deleteFolder(folderId);
-      res.json({ message: "Folder deleted successfully" });
+      
+      const deletedCount = photos.length;
+      res.json({ 
+        message: `Folder deleted successfully${deletedCount > 0 ? ` along with ${deletedCount} photo${deletedCount > 1 ? 's' : ''}` : ''}`,
+        deletedPhotos: deletedCount
+      });
     } catch (error) {
       console.error("Folder delete error:", error);
       res.status(500).json({ error: "Failed to delete folder" });

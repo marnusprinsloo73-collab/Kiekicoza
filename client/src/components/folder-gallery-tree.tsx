@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User } from "lucide-react";
+import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -90,6 +90,37 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     }
   });
 
+  // Delete folder mutation
+  const deleteFolderMutation = useMutation({
+    mutationFn: async (folderId: number) => {
+      const response = await fetch(`/api/folders/${folderId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to delete folder');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Deleted Successfully",
+        description: data.message || "Folder has been deleted."
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete folder. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
   // Build tree structure from flat folder list
   const buildTree = (folders: FolderType[]): TreeNode[] => {
     const folderMap = new Map<number, TreeNode>();
@@ -158,6 +189,14 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     });
   };
 
+  const handleDeleteFolder = (folderId: number, folderName: string, event: React.MouseEvent) => {
+    event.stopPropagation(); // Prevent folder selection when clicking delete
+
+    if (window.confirm(`Are you sure you want to delete the folder "${folderName}"? This will also delete all photos in the folder and cannot be undone.`)) {
+      deleteFolderMutation.mutate(folderId);
+    }
+  };
+
   const renderNode = (node: TreeNode, depth: number = 0, path: number[] = []): React.ReactNode => {
     const currentPath = [...path, node.id];
     const isSelected = selectedPath.length === currentPath.length && 
@@ -168,7 +207,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     return (
       <div key={node.id} className="select-none">
         <div
-          className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 transition-colors ${
+          className={`group flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 transition-colors ${
             isSelected ? 'bg-blue-100 border border-blue-300' : ''
           }`}
           style={{ paddingLeft: `${depth * 20 + 8}px` }}
@@ -194,7 +233,18 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           {/* Name */}
           <span className="flex-1 text-sm font-medium">{node.name}</span>
           
-
+          {/* Delete button for folders owned by current user */}
+          {user?.id === node.photographerId && isPhotographerView && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={(e) => handleDeleteFolder(node.id, node.name, e)}
+              title="Delete folder"
+            >
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          )}
           
           {/* Photographer indicator */}
           {node.photographerId && (
