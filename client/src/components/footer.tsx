@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="bg-[#2C3E50] text-white py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-8">
+        <div className="grid md:grid-cols-1 gap-8">
           {/* Brand */}
           <div>
             <img 
@@ -40,7 +40,7 @@ export function Footer() {
           </div>
 
           {/* For Photographers */}
-          <div>
+          <div className="hidden">
             <h4 className="font-semibold mb-4">For Photographers</h4>
             <ul className="space-y-2 text-gray-300">
               <li>
@@ -67,7 +67,7 @@ export function Footer() {
           </div>
 
           {/* For Buyers */}
-          <div>
+          <div className="hidden">
             <h4 className="font-semibold mb-4">For Buyers</h4>
             <ul className="space-y-2 text-gray-300">
               <li>
@@ -94,7 +94,7 @@ export function Footer() {
           </div>
 
           {/* Support */}
-          <div>
+          <div className="hidden">
             <h4 className="font-semibold mb-4">Support</h4>
             <ul className="space-y-2 text-gray-300">
               <li>

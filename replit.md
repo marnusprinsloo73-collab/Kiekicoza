@@ -75,6 +75,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Mobile navigation includes Home, Events, Search, Dashboard/Login, and Cart with badge counts
 - **NEW**: Upload and Create Event actions available in bottom navigation for authenticated users
 - **NEW**: Admin panel access from bottom navigation for administrators
+- **HIDDEN**: Footer sections (For Photographers, For Buyers, Support) temporarily hidden for cleaner mobile experience
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
