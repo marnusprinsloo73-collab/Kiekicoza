@@ -240,47 +240,13 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           )}
         </div>
         
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <User className="w-3 h-3" />
-            <span>
-              {photographerMap.get(node.photographerId)?.firstName || 'Unknown'} {photographerMap.get(node.photographerId)?.lastName || ''}
-            </span>
-            {user?.id === node.photographerId && (
-              <Badge variant="outline" className="text-xs bg-green-50 text-green-600 border-green-200">
-                Yours
-              </Badge>
-            )}
-          </div>
-          
-          <Badge variant={node.type === 'folder' ? 'default' : 'secondary'} className="text-xs">
-            {node.type === 'folder' ? 'Folder' : 'Gallery'}
-          </Badge>
-        </div>
-        
-        {/* Render children if it's a folder with children */}
+        {/* Simplified bottom section with just children count if applicable */}
         {node.type === 'folder' && node.children && node.children.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-gray-100">
-            <div className="text-xs text-gray-500 mb-2">Contains {node.children.length} item(s)</div>
-            <div className="space-y-1">
-              {node.children.slice(0, 3).map(child => (
-                <div key={child.id} className="flex items-center gap-2 text-xs text-gray-600">
-                  {child.type === 'folder' ? (
-                    <Folder className="w-3 h-3 text-blue-500" />
-                  ) : (
-                    <Camera className="w-3 h-3 text-green-500" />
-                  )}
-                  <span className="truncate">{child.name}</span>
-                </div>
-              ))}
-              {node.children.length > 3 && (
-                <div className="text-xs text-gray-400">
-                  +{node.children.length - 3} more...
-                </div>
-              )}
-            </div>
+          <div className="text-xs text-gray-500 mt-1">
+            {node.children.length} item{node.children.length !== 1 ? 's' : ''}
           </div>
         )}
+
       </div>
     );
   };
