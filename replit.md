@@ -79,6 +79,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Legal page created with comprehensive Terms & Conditions and Privacy Policy
 - **ENHANCED**: Footer redesigned with brand logo and legal links layout (Terms, Privacy, Contact Support)
 - **COMPLIANT**: Terms & Conditions include POPIA and GDPR compliance, intellectual property protection, and South African jurisdiction
+- **REDESIGNED**: Toast notification system optimized for mobile - no longer overlaps buttons and UI elements
+- **ENHANCED**: Mobile dashboard layout with improved event cards, responsive design, and touch-friendly interactions
+- **OPTIMIZED**: Toast positioning moved from top-0 to top-20 on mobile to avoid header overlap
+- **REDUCED**: Toast duration from 1000000ms to 4000ms for better user experience
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

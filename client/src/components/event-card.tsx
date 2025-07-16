@@ -43,21 +43,21 @@ export function EventCard({ event }: EventCardProps) {
   const eventImage = getEventImage();
 
   return (
-    <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+    <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow md:flex md:items-center">
       {eventImage ? (
         <img
           src={eventImage}
           alt={event.name}
-          className="w-full h-48 object-cover"
+          className="w-full h-48 md:w-48 md:h-32 object-cover md:flex-shrink-0"
         />
       ) : (
-        <div className="w-full h-48 bg-gradient-to-br from-[#F39C12] to-[#E67E22] flex items-center justify-center">
-          <Image className="w-16 h-16 text-white/80" />
+        <div className="w-full h-48 md:w-48 md:h-32 bg-gradient-to-br from-[#F39C12] to-[#E67E22] flex items-center justify-center md:flex-shrink-0">
+          <Image className="w-16 h-16 md:w-12 md:h-12 text-white/80" />
         </div>
       )}
-      <div className="p-6">
+      <div className="p-6 md:flex-1">
         <div className="flex items-center justify-between mb-2">
-          <Badge className={getStatusColor(event.status)}>
+          <Badge className={`mobile-dashboard-badge ${event.status}`}>
             {event.status}
           </Badge>
           <span className="text-[#6C757D] text-sm">
@@ -65,43 +65,39 @@ export function EventCard({ event }: EventCardProps) {
           </span>
         </div>
         
-        <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+        <h3 className="mobile-dashboard-card h3 text-xl font-semibold text-[#2C3E50] mb-2 md:text-lg">
           {event.name}
         </h3>
         
         {event.description && (
-          <p className="text-[#6C757D] mb-4 line-clamp-2">
+          <p className="mobile-dashboard-card p text-[#6C757D] mb-4 line-clamp-2 md:text-sm">
             {event.description}
           </p>
         )}
         
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-sm text-[#6C757D]">
-            <div className="flex items-center gap-1 mb-1">
-              <Calendar className="w-4 h-4" />
-              <span>{new Date(event.startDate).toLocaleDateString()}</span>
-            </div>
-            {event.location && (
-              <div className="flex items-center gap-1">
-                <MapPin className="w-4 h-4" />
-                <span>{event.location}</span>
-              </div>
-            )}
+        <div className="mobile-dashboard-meta mb-4">
+          <div className="mobile-dashboard-meta-item">
+            <Calendar className="w-4 h-4" />
+            <span>{new Date(event.startDate).toLocaleDateString()}</span>
           </div>
+          {event.location && (
+            <div className="mobile-dashboard-meta-item">
+              <MapPin className="w-4 h-4" />
+              <span>{event.location}</span>
+            </div>
+          )}
         </div>
 
-
-        
-        <div className="flex gap-2">
-          <Button asChild className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90">
+        <div className="mobile-dashboard-actions flex gap-2">
+          <Button asChild className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90 touch-target">
             <Link href={`/events/${event.id}`}>
-              View Photos
+              View Event
             </Link>
           </Button>
           <SocialShare
             {...getShareData()}
             trigger={
-              <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5">
+              <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5 touch-target">
                 <Share2 className="w-4 h-4" />
               </Button>
             }

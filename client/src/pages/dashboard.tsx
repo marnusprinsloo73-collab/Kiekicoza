@@ -504,19 +504,23 @@ export default function Dashboard() {
 
         {/* Events Tabs */}
         <Tabs defaultValue="own" className="space-y-6">
-          <TabsList className={`grid w-full ${user?.role === 'photographer' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <TabsTrigger value="own" data-tab="own" className="flex items-center gap-2">
+          <TabsList className={`mobile-tabs-list grid w-full ${user?.role === 'photographer' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <TabsTrigger value="own" data-tab="own" className="mobile-tabs-trigger flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
-              My Events ({ownEvents?.length || 0})
+              <span className="hidden sm:inline">My Events</span>
+              <span className="sm:hidden">Mine</span>
+              <span className="ml-1">({ownEvents?.length || 0})</span>
             </TabsTrigger>
-            <TabsTrigger value="collaboration" data-tab="collaboration" className="flex items-center gap-2">
+            <TabsTrigger value="collaboration" data-tab="collaboration" className="mobile-tabs-trigger flex items-center gap-2">
               <Users className="h-4 w-4" />
-              Collaboration Events ({collaborationEvents?.length || 0})
+              <span className="hidden sm:inline">Collaboration Events</span>
+              <span className="sm:hidden">Collab</span>
+              <span className="ml-1">({collaborationEvents?.length || 0})</span>
             </TabsTrigger>
             {user?.role === 'photographer' && (
-              <TabsTrigger value="profile" data-tab="profile" className="flex items-center gap-2">
+              <TabsTrigger value="profile" data-tab="profile" className="mobile-tabs-trigger flex items-center gap-2">
                 <User className="h-4 w-4" />
-                Profile
+                <span>Profile</span>
               </TabsTrigger>
             )}
           </TabsList>
