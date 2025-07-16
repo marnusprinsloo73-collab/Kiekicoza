@@ -838,7 +838,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         folderId: folderId ? parseInt(folderId) : metadata?.folderId || null,
         eventId: parseInt(eventId),
         title: title || file.originalname,
-        tags: tags ? tags.split(',').map((tag: string) => tag.trim()) : [],
+        tags: Array.isArray(tags) ? tags : (tags ? tags.split(',').map((tag: string) => tag.trim()) : []),
         // Cloud storage metadata
         storageProvider: cloudStorage.getStorageInfo().provider,
         storageKey: uploadResult.key,
