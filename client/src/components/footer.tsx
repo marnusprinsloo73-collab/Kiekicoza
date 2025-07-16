@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="bg-[#2C3E50] text-white py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-1 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
           {/* Brand */}
           <div>
             <img 
@@ -39,85 +39,17 @@ export function Footer() {
             </div>
           </div>
 
-          {/* For Photographers */}
-          <div className="hidden">
-            <h4 className="font-semibold mb-4">For Photographers</h4>
-            <ul className="space-y-2 text-gray-300">
-              <li>
-                <Link href="/auth" className="hover:text-[#F39C12] transition-colors">
-                  Start Selling
-                </Link>
-              </li>
-              <li>
-                <a href="#" className="hover:text-[#F39C12] transition-colors">
-                  Pricing Guide
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-[#F39C12] transition-colors">
-                  Success Stories
-                </a>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Resources
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* For Buyers */}
-          <div className="hidden">
-            <h4 className="font-semibold mb-4">For Buyers</h4>
-            <ul className="space-y-2 text-gray-300">
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Browse Events
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  How It Works
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Print Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Gift Cards
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div className="hidden">
-            <h4 className="font-semibold mb-4">Support</h4>
-            <ul className="space-y-2 text-gray-300">
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Help Center
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-[#F39C12] transition-colors">
-                  Terms of Service
-                </Link>
-              </li>
-            </ul>
+          {/* Legal Links */}
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 text-center sm:text-left">
+            <Link href="/legal" className="text-gray-300 hover:text-[#F39C12] transition-colors">
+              Terms & Conditions
+            </Link>
+            <Link href="/legal" className="text-gray-300 hover:text-[#F39C12] transition-colors">
+              Privacy Policy
+            </Link>
+            <a href="mailto:support@kieki.co.za" className="text-gray-300 hover:text-[#F39C12] transition-colors">
+              Contact Support
+            </a>
           </div>
         </div>
 

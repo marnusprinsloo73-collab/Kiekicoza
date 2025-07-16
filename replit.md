@@ -76,6 +76,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Upload and Create Event actions available in bottom navigation for authenticated users
 - **NEW**: Admin panel access from bottom navigation for administrators
 - **HIDDEN**: Footer sections (For Photographers, For Buyers, Support) temporarily hidden for cleaner mobile experience
+- **NEW**: Legal page created with comprehensive Terms & Conditions and Privacy Policy
+- **ENHANCED**: Footer redesigned with brand logo and legal links layout (Terms, Privacy, Contact Support)
+- **COMPLIANT**: Terms & Conditions include POPIA and GDPR compliance, intellectual property protection, and South African jurisdiction
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
