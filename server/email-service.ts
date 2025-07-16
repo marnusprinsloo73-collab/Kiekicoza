@@ -168,7 +168,7 @@ export class EmailService {
 
     try {
       const result = await this.transporter.sendMail({
-        from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photography" <info@kieki.co.za>`,
         to: recipientEmail,
         subject: 'Test Email from Kieki - Email Service Working',
         html: `
@@ -203,7 +203,7 @@ export class EmailService {
       const emailHtml = this.generateOrderConfirmationHTML(orderData);
       
       const mailOptions = {
-        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
         to: orderData.buyerEmail,
         subject: `Your Kieki Photo Order Confirmation - ${orderData.orderId}`,
         html: emailHtml
@@ -229,7 +229,7 @@ export class EmailService {
       const html = this.generatePartnershipRequestHTML(data);
 
       await this.transporter!.sendMail({
-        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
         to: data.partnerName,
         subject,
         html
@@ -263,7 +263,7 @@ export class EmailService {
       const html = this.generateCollaborationInviteHTML(data);
 
       console.log('📧 Sending email with details:');
-      console.log(`   From: "Kieki Photography" <${process.env.SMTP_USER}>`);
+      console.log(`   From: "Kieki Photography" <info@kieki.co.za>`);
       console.log(`   To: ${data.partnerEmail}`);
       console.log(`   Subject: ${subject}`);
       console.log(`   SMTP Host: ${process.env.SMTP_HOST}`);
@@ -271,13 +271,13 @@ export class EmailService {
       console.log(`   SMTP Secure: ${process.env.SMTP_SECURE}`);
 
       const mailOptions = {
-        from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photography" <info@kieki.co.za>`,
         to: data.partnerEmail, // Email address to send to
         subject,
         html,
         headers: {
           'X-Mailer': 'Kieki Photography Platform',
-          'Reply-To': process.env.SMTP_USER,
+          'Reply-To': 'info@kieki.co.za',
           'X-Priority': '1',
           'Importance': 'high'
         }
@@ -318,7 +318,7 @@ export class EmailService {
       const html = this.generatePartnershipConfirmedHTML(data);
 
       await this.transporter!.sendMail({
-        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
         to: data.yourName,
         subject,
         html
@@ -348,7 +348,7 @@ export class EmailService {
       const subject = this.getAbandonedCartSubject(cartData.reminderType, cartData.buyerName, cartData.urgencyOffer);
       
       const mailOptions = {
-        from: `"Kieki Photo Marketplace" <${process.env.SMTP_USER}>`,
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
         to: cartData.buyerEmail,
         subject,
         html: emailHtml,

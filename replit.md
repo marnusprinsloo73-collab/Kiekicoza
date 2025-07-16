@@ -86,6 +86,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Profile completion dialog made scrollable with clickable steps for better mobile UX
 - **IMPROVED**: Profile completion progress indicators with real-time completion percentage tracking
 - **CLICKABLE**: Profile completion steps now navigate directly to specific onboarding sections
+- **FIXED**: Email service configured to send from info@kieki.co.za for all email types
+- **ENHANCED**: Collaboration invite system now uses official Kieki email address
+- **UPDATED**: All email functions (order confirmations, abandoned cart, partnership) use info@kieki.co.za
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
