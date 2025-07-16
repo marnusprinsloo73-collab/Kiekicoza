@@ -478,7 +478,7 @@ export function registerAdminRoutes(app: Express) {
       })
       .from(users)
       .leftJoin(photographerSales, eq(photographerSales.photographerId, users.id))
-      .where(eq(users.role, 'photographer'))
+      .where(or(eq(users.role, 'photographer'), eq(users.role, 'admin')))
       .groupBy(users.id, users.firstName, users.lastName, users.email, users.role, users.createdAt)
       .orderBy(sql`COALESCE(SUM(photographer_sales.sale_amount), 0) DESC`);
 

@@ -697,12 +697,12 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="bg-green-50 text-green-700">
                     <TrendingUp className="h-3 w-3 mr-1" />
-                    25% Service Fee Applied
+                    10% Service Fee Applied
                   </Badge>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground mt-2">
-                View photographer earnings after 25% platform service fee deduction
+                View photographer earnings after 10% platform service fee deduction
               </p>
             </CardHeader>
             <CardContent>
@@ -726,7 +726,7 @@ export default function AdminDashboard() {
                     </Card>
                     <Card>
                       <CardHeader className="pb-2">
-                        <CardTitle className="text-sm">Total Earnings (75%)</CardTitle>
+                        <CardTitle className="text-sm">Total Earnings (90%)</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="text-2xl font-bold text-green-600">
@@ -736,7 +736,7 @@ export default function AdminDashboard() {
                     </Card>
                     <Card>
                       <CardHeader className="pb-2">
-                        <CardTitle className="text-sm">Service Fees (25%)</CardTitle>
+                        <CardTitle className="text-sm">Service Fees (10%)</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="text-2xl font-bold text-blue-600">
@@ -763,8 +763,8 @@ export default function AdminDashboard() {
                         <TableHead>Photographer</TableHead>
                         <TableHead className="text-right">Photos Sold</TableHead>
                         <TableHead className="text-right">Total Sales</TableHead>
-                        <TableHead className="text-right">Earnings (75%)</TableHead>
-                        <TableHead className="text-right">Service Fee (25%)</TableHead>
+                        <TableHead className="text-right">Earnings (90%)</TableHead>
+                        <TableHead className="text-right">Service Fee (10%)</TableHead>
                         <TableHead className="text-right">Join Date</TableHead>
                       </TableRow>
                     </TableHeader>
