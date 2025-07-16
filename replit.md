@@ -48,6 +48,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Profile completion gating - public profiles only viewable after onboarding completion
 - **ENHANCED**: Authentication redirect handling to support collaboration invite flows
 - **ENHANCED**: Logged-in users accepting collaboration invites now go directly to event page
+- **CRITICAL FIX**: Replaced generic folder icons with actual photo thumbnail previews for better client experience
+- **ENHANCED**: Implemented responsive image grid (2-6 columns) optimized for mobile and desktop viewing
+- **ADDED**: Lazy loading for all images to improve page load performance
+- **ADDED**: Photo count badges on folders showing number of images inside
+- **OPTIMIZED**: Server-side folder API now fetches preview photos (first 4) for each folder
 - **UPDATED**: Header UI redesigned - replaced large orange "Upload" button with upload icon and added orange "+" button for event creation
 - **NEW**: CreateEventModal component for quick event creation from header
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement

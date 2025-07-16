@@ -911,7 +911,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const includeArchived = req.query.includeArchived === 'true';
       const folders = await storage.getEventFolders(eventId, includeArchived);
-      res.json(folders);
+      
+      // Fetch preview photos for each folder (first 4 photos)
+      const foldersWithPreviews = await Promise.all(folders.map(async (folder) => {
+        try {
+          const previewPhotos = await db.select({
+            id: photos.id,
+            thumbnailUrl: photos.thumbnailUrl,
+            url: photos.url,
+            title: photos.title
+          })
+          .from(photos)
+          .where(eq(photos.folderId, folder.id))
+          .limit(4);
+          
+          return {
+            ...folder,
+            previewPhotos
+          };
+        } catch (error) {
+          console.error(`Failed to fetch preview photos for folder ${folder.id}:`, error);
+          return {
+            ...folder,
+            previewPhotos: []
+          };
+        }
+      }));
+      
+      res.json(foldersWithPreviews);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch folders" });
     }

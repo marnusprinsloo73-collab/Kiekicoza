@@ -107,6 +107,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
                 className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                loading="lazy"
               />
               
               {/* Mobile-friendly action button */}

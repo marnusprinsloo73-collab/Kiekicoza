@@ -22,6 +22,12 @@ interface FolderGalleryTreeProps {
 interface TreeNode extends FolderType {
   children?: TreeNode[];
   isExpanded?: boolean;
+  previewPhotos?: Array<{
+    id: number;
+    thumbnailUrl?: string;
+    url: string;
+    title?: string;
+  }>;
 }
 
 export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView }: FolderGalleryTreeProps) {
@@ -199,12 +205,13 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
   const renderNodeCard = (node: TreeNode): React.ReactNode => {
     const isSelected = selectedPath.length > 0 && selectedPath[selectedPath.length - 1] === node.id;
+    const hasPhotos = node.previewPhotos && node.previewPhotos.length > 0;
     
     return (
       <div
         key={node.id}
-        className={`group cursor-pointer border rounded-lg p-4 hover:shadow-md transition-all ${
-          isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
+        className={`group cursor-pointer border rounded-lg overflow-hidden hover:shadow-lg transition-all ${
+          isSelected ? 'border-[#F39C12] bg-orange-50' : 'border-gray-200 bg-white hover:border-gray-300'
         }`}
         onClick={() => {
           setSelectedPath([node.id]);
@@ -213,38 +220,80 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           }
         }}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 flex-1">
-            {node.type === 'folder' ? (
-              <Folder className="w-5 h-5 text-blue-600" />
-            ) : (
-              <Camera className="w-5 h-5 text-green-600" />
-            )}
-            <span className="font-medium text-gray-800 truncate">{node.name}</span>
-          </div>
+        {/* Image Grid Preview */}
+        <div className="relative aspect-square">
+          {hasPhotos ? (
+            <div className="grid grid-cols-2 gap-0.5 w-full h-full bg-gray-100">
+              {node.previewPhotos!.slice(0, 4).map((photo, index) => (
+                <div key={photo.id} className={`relative overflow-hidden ${
+                  node.previewPhotos!.length === 1 ? 'col-span-2 row-span-2' :
+                  node.previewPhotos!.length === 2 ? 'col-span-2' :
+                  node.previewPhotos!.length === 3 && index === 0 ? 'col-span-2' : ''
+                }`}>
+                  <img
+                    src={photo.thumbnailUrl || photo.url}
+                    alt={photo.title || `Preview ${index + 1}`}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+              ))}
+              {/* Fill empty spaces if less than 4 photos */}
+              {node.previewPhotos!.length < 4 && (
+                <>
+                  {Array(4 - node.previewPhotos!.length).fill(null).map((_, index) => (
+                    <div key={`empty-${index}`} className="bg-gray-200" />
+                  ))}
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+              {node.type === 'folder' ? (
+                <Folder className="w-16 h-16 text-gray-400" />
+              ) : (
+                <Camera className="w-16 h-16 text-gray-400" />
+              )}
+            </div>
+          )}
           
-          <div className="flex items-center gap-2">
-            {/* Delete button for folders owned by current user */}
-            {user?.id === node.photographerId && isPhotographerView && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteFolder(node.id, node.name, e);
-                }}
-                title="Delete folder"
-              >
-                <Trash2 className="h-3 w-3" />
-              </Button>
-            )}
+          {/* Photo count badge */}
+          {hasPhotos && (
+            <div className="absolute bottom-2 right-2 bg-black/70 text-white px-2 py-1 rounded text-xs font-medium backdrop-blur-sm">
+              {node.previewPhotos!.length} photo{node.previewPhotos!.length !== 1 ? 's' : ''}
+            </div>
+          )}
+        </div>
+        
+        {/* Folder Info */}
+        <div className="p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <span className="font-medium text-gray-800 truncate">{node.name}</span>
+            </div>
             
-            {/* Arrow indicator for navigation */}
-            <ChevronRight className="w-4 h-4 text-gray-400" />
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {/* Delete button for folders owned by current user */}
+              {user?.id === node.photographerId && isPhotographerView && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteFolder(node.id, node.name, e);
+                  }}
+                  title="Delete folder"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              )}
+              
+              {/* Arrow indicator for navigation */}
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </div>
           </div>
         </div>
-
       </div>
     );
   };
@@ -432,7 +481,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           variant="ghost"
           size="sm"
           className={`justify-start text-left ${
-            selectedPath.length === 0 ? 'bg-blue-100 border border-blue-300 text-blue-800' : 'hover:bg-gray-50'
+            selectedPath.length === 0 ? 'bg-orange-100 border border-[#F39C12] text-[#F39C12]' : 'hover:bg-gray-50'
           }`}
           onClick={() => {
             setSelectedPath([]);
@@ -456,7 +505,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
           {tree.map(node => renderNodeCard(node))}
         </div>
       )}
