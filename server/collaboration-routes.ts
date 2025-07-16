@@ -241,6 +241,8 @@ export function registerCollaborationRoutes(app: Express) {
       const { eventId, token } = req.params;
       const userId = req.session.userId;
 
+      console.log(`🔍 Accepting collaboration invite - EventID: ${eventId}, Token: ${token}, UserID: ${userId}`);
+
       // Find the invitation
       const invitation = await db.select().from(collaboratorInvites)
         .where(and(
@@ -249,22 +251,32 @@ export function registerCollaborationRoutes(app: Express) {
           eq(collaboratorInvites.status, 'pending')
         )).limit(1);
 
+      console.log(`🔍 Found invitations: ${invitation.length}`);
+
       if (!invitation.length) {
+        console.log('❌ Invitation not found or already processed');
         return res.status(404).json({ error: "Invitation not found or already processed" });
       }
 
       const invite = invitation[0];
+      console.log(`🔍 Invitation details: ID=${invite.id}, Email=${invite.inviteeEmail}, Status=${invite.status}`);
 
       // Check if invitation has expired
       if (new Date() > new Date(invite.expiresAt)) {
+        console.log('❌ Invitation has expired');
         return res.status(400).json({ error: "Invitation has expired" });
       }
 
       // Check if the accepting user matches the invited email
       const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      console.log(`🔍 User found: ${user.length ? user[0].email : 'none'}`);
+      
       if (!user.length || user[0].email !== invite.inviteeEmail) {
+        console.log(`❌ Email mismatch - User: ${user[0]?.email}, Invited: ${invite.inviteeEmail}`);
         return res.status(403).json({ error: "You are not authorized to accept this invitation" });
       }
+
+      console.log('✅ All validations passed, adding collaborator...');
 
       // Add user as collaborator
       const collaborator: InsertEventCollaborator = {
@@ -282,6 +294,7 @@ export function registerCollaborationRoutes(app: Express) {
       };
 
       await db.insert(eventCollaborators).values(collaborator);
+      console.log('✅ Collaborator added to event_collaborators table');
 
       // Update invitation status
       await db.update(collaboratorInvites)
@@ -292,12 +305,14 @@ export function registerCollaborationRoutes(app: Express) {
         })
         .where(eq(collaboratorInvites.id, invite.id));
 
+      console.log('✅ Invitation status updated to accepted');
+
       res.json({ 
         success: true, 
         message: "Collaboration invitation accepted successfully"
       });
     } catch (error) {
-      console.error("Error accepting collaboration invitation:", error);
+      console.error("❌ Error accepting collaboration invitation:", error);
       res.status(500).json({ error: "Failed to accept collaboration invitation" });
     }
   });
