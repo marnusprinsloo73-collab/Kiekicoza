@@ -716,18 +716,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const userId = req.session.userId!;
-      const { eventId, folderId, title, tags } = req.body;
+      
+      // Parse metadata if it exists, otherwise use direct body fields
+      let metadata: any = {};
+      if (req.body.metadata) {
+        try {
+          metadata = JSON.parse(req.body.metadata);
+        } catch (error) {
+          console.error("Failed to parse metadata:", error);
+          return res.status(400).json({ error: "Invalid metadata format" });
+        }
+      }
 
-      console.log(`🚀 Photo upload started:`, {
+      // Get eventId and folderId from metadata or direct body
+      const eventId = metadata.eventId || req.body.eventId;
+      const folderId = metadata.folderId || req.body.folderId;
+      const title = metadata.title || req.body.title;
+      const tags = metadata.tags || req.body.tags;
+
+      console.log(`🚀 Photo upload started - Raw request data:`, {
         userId,
         eventId,
         folderId,
+        title,
+        tags,
         userRole: req.session.userRole,
-        fileName: file.originalname
+        fileName: file.originalname,
+        hasMetadata: !!req.body.metadata,
+        rawMetadata: req.body.metadata,
+        parsedMetadata: metadata,
+        requestBody: req.body,
+        eventIdType: typeof eventId,
+        folderIdType: typeof folderId
+      });
+
+      // Validate eventId
+      if (!eventId || eventId === 'undefined' || eventId === 'null' || isNaN(Number(eventId))) {
+        console.error(`❌ Invalid eventId:`, { eventId, type: typeof eventId });
+        return res.status(400).json({ 
+          error: "Invalid or missing eventId",
+          details: { eventId, type: typeof eventId }
+        });
+      }
+
+      const parsedEventId = parseInt(eventId);
+      const parsedFolderId = folderId && folderId !== 'undefined' && folderId !== 'null' ? parseInt(folderId) : null;
+
+      console.log(`🔍 Parsed IDs:`, {
+        originalEventId: eventId,
+        parsedEventId,
+        originalFolderId: folderId,
+        parsedFolderId
       });
 
       // Check permissions BEFORE uploading to cloud storage
-      const permissionCheck = await checkCollaborationPermissions(parseInt(eventId), userId);
+      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId);
       
       if (permissionCheck.error) {
         return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
@@ -737,8 +780,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`📸 Photo upload permission check:`, {
         userId,
-        eventId: parseInt(eventId),
-        folderId: folderId ? parseInt(folderId) : null,
+        eventId: parsedEventId,
+        folderId: parsedFolderId,
         isOrganizer,
         isCollaborator,
         hasPermission,
@@ -755,7 +798,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           error: "Access denied - only event collaborators can upload photos",
           details: {
             userId,
-            eventId: parseInt(eventId),
+            eventId: parsedEventId,
             isOrganizer,
             isCollaborator,
             organizerId: event.organizerId,
@@ -780,13 +823,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         photographerId = targetFolder.photographerId;
       }
 
-      let metadata: any = {};
-      try {
-        metadata = JSON.parse(req.body.metadata || '{}');
-      } catch (error) {
-        console.error('Failed to parse metadata:', error);
-        metadata = {};
-      }
+
       
       // Upload to cloud storage (or local fallback)
       const uploadResult = await cloudStorage.uploadPhoto(file, 'photo');
