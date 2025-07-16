@@ -69,8 +69,7 @@ const upload = multer({
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
-    console.log(`🔒 Authentication failed - no session user ID`);
-    return res.status(401).json({ message: "Authentication required" });
+    return res.status(401).json({ error: "Authentication required" });
   }
   next();
 }

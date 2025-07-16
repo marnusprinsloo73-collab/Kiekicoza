@@ -98,11 +98,11 @@ app.use(session({
     pruneSessionInterval: 60 * 60, // Prune expired sessions every hour
   }),
   cookie: {
-    secure: process.env.NODE_ENV === 'production', // Require HTTPS in production
+    secure: false, // Allow HTTP in development
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-    domain: process.env.COOKIE_DOMAIN || undefined,
+    sameSite: 'lax',
+    domain: undefined, // Let browser handle domain
   },
   name: 'kieki.sid', // Custom session name to avoid fingerprinting
 }));
