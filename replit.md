@@ -136,6 +136,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Event update backend now correctly handles FormData with array fields (tags, collaboratorIds) when no file is uploaded
 - **IMPROVED**: CreateEventModal form pre-population with existing event data using useEffect hook
 - **ENHANCED**: Event editing validation relaxed - description no longer required, preserves existing data
+- **FIXED**: Folder management cleanup - archived duplicate folders and orphaned folder references
+- **IMPROVED**: Folder API now properly filters archived folders, preventing deleted folders from appearing in upload dropdown
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
