@@ -193,7 +193,7 @@ CREATE INDEX CONCURRENTLY idx_events_status_date ON events(status, startDate);
 - Customer support chat (Intercom/Zendesk)
 - Accounting software integration (QuickBooks)
 - CRM integration (HubSpot/Salesforce)
-- Marketing automation (Mailchimp/SendGrid)
+- Marketing automation (Mailchimp)
 ```
 
 ## F. Developer Experience & Maintainability
