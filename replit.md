@@ -50,6 +50,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: JavaScript errors in profile viewing with safe navigation
 - **FIXED**: 404 errors now redirect to Home page instead of showing error page
 - **FIXED**: Collaboration invite flow for users without accounts - now properly redirects to dashboard after signup
+- **UPDATED**: Social media links updated throughout the app (July 2025)
+- **REMOVED**: Twitter social media integration removed from all components
+- **ENHANCED**: Footer now displays official Facebook and Instagram links
+- **ENHANCED**: SocialShare component updated to handle both photo and event sharing
+- **UPDATED**: Photographer profile pages now only show Facebook and Instagram social links
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
