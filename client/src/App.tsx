@@ -8,6 +8,7 @@ import { CartProvider } from "@/hooks/use-cart";
 import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { BottomMobileNav } from "@/components/bottom-mobile-nav";
 import { NotificationToast } from "@/components/notification-toast";
 import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import { PWAInstallButton } from "@/components/pwa-install-button";
@@ -78,6 +79,7 @@ function Router() {
         </Switch>
       </main>
       <Footer />
+      <BottomMobileNav />
       <NotificationToast />
       <PWAInstallButton />
       <PWAUpdateNotification />

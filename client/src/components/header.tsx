@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+
 import { Badge } from "@/components/ui/badge";
-import { Search, Menu, User, LogOut, ShoppingCart, Shield, Upload, Plus } from "lucide-react";
+import { Search, User, LogOut, ShoppingCart, Shield, Upload, Plus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
@@ -15,7 +15,7 @@ import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
 export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const isAdmin = user?.role === 'admin';
   const { totalItems } = useCart();
@@ -145,121 +145,13 @@ export function Header() {
             )}
           </div>
 
-          {/* Mobile Menu */}
+          {/* Mobile Search Icon */}
           <div className="md:hidden">
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="p-2">
-                  <Menu className="w-5 h-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-80">
-                <div className="flex flex-col space-y-4 mt-6">
-                  {/* Mobile Search */}
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] w-4 h-4" />
-                    <Input
-                      type="text"
-                      placeholder="Search..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-
-                  {/* Mobile Navigation */}
-                  <nav className="flex flex-col space-y-2">
-                    {navigation.map((item) => (
-                      <Link
-                        key={item.name}
-                        href={item.href}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                          isActive(item.href)
-                            ? "bg-[#F39C12]/10 text-[#2C3E50]"
-                            : "text-[#6C757D] hover:text-[#2C3E50] hover:bg-[#F8F9FA]"
-                        }`}
-                      >
-                        {item.name}
-                      </Link>
-                    ))}
-                    
-                    {/* Show Upload link only for authenticated users in mobile menu */}
-                    {isAuthenticated && (
-                      <Link
-                        href="/upload"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                          isActive("/upload")
-                            ? "bg-[#F39C12]/10 text-[#2C3E50]"
-                            : "text-[#6C757D] hover:text-[#2C3E50] hover:bg-[#F8F9FA]"
-                        }`}
-                      >
-                        Upload
-                      </Link>
-                    )}
-                    
-                    {/* Mobile Cart Link */}
-                    <Link
-                      href="/checkout"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={`px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-between ${
-                        isActive("/checkout")
-                          ? "bg-[#F39C12]/10 text-[#2C3E50]"
-                          : "text-[#6C757D] hover:text-[#2C3E50] hover:bg-[#F8F9FA]"
-                      }`}
-                    >
-                      <span className="flex items-center">
-                        <ShoppingCart className="w-4 h-4 mr-2" />
-                        Cart
-                      </span>
-                      {totalItems > 0 && (
-                        <Badge className="bg-[#F39C12] hover:bg-[#F39C12] text-xs">
-                          {totalItems}
-                        </Badge>
-                      )}
-                    </Link>
-                  </nav>
-
-                  <div className="pt-4 border-t">
-                    {isAuthenticated ? (
-                      <div className="space-y-2">
-                        <div className="text-sm text-[#6C757D] px-3">
-                          Signed in as {user?.firstName || user?.email}
-                        </div>
-                        <Button 
-                          className="w-full bg-red-600 hover:bg-red-700"
-                          onClick={() => {
-                            logout();
-                            setIsMobileMenuOpen(false);
-                          }}
-                        >
-                          Sign Out
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button asChild className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90">
-                        <Link href="/auth" onClick={() => setIsMobileMenuOpen(false)}>Sign In</Link>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </div>
-
-        {/* Mobile Search */}
-        <div className="md:hidden pb-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] w-4 h-4" />
-            <Input
-              type="text"
-              placeholder="Search events, photos, or teams..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+            <Link href="/search">
+              <Button variant="ghost" size="sm" className="p-2">
+                <Search className="w-5 h-5" />
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
