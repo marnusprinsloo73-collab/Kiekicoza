@@ -616,9 +616,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let updateData: any = {};
       
-      // Handle both FormData and JSON requests
-      if (req.file) {
-        // FormData with file upload
+      // Check if this is FormData (even without file) or JSON
+      const isFormData = req.get('content-type')?.includes('multipart/form-data');
+      
+      if (isFormData || req.file) {
+        // FormData request (with or without file)
         updateData = {
           name: req.body.name,
           description: req.body.description,
@@ -629,25 +631,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: req.body.status,
           category: req.body.category,
           schoolAffiliation: req.body.schoolAffiliation || null,
-          tags: req.body.tags ? JSON.parse(req.body.tags) : undefined
+          tags: req.body.tags ? JSON.parse(req.body.tags) : [],
+          collaboratorIds: req.body.collaborators ? JSON.parse(req.body.collaborators) : []
         };
         
         // Process new cover image if uploaded
-        const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
-        updateData.coverImageUrl = uploadResult.url;
-        updateData.coverStorageProvider = cloudStorage.getStorageInfo().provider;
-        updateData.coverStorageKey = uploadResult.key;
-        
-        // Delete old cover image if it exists
-        if (existingEvent.coverStorageKey) {
-          await cloudStorage.deletePhoto(existingEvent.coverStorageKey);
+        if (req.file) {
+          const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
+          updateData.coverImageUrl = uploadResult.url;
+          updateData.coverStorageProvider = cloudStorage.getStorageInfo().provider;
+          updateData.coverStorageKey = uploadResult.key;
+          
+          // Delete old cover image if it exists
+          if (existingEvent.coverStorageKey) {
+            await cloudStorage.deletePhoto(existingEvent.coverStorageKey);
+          }
         }
       } else {
         // JSON request
         updateData = {
           ...req.body,
           startDate: req.body.startDate ? new Date(req.body.startDate) : undefined,
-          endDate: req.body.endDate ? new Date(req.body.endDate) : undefined
+          endDate: req.body.endDate ? new Date(req.body.endDate) : undefined,
+          tags: Array.isArray(req.body.tags) ? req.body.tags : [],
+          collaboratorIds: Array.isArray(req.body.collaboratorIds) ? req.body.collaboratorIds : []
         };
       }
 
