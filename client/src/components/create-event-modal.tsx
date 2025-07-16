@@ -83,10 +83,19 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
       const url = isEditing ? `/api/events/${event?.id}` : "/api/events";
       const method = isEditing ? "PUT" : "POST";
 
-      return apiRequest(url, {
+      // For FormData, we need to use fetch directly since apiRequest expects JSON
+      const response = await fetch(url, {
         method,
         body: formDataToSend,
+        credentials: 'include'
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to save event');
+      }
+
+      return response.json();
     },
     onSuccess: (data) => {
       toast({

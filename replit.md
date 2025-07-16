@@ -131,6 +131,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **SIMPLIFIED**: Add-to-cart button now clean circular orange plus icon without background/border clutter
 - **ENHANCED**: Consistent circular button design for all photo actions (add, remove, delete)
 - **IMPROVED**: Better visual hierarchy with larger badges, improved spacing, and repositioned elements
+- **FIXED**: Event editing API error - resolved fetch method parameter issue in CreateEventModal component
+- **ENHANCED**: Event update form now properly handles FormData submissions with correct error handling
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
