@@ -27,6 +27,7 @@ interface PhotoGalleryProps {
 
 export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const { formatPrice } = useCurrency();
 
   const getEventShareData = () => {
@@ -45,7 +46,16 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
   };
 
   const handlePhotoClick = (photo: Photo) => {
+    const index = photos.findIndex(p => p.id === photo.id);
+    setCurrentPhotoIndex(index);
     setSelectedPhoto(photo);
+  };
+
+  const handleNavigatePhoto = (index: number) => {
+    if (index >= 0 && index < photos.length) {
+      setCurrentPhotoIndex(index);
+      setSelectedPhoto(photos[index]);
+    }
   };
 
   const handleAddToCart = (e: React.MouseEvent, photo: Photo) => {
@@ -231,6 +241,9 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
           onRemoveFromCart={onRemoveFromCart}
           onBuyNow={onBuyNow}
           isInCart={isInCart(selectedPhoto.id)}
+          photos={photos}
+          currentIndex={currentPhotoIndex}
+          onNavigate={handleNavigatePhoto}
         />
       )}
     </>

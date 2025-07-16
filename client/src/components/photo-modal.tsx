@@ -1,11 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, ShoppingCart, Check, Heart, Download, Trash2 } from "lucide-react";
+import { X, ShoppingCart, Check, Heart, Download, Trash2, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useToast } from "@/hooks/use-toast";
 import { SocialShare } from "@/components/social-share";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { Photo, User } from "@shared/schema";
 
 interface PhotoModalProps {
@@ -16,6 +17,9 @@ interface PhotoModalProps {
   onRemoveFromCart: (photoId: number) => void;
   onBuyNow: (photo: Photo) => void;
   isInCart: boolean;
+  photos?: Photo[];
+  currentIndex?: number;
+  onNavigate?: (index: number) => void;
 }
 
 export function PhotoModal({
@@ -26,6 +30,9 @@ export function PhotoModal({
   onRemoveFromCart,
   onBuyNow,
   isInCart,
+  photos = [],
+  currentIndex = 0,
+  onNavigate,
 }: PhotoModalProps) {
   let metadata: any = {};
   try {
@@ -36,8 +43,41 @@ export function PhotoModal({
   }
   const { formatPrice } = useCurrency();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   const [photographer, setPhotographer] = useState<User | null>(null);
   const [isLiked, setIsLiked] = useState(false);
+  
+  // Mobile gesture states
+  const [showUI, setShowUI] = useState(true);
+  const [scale, setScale] = useState(1);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  // Gesture refs
+  const imageRef = useRef<HTMLImageElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const lastTouchRef = useRef<{ x: number; y: number; scale: number } | null>(null);
+  const gestureRef = useRef<{ 
+    startDistance: number; 
+    startScale: number; 
+    startX: number; 
+    startY: number; 
+    lastX: number; 
+    lastY: number; 
+  } | null>(null);
+
+  // Reset states when modal opens/closes or photo changes
+  useEffect(() => {
+    if (isOpen) {
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
+      setIsZoomed(false);
+      setShowUI(true);
+      setIsDragging(false);
+    }
+  }, [isOpen, photo.id]);
 
   // Fetch photographer details when modal opens
   useEffect(() => {
@@ -59,6 +99,170 @@ export function PhotoModal({
       fetchPhotographer();
     }
   }, [isOpen, photo.uploaderId]);
+
+  // Navigation functions
+  const navigateToPhoto = useCallback((direction: 'next' | 'prev') => {
+    if (!photos.length || !onNavigate) return;
+    
+    const newIndex = direction === 'next' 
+      ? (currentIndex + 1) % photos.length
+      : (currentIndex - 1 + photos.length) % photos.length;
+    
+    onNavigate(newIndex);
+  }, [photos.length, currentIndex, onNavigate]);
+
+  // Gesture utility functions
+  const getTouchDistance = (touch1: Touch, touch2: Touch) => {
+    const dx = touch1.clientX - touch2.clientX;
+    const dy = touch1.clientY - touch2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  const getTouchCenter = (touch1: Touch, touch2: Touch) => {
+    return {
+      x: (touch1.clientX + touch2.clientX) / 2,
+      y: (touch1.clientY + touch2.clientY) / 2
+    };
+  };
+
+  const resetZoom = () => {
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
+    setIsZoomed(false);
+  };
+
+  const handleDoubleClick = () => {
+    if (isZoomed) {
+      resetZoom();
+    } else {
+      setScale(2);
+      setIsZoomed(true);
+    }
+  };
+
+  // Touch event handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    
+    if (e.touches.length === 2) {
+      // Two-finger pinch start
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = getTouchDistance(touch1, touch2);
+      const center = getTouchCenter(touch1, touch2);
+      
+      gestureRef.current = {
+        startDistance: distance,
+        startScale: scale,
+        startX: center.x,
+        startY: center.y,
+        lastX: center.x,
+        lastY: center.y
+      };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    e.preventDefault();
+    
+    if (e.touches.length === 2 && gestureRef.current) {
+      // Two-finger pinch/zoom
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = getTouchDistance(touch1, touch2);
+      const center = getTouchCenter(touch1, touch2);
+      
+      const newScale = Math.min(Math.max(gestureRef.current.startScale * (distance / gestureRef.current.startDistance), 0.5), 4);
+      
+      setScale(newScale);
+      setIsZoomed(newScale > 1);
+      
+      // Pan while pinching
+      if (newScale > 1) {
+        const deltaX = center.x - gestureRef.current.lastX;
+        const deltaY = center.y - gestureRef.current.lastY;
+        
+        setPosition(prev => ({
+          x: prev.x + deltaX,
+          y: prev.y + deltaY
+        }));
+        
+        gestureRef.current.lastX = center.x;
+        gestureRef.current.lastY = center.y;
+      }
+    } else if (e.touches.length === 1 && isZoomed) {
+      // Single finger pan when zoomed
+      const touch = e.touches[0];
+      if (lastTouchRef.current) {
+        const deltaX = touch.clientX - lastTouchRef.current.x;
+        const deltaY = touch.clientY - lastTouchRef.current.y;
+        
+        setPosition(prev => ({
+          x: prev.x + deltaX,
+          y: prev.y + deltaY
+        }));
+        
+        setIsDragging(true);
+      }
+      lastTouchRef.current = { x: touch.clientX, y: touch.clientY, scale };
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length === 0) {
+      // All fingers lifted
+      const touchEnd = touchStartRef.current;
+      if (touchEnd && !isDragging && !isZoomed) {
+        const timeDiff = Date.now() - touchEnd.time;
+        
+        if (timeDiff < 300) {
+          // Quick tap - toggle UI
+          setShowUI(!showUI);
+          
+          // Double tap check
+          if (timeDiff < 200) {
+            handleDoubleClick();
+          }
+        }
+      }
+      
+      // Reset refs
+      touchStartRef.current = null;
+      lastTouchRef.current = null;
+      gestureRef.current = null;
+      setIsDragging(false);
+    }
+  };
+
+  // Swipe navigation
+  const handleSwipeNavigation = (e: React.TouchEvent) => {
+    if (isZoomed || isDragging) return;
+    
+    const touch = e.changedTouches[0];
+    const touchStart = touchStartRef.current;
+    
+    if (touchStart && !isDragging) {
+      const deltaX = touch.clientX - touchStart.x;
+      const deltaY = touch.clientY - touchStart.y;
+      const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      
+      if (distance > 50) {
+        if (Math.abs(deltaX) > Math.abs(deltaY)) {
+          // Horizontal swipe
+          if (deltaX > 0) {
+            navigateToPhoto('prev');
+          } else {
+            navigateToPhoto('next');
+          }
+        } else if (deltaY > 50) {
+          // Swipe down to close
+          onClose();
+        }
+      }
+    }
+  };
 
   const handleCartAction = () => {
     if (isInCart) {
@@ -93,39 +297,94 @@ export function PhotoModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-hidden p-0 gap-0">
+      <DialogContent className={`${isMobile ? 'max-w-full w-full h-full max-h-full' : 'max-w-6xl w-full max-h-[90vh]'} overflow-hidden p-0 gap-0`}>
         <DialogHeader className="sr-only">
           <DialogTitle>{photo.title || 'Photo Details'}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col lg:flex-row h-full">
+        <div className={`flex ${isMobile ? 'flex-col h-full' : 'flex-col lg:flex-row h-full'}`}>
           {/* Photo Display */}
-          <div className="lg:flex-1 flex items-center justify-center bg-black relative p-6">
+          <div 
+            ref={containerRef}
+            className={`${isMobile ? 'flex-1' : 'lg:flex-1'} flex items-center justify-center bg-black relative overflow-hidden ${isMobile ? 'p-0' : 'p-6'}`}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchEndCapture={handleSwipeNavigation}
+          >
             <img
+              ref={imageRef}
               src={photo.url}
               alt={photo.title || 'Event photo'}
-              className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
+              className={`${isMobile ? 'w-full h-full object-contain' : 'max-w-full max-h-full object-contain rounded-lg shadow-lg'}`}
+              style={{
+                transform: `scale(${scale}) translate(${position.x}px, ${position.y}px)`,
+                transition: isDragging || gestureRef.current ? 'none' : 'transform 0.3s ease-out',
+                cursor: isZoomed ? 'grab' : 'default'
+              }}
+              onDoubleClick={handleDoubleClick}
             />
             
             {/* Watermark Overlay */}
-            <div className="absolute inset-6 flex items-center justify-center pointer-events-none">
-              <span className="text-white text-2xl font-bold bg-black/30 px-6 py-3 rounded-lg">
+            <div className={`absolute ${isMobile ? 'inset-0' : 'inset-6'} flex items-center justify-center pointer-events-none`}>
+              <span className={`text-white ${isMobile ? 'text-lg' : 'text-2xl'} font-bold bg-black/30 px-6 py-3 rounded-lg`}>
                 KIEKI PREVIEW
               </span>
             </div>
+
+            {/* Mobile Navigation Arrows */}
+            {isMobile && photos.length > 1 && showUI && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigateToPhoto('prev')}
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 z-10"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigateToPhoto('next')}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 z-10"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </Button>
+              </>
+            )}
+
+            {/* Photo Counter */}
+            {isMobile && photos.length > 1 && showUI && (
+              <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                {currentIndex + 1} / {photos.length}
+              </div>
+            )}
 
             {/* Close Button */}
             <Button
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="absolute top-4 right-4 text-white hover:bg-white/20"
+              className={`absolute ${isMobile ? 'top-4 right-4' : 'top-4 right-4'} text-white hover:bg-white/20 z-10 ${showUI ? 'opacity-100' : 'opacity-0'} transition-opacity`}
             >
               <X className="w-5 h-5" />
             </Button>
+
+            {/* Info Toggle Button (Mobile) */}
+            {isMobile && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowUI(!showUI)}
+                className={`absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white hover:bg-white/20 z-10 ${showUI ? 'opacity-100' : 'opacity-30'} transition-opacity`}
+              >
+                <Info className="w-4 h-4" />
+              </Button>
+            )}
           </div>
 
           {/* Photo Details */}
-          <div className="lg:w-96 p-6 flex flex-col bg-white">
+          <div className={`${isMobile ? 'w-full' : 'lg:w-96'} ${isMobile && !showUI ? 'hidden' : ''} p-6 flex flex-col bg-white ${isMobile ? 'border-t' : ''}`}>
             <DialogHeader className="pb-4">
               <h2 className="text-xl font-bold text-[#2C3E50]">
                 {photo.title || 'Event Photo'}
