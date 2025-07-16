@@ -79,12 +79,18 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
         <CardContent className="p-8">
           <div className="text-center">
             <User className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-[#6C757D] mb-4">Complete your photographer profile to showcase your work</p>
+            <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+              Create Your Photographer Profile
+            </h3>
+            <p className="text-[#6C757D] mb-6">
+              Set up your photographer profile to start showcasing your work and connecting with clients.
+            </p>
             <Button 
               onClick={() => setLocation("/photographer-onboarding")}
               className="bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
-              Complete Profile Setup
+              <User className="w-4 h-4 mr-2" />
+              Start Profile Setup
             </Button>
           </div>
         </CardContent>
@@ -541,9 +547,82 @@ export default function Dashboard() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="space-y-4">
                     {ownEvents.map((event: any) => (
-                      <EventCard key={event.id} event={event} />
+                      <Card key={event.id} className="hover:shadow-lg transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3 mb-3">
+                                <h3 className="text-xl font-semibold text-[#2C3E50]">
+                                  {event.name}
+                                </h3>
+                                <Badge className={getStatusColor(event.status)}>
+                                  {event.status}
+                                </Badge>
+                              </div>
+                              
+                              {event.description && (
+                                <p className="text-[#6C757D] mb-4 line-clamp-2">
+                                  {event.description}
+                                </p>
+                              )}
+                              
+                              <div className="flex items-center gap-4 text-sm text-[#6C757D] mb-4">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="w-4 h-4" />
+                                  <span>{new Date(event.startDate).toLocaleDateString()}</span>
+                                </div>
+                                {event.location && (
+                                  <div className="flex items-center gap-1">
+                                    <MapPin className="w-4 h-4" />
+                                    <span>{event.location}</span>
+                                  </div>
+                                )}
+                                <div className="flex items-center gap-1">
+                                  <Image className="w-4 h-4" />
+                                  <span>{event.photoCount || 0} photos</span>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 ml-4">
+                              <CreateEventModal
+                                event={{
+                                  id: event.id,
+                                  name: event.name,
+                                  description: event.description,
+                                  location: event.location,
+                                  startDate: event.startDate,
+                                  endDate: event.endDate,
+                                  isPublic: event.isPublic ?? true,
+                                  category: event.category || "general",
+                                  schoolAffiliation: event.schoolAffiliation || "none",
+                                  tags: event.tags || [],
+                                  collaborators: event.collaborators || [],
+                                  coverImageUrl: event.coverImageUrl
+                                }}
+                                isEditing={true}
+                              >
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="p-2"
+                                >
+                                  <Settings className="w-4 h-4" />
+                                </Button>
+                              </CreateEventModal>
+                              <Button 
+                                onClick={() => setLocation(`/events/${event.id}`)}
+                                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                              >
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                View Event
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
                     ))}
                   </div>
                 )}
@@ -629,31 +708,43 @@ export default function Dashboard() {
                             
                             <div className="flex items-center gap-2 ml-4">
                               {event.isOwner && (
-                                <CreateEventModal
-                                  event={{
-                                    id: event.id,
-                                    name: event.name,
-                                    description: event.description,
-                                    location: event.location,
-                                    startDate: event.startDate,
-                                    endDate: event.endDate,
-                                    isPublic: event.isPublic ?? true,
-                                    category: event.category || "general",
-                                    schoolAffiliation: event.schoolAffiliation || "none",
-                                    tags: event.tags || [],
-                                    collaborators: event.collaborators || [],
-                                    coverImageUrl: event.coverImageUrl
-                                  }}
-                                  isEditing={true}
-                                >
+                                <>
+                                  <CreateEventModal
+                                    event={{
+                                      id: event.id,
+                                      name: event.name,
+                                      description: event.description,
+                                      location: event.location,
+                                      startDate: event.startDate,
+                                      endDate: event.endDate,
+                                      isPublic: event.isPublic ?? true,
+                                      category: event.category || "general",
+                                      schoolAffiliation: event.schoolAffiliation || "none",
+                                      tags: event.tags || [],
+                                      collaborators: event.collaborators || [],
+                                      coverImageUrl: event.coverImageUrl
+                                    }}
+                                    isEditing={true}
+                                  >
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="p-2"
+                                      title="Edit Event"
+                                    >
+                                      <Settings className="w-4 h-4" />
+                                    </Button>
+                                  </CreateEventModal>
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     className="p-2"
+                                    title="Manage Collaborators"
+                                    onClick={() => setLocation(`/events/${event.id}/collaborators`)}
                                   >
-                                    <Settings className="w-4 h-4" />
+                                    <Users className="w-4 h-4" />
                                   </Button>
-                                </CreateEventModal>
+                                </>
                               )}
                               <Button 
                                 onClick={() => setLocation(`/events/${event.id}`)}

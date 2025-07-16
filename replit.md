@@ -61,6 +61,13 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: JavaScript errors in profile viewing with safe navigation
 - **FIXED**: 404 errors now redirect to Home page instead of showing error page
 - **FIXED**: Collaboration invite flow for users without accounts - now properly redirects to dashboard after signup
+- **ENHANCED**: Event editing functionality - settings gear icon now opens CreateEventModal with pre-populated data
+- **ENHANCED**: My Events section now includes settings gear icon for event editing
+- **ENHANCED**: Collaboration Events section includes separate settings and collaborator management icons
+- **ENHANCED**: Profile tab now prompts existing photographers to create profiles if not set up
+- **ENHANCED**: API endpoint updated to support PUT requests for event updates
+- **ENHANCED**: Removed old event settings modal in favor of reusable CreateEventModal component
+- **NEW**: Collaborator management button added to event owner controls for easier team management
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
