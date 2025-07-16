@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Facebook, Instagram, Twitter } from "lucide-react";
+import { Facebook, Instagram } from "lucide-react";
 import logoImageWhite from "@assets/kieki-logo-white.png";
 
 export function Footer() {
@@ -19,25 +19,22 @@ export function Footer() {
             </p>
             <div className="flex space-x-4">
               <a
-                href="#"
+                href="https://www.facebook.com/people/Kieki/61578308913017/?mibextid=wwXIfr&rdid=zTcVEdYxXefJPEpM&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19s2EhD66t%2F%3Fmibextid%3DwwXIfr"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-gray-300 hover:text-[#F39C12] transition-colors"
                 aria-label="Facebook"
               >
                 <Facebook className="w-5 h-5" />
               </a>
               <a
-                href="#"
+                href="https://www.instagram.com/kieki_official/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-gray-300 hover:text-[#F39C12] transition-colors"
                 aria-label="Instagram"
               >
                 <Instagram className="w-5 h-5" />
-              </a>
-              <a
-                href="#"
-                className="text-gray-300 hover:text-[#F39C12] transition-colors"
-                aria-label="Twitter"
-              >
-                <Twitter className="w-5 h-5" />
               </a>
             </div>
           </div>
