@@ -682,21 +682,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Validate folder upload permissions and ensure photographer attribution
       let photographerId = userId; // Default photographer ID is the uploader
+      let targetFolder = null;
       
       if (folderId) {
         // Check if user has permission to upload to this folder
-        const folder = await storage.getFolder(parseInt(folderId));
-        if (!folder) {
+        targetFolder = await storage.getFolder(parseInt(folderId));
+        if (!targetFolder) {
           return res.status(404).json({ error: "Folder not found" });
         }
         
-        // Only the folder owner (photographer) can upload to their folder
-        if (folder.photographerId !== userId) {
-          return res.status(403).json({ error: "Permission denied: Only the folder owner can upload to their photographer-specific folder" });
-        }
-        
         // Set photographer ID from folder for proper attribution
-        photographerId = folder.photographerId;
+        photographerId = targetFolder.photographerId;
       }
 
       let metadata: any = {};
@@ -746,24 +742,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ))
         .limit(1);
 
+      console.log(`📸 Photo upload permission check:`, {
+        userId,
+        eventId: photoData.eventId,
+        folderId: photoData.folderId,
+        isOrganizer,
+        isCollaborator: isCollaborator.length > 0,
+        targetFolder: targetFolder ? {
+          id: targetFolder.id,
+          name: targetFolder.name,
+          photographerId: targetFolder.photographerId,
+          isOwner: targetFolder.photographerId === userId
+        } : null
+      });
+
       if (!isOrganizer && isCollaborator.length === 0) {
         return res.status(403).json({ error: "Access denied - only event collaborators can upload photos" });
       }
       
-      // If uploading to a folder, verify the user owns the folder or has permission
-      if (photoData.folderId) {
-        const folder = await storage.getFolder(photoData.folderId);
-        if (!folder) {
-          return res.status(404).json({ error: "Folder not found" });
-        }
-        
-        // Allow upload if user owns the folder, is event organizer, or is a collaborator
-        const canUpload = folder.photographerId === userId || 
+      // If uploading to a folder, verify the user has permission
+      if (photoData.folderId && targetFolder) {
+        // Allow upload if:
+        // 1. User owns the folder (photographer), OR
+        // 2. User is the event organizer, OR
+        // 3. User is an active collaborator on the event
+        const canUpload = targetFolder.photographerId === userId || 
                          isOrganizer || 
                          (isCollaborator.length > 0);
         
         if (!canUpload) {
-          return res.status(403).json({ error: "Access denied - insufficient permissions to upload to this folder" });
+          return res.status(403).json({ 
+            error: "Access denied - you can only upload to your own folders or as an event collaborator",
+            details: {
+              isOwner: targetFolder.photographerId === userId,
+              isOrganizer,
+              isCollaborator: isCollaborator.length > 0
+            }
+          });
         }
       }
       

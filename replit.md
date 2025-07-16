@@ -89,6 +89,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Email service configured to send from info@kieki.co.za for all email types
 - **ENHANCED**: Collaboration invite system now uses official Kieki email address
 - **UPDATED**: All email functions (order confirmations, abandoned cart, partnership) use info@kieki.co.za
+- **FIXED**: Collaboration event upload issues - resolved conflicting permission checks for photo uploads
+- **ENHANCED**: Added folder deletion functionality - users can delete their own folders and contained photos
+- **ENHANCED**: Improved upload permission logging for better debugging of collaboration issues
+- **OPTIMIZED**: Mobile dashboard layout - buttons now stay within viewport boundaries with proper touch targets
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
