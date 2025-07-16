@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { Facebook, Instagram, Twitter } from "lucide-react";
+import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
 
 export function Footer() {
   return (
@@ -9,7 +10,7 @@ export function Footer() {
           {/* Brand */}
           <div>
             <img 
-              src="/kieki-logo.png"
+              src={logoImage}
               alt="Kieki Logo"
               className="h-8 w-auto mb-4"
             />

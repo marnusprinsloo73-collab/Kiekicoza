@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
 import { NotificationBell } from "@/components/notification-bell";
+import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
 
 export function Header() {
   const [location] = useLocation();
@@ -37,7 +38,7 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center">
             <img 
-              src="/kieki-logo.png"
+              src={logoImage}
               alt="Kieki Logo"
               className="h-8 w-auto"
             />
