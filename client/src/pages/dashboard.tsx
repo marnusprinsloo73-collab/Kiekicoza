@@ -397,18 +397,45 @@ export default function Dashboard() {
   // Get user's own events
   const { data: ownEvents, isLoading: ownEventsLoading } = useQuery({
     queryKey: [`/api/users/${user?.id}/events`],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${user?.id}/events`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch events');
+      }
+      return response.json();
+    },
     enabled: !!user?.id,
   });
 
   // Get collaboration events
   const { data: collaborationEvents, isLoading: collaborationEventsLoading } = useQuery({
     queryKey: [`/api/users/${user?.id}/collaboration-events`],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${user?.id}/collaboration-events`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch collaboration events');
+      }
+      return response.json();
+    },
     enabled: !!user?.id,
   });
 
   // Get user stats
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: [`/api/users/${user?.id}/stats`],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${user?.id}/stats`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch stats');
+      }
+      return response.json();
+    },
     enabled: !!user?.id,
   });
 
