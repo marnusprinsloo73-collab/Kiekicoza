@@ -44,6 +44,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import WhatsAppService from "@/lib/whatsapp";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { PhotographerProfilePrompt } from "@/components/photographer-profile-prompt";
+import { ProfileCompletionDialog } from "@/components/profile-completion-dialog";
 import { CreateEventModal } from "@/components/create-event-modal";
 
 // Photographer Profile Tab Component
@@ -113,16 +114,32 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
               </p>
             </div>
             <div className="text-right">
-              <Button 
-                variant="outline"
-                onClick={() => setLocation("/photographer-onboarding")}
-                className="mb-2"
-              >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Profile
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={() => setLocation("/photographer-onboarding")}
+                  className="mb-2"
+                >
+                  <Edit className="w-4 h-4 mr-2" />
+                  Edit Profile
+                </Button>
+                <ProfileCompletionDialog
+                  profile={photographerProfile}
+                  completionPercentage={completionPercentage}
+                  trigger={
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      className="text-[#F39C12] border-[#F39C12] hover:bg-[#F39C12]/10"
+                    >
+                      <User className="w-4 h-4 mr-2" />
+                      View Steps
+                    </Button>
+                  }
+                />
+              </div>
               {photographerProfile.onboarding_completed && (
-                <p className="text-xs text-green-600 flex items-center">
+                <p className="text-xs text-green-600 flex items-center mt-2">
                   <CheckCircle className="w-3 h-3 mr-1" />
                   Profile Complete
                 </p>
@@ -337,8 +354,8 @@ export default function Dashboard() {
       const hasSeenTour = localStorage.getItem(`onboarding_tour_${user.id}`);
       const hasSeenProfilePrompt = localStorage.getItem(`profile_prompt_${user.id}`);
       
-      if (user.role === 'photographer' && !hasSeenProfilePrompt) {
-        // Show profile prompt for new photographers
+      if (user.role === 'photographer' && (!hasSeenProfilePrompt || user.email === 'dana@nomadsky.online')) {
+        // Show profile prompt for new photographers or for dana@nomadsky.online (testing)
         setTimeout(() => setShowProfilePrompt(true), 2000);
       } else if (!hasSeenTour) {
         // Show tour after a brief delay to let the UI render
