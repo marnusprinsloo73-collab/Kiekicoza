@@ -48,6 +48,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Profile completion gating - public profiles only viewable after onboarding completion
 - **ENHANCED**: Authentication redirect handling to support collaboration invite flows
 - **ENHANCED**: Logged-in users accepting collaboration invites now go directly to event page
+- **UPDATED**: Header UI redesigned - replaced large orange "Upload" button with upload icon and added orange "+" button for event creation
+- **NEW**: CreateEventModal component for quick event creation from header
 - **UPDATED**: Removed all revenue share percentages from user-facing content per user requirement
 - **REMOVED**: All tag-related UI elements from customer-facing interfaces (event cards, event details, photo modal, search filters, create/edit event forms)
 - **UPDATED**: Removed commission rate references from collaboration invitation benefits and UI
