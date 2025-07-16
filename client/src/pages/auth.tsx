@@ -32,7 +32,7 @@ export default function Auth() {
       return redirect;
     }
     
-    return '/dashboard';
+    return '/';
   };
 
   const [loginData, setLoginData] = useState({

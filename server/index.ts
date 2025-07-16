@@ -18,6 +18,9 @@ import { aiDiscoveryService } from "./ai-discovery";
 
 const app = express();
 
+// Trust proxy for proper IP handling in production
+app.set('trust proxy', 1);
+
 // Security middleware
 app.use(helmet({
   contentSecurityPolicy: {

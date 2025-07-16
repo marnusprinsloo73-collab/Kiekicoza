@@ -7,12 +7,8 @@ export default function NotFound() {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    // Redirect to home page after 2 seconds
-    const timer = setTimeout(() => {
-      setLocation("/");
-    }, 2000);
-
-    return () => clearTimeout(timer);
+    // Redirect to home page immediately
+    setLocation("/");
   }, [setLocation]);
 
   return (
