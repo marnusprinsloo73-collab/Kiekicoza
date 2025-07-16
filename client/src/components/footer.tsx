@@ -9,7 +9,7 @@ export function Footer() {
           {/* Brand */}
           <div>
             <img 
-              src="/attached_assets/Kieki - Logo-01_1752659032135.png"
+              src="/kieki-logo.png"
               alt="Kieki Logo"
               className="h-8 w-auto mb-4"
             />
