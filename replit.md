@@ -106,6 +106,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Folder gallery tree - now uses card-based horizontal grid layout instead of narrow vertical tree
 - **IMPROVED**: Photo gallery grid - optimized for full-width display with more responsive columns (up to 7 columns on large screens)
 - **OPTIMIZED**: Event detail page layout - folders and photos now use full width with better visual hierarchy
+- **CLEANED**: Removed unnecessary UI indicators - removed "Yours" badges, photographer names, and folder type badges from folder cards
+- **ENHANCED**: Added arrow indicators to folder cards for better navigation clarity and user understanding
+- **SIMPLIFIED**: Folder cards now focus purely on folder/gallery names with minimal visual clutter
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

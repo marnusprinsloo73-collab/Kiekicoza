@@ -213,8 +213,8 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           }
         }}
       >
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-1">
             {node.type === 'folder' ? (
               <Folder className="w-5 h-5 text-blue-600" />
             ) : (
@@ -223,29 +223,27 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             <span className="font-medium text-gray-800 truncate">{node.name}</span>
           </div>
           
-          {/* Delete button for folders owned by current user */}
-          {user?.id === node.photographerId && isPhotographerView && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDeleteFolder(node.id, node.name, e);
-              }}
-              title="Delete folder"
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-        
-        {/* Simplified bottom section with just children count if applicable */}
-        {node.type === 'folder' && node.children && node.children.length > 0 && (
-          <div className="text-xs text-gray-500 mt-1">
-            {node.children.length} item{node.children.length !== 1 ? 's' : ''}
+          <div className="flex items-center gap-2">
+            {/* Delete button for folders owned by current user */}
+            {user?.id === node.photographerId && isPhotographerView && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteFolder(node.id, node.name, e);
+                }}
+                title="Delete folder"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            )}
+            
+            {/* Arrow indicator for navigation */}
+            <ChevronRight className="w-4 h-4 text-gray-400" />
           </div>
-        )}
+        </div>
 
       </div>
     );
@@ -300,25 +298,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             </Button>
           )}
           
-          {/* Photographer indicator */}
-          {node.photographerId && (
-            <div className="flex items-center gap-1 text-xs text-gray-500">
-              <User className="w-3 h-3" />
-              <span>
-                {photographerMap.get(node.photographerId)?.firstName || 'Unknown'} {photographerMap.get(node.photographerId)?.lastName || ''}
-              </span>
-              {user?.id === node.photographerId && (
-                <Badge variant="outline" className="text-xs bg-green-50 text-green-600 border-green-200">
-                  Yours
-                </Badge>
-              )}
-            </div>
-          )}
-          
-          {/* Type Badge */}
-          <Badge variant={node.type === 'folder' ? 'default' : 'secondary'} className="text-xs">
-            {node.type === 'folder' ? 'Folder' : 'Gallery'}
-          </Badge>
+
         </div>
 
         {/* Render children if expanded */}
