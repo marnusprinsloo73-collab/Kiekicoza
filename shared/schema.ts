@@ -513,7 +513,7 @@ export const photographerSales = pgTable("photographer_sales", {
   photographerId: integer("photographer_id").notNull(),
   orderId: text("order_id").notNull(),
   saleAmount: decimal("sale_amount", { precision: 10, scale: 2 }).notNull(),
-  commissionRate: decimal("commission_rate", { precision: 5, scale: 2 }).notNull().default("85.00"), // 85% to photographer
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 2 }).notNull().default("90.00"), // 90% to photographer
   photographerEarnings: decimal("photographer_earnings", { precision: 10, scale: 2 }).notNull(),
   platformCommission: decimal("platform_commission", { precision: 10, scale: 2 }).notNull(),
   eventId: integer("event_id").notNull(),

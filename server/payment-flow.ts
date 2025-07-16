@@ -94,8 +94,8 @@ export class PaymentFlowService {
         return;
       }
 
-      // Calculate commission (85% to photographer, 15% to platform)
-      const commissionRate = 85.00;
+      // Calculate commission (90% to photographer, 10% to platform)
+      const commissionRate = 90.00;
       const photographerEarnings = (saleAmount * commissionRate) / 100;
       const platformCommission = saleAmount - photographerEarnings;
 

@@ -40,7 +40,7 @@ export function PhotographerEarnings({ photographerId, eventId }: PhotographerEa
   const totalSales = parseFloat(earnings.totalSales || 0);
   const salesCount = parseInt(earnings.salesCount || 0);
   const platformCommission = totalSales - totalEarnings;
-  const commissionRate = 85; // Internal calculation only - not displayed
+  const commissionRate = 90; // Internal calculation only - not displayed
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

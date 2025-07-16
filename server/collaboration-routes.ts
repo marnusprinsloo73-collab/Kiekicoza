@@ -184,7 +184,8 @@ export function registerCollaborationRoutes(app: Express) {
 
       const emailData = {
         inviterName,
-        partnerName: inviteeEmail, // This is the email address to send to
+        partnerName: inviteeEmail.split('@')[0], // Use part before @ as display name
+        partnerEmail: inviteeEmail, // The actual email address
         eventName: eventData.name,
         eventDate: eventData.startDate,
         location: eventData.location,
@@ -207,7 +208,7 @@ export function registerCollaborationRoutes(app: Express) {
 
       console.log('📤 Attempting to send collaboration invitation email...');
       console.log('📧 Email data:', {
-        to: emailData.partnerName,
+        to: emailData.partnerEmail,
         event: emailData.eventName,
         inviter: emailData.inviterName,
         role: emailData.role
@@ -805,7 +806,7 @@ export function registerCollaborationRoutes(app: Express) {
       const photographerId = photoData.photographerId || photoData.uploaderId;
 
       // Calculate commission (commission rate configured internally)
-      const commissionRate = 85.00;
+      const commissionRate = 90.00;
       const photographerEarnings = (parseFloat(saleAmount) * commissionRate) / 100;
       const platformCommission = parseFloat(saleAmount) - photographerEarnings;
 
@@ -856,7 +857,7 @@ export function registerCollaborationRoutes(app: Express) {
         earnings,
         totalEarnings,
         totalSales,
-        commissionRate: 85.00
+        commissionRate: 90.00
       });
     } catch (error) {
       console.error('Error fetching photographer earnings:', error);

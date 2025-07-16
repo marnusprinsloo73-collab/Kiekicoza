@@ -37,6 +37,7 @@ export interface PartnershipRequestEmailData {
 export interface CollaborationInviteEmailData {
   inviterName: string;
   partnerName: string;
+  partnerEmail: string;
   eventName: string;
   eventDate: Date;
   location?: string;
@@ -263,7 +264,7 @@ export class EmailService {
 
       console.log('📧 Sending email with details:');
       console.log(`   From: "Kieki Photography" <${process.env.SMTP_USER}>`);
-      console.log(`   To: ${data.partnerName}`);
+      console.log(`   To: ${data.partnerEmail}`);
       console.log(`   Subject: ${subject}`);
       console.log(`   SMTP Host: ${process.env.SMTP_HOST}`);
       console.log(`   SMTP Port: ${process.env.SMTP_PORT}`);
@@ -271,7 +272,7 @@ export class EmailService {
 
       const mailOptions = {
         from: `"Kieki Photography" <${process.env.SMTP_USER}>`,
-        to: data.partnerName, // This should be the email address
+        to: data.partnerEmail, // Email address to send to
         subject,
         html,
         headers: {
@@ -285,7 +286,7 @@ export class EmailService {
       const result = await this.transporter!.sendMail(mailOptions);
       
       console.log(`✅ Collaboration invite email sent for event: ${data.eventName}`);
-      console.log(`📧 Email sent to: ${data.partnerName}`);
+      console.log(`📧 Email sent to: ${data.partnerEmail}`);
       console.log(`📅 Event date: ${data.eventDate ? data.eventDate.toLocaleDateString() : 'TBD'}`);
       console.log(`👤 Inviter: ${data.inviterName}`);
       console.log(`🔗 Accept URL: ${data.acceptUrl}`);

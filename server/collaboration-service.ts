@@ -148,7 +148,7 @@ export class CollaborationService {
       if (!photo.length) return false;
 
       const photoData = photo[0];
-      const commissionRate = 85.00; // 85% to photographer, 15% platform
+      const commissionRate = 90.00; // 90% to photographer, 10% platform
       const photographerEarnings = (saleAmount * commissionRate) / 100;
       const platformCommission = saleAmount - photographerEarnings;
 
