@@ -169,6 +169,14 @@ export default function OMS() {
                 >
                   Toegang Verkry
                 </Button>
+                <Button 
+                  type="button"
+                  variant="outline"
+                  className="w-full mt-2 border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5"
+                  onClick={() => window.location.href = '/'}
+                >
+                  Terug na Tuisblad
+                </Button>
               </form>
               <p className="text-xs text-[#6C757D] mt-4 text-center">
                 Kontak die skool administrateur vir toegang
