@@ -316,8 +316,8 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Event Collaborators Section - only visible to event participants */}
-        {isAuthenticated && user && (user.id === event.organizerId || isEventCollaborator) && (
+        {/* Event Collaborators Section - only visible to event organizer */}
+        {isAuthenticated && user && user.id === event.organizerId && (
           <div className="mb-8">
             <EventCollaborators 
               eventId={parseInt(id!)} 
