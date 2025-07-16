@@ -1,4 +1,5 @@
-import React from "react";
+
+import { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle } from "lucide-react";
@@ -8,7 +9,7 @@ interface DashboardCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
@@ -16,7 +17,7 @@ interface DashboardCardProps {
   className?: string;
 }
 
-export const DashboardCard = React.memo(({ 
+export const DashboardCard = ({ 
   title, 
   value, 
   subtitle, 

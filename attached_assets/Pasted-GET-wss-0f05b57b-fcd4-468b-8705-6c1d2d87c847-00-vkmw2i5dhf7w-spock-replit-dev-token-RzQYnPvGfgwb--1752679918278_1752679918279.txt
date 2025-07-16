@@ -1,0 +1,104 @@
+GET
+wss://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/?token=RzQYnPvGfgwb
+NS_ERROR_WEBSOCKET_CONNECTION_REFUSED
+
+Content-Security-Policy: The page’s settings blocked a script (script-src-elem) at https://replit.com/public/js/replit-dev-banner.js from being executed because it violates the following directive: “script-src 'self' 'unsafe-inline' 'unsafe-eval'” 0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev
+Firefox can’t establish a connection to the server at wss://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/?token=RzQYnPvGfgwb. client:536:19
+Uncaught (in promise) DOMException: An invalid or illegal string was specified
+    setupWebSocket client:536
+    fallback client:509
+    setupWebSocket client:555
+    setupWebSocket client:552
+    <anonymous> client:531
+client:536
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem. react.development.js:209:30
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem. react.development.js:209:30
+Uncaught TypeError: can't access property "useState", dispatcher is null
+    useState React
+    AuthProvider use-auth.tsx:25
+    React 11
+    workLoop scheduler.development.js:266
+    flushWork scheduler.development.js:239
+    performWorkUntilDeadline scheduler.development.js:533
+    js scheduler.development.js:571
+    js scheduler.development.js:633
+    __require chunk-WOOG5QLI.js:12
+    js index.js:6
+    __require chunk-WOOG5QLI.js:12
+    React 2
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    <anonymous> react-dom_client.js:38
+react.development.js:1622:3
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem. react.development.js:209:30
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem. react.development.js:209:30
+Uncaught TypeError: can't access property "useState", dispatcher is null
+    useState React
+    AuthProvider use-auth.tsx:25
+    React 12
+    workLoop scheduler.development.js:266
+    flushWork scheduler.development.js:239
+    performWorkUntilDeadline scheduler.development.js:533
+    js scheduler.development.js:571
+    js scheduler.development.js:633
+    __require chunk-WOOG5QLI.js:12
+    js index.js:6
+    __require chunk-WOOG5QLI.js:12
+    React 2
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    <anonymous> react-dom_client.js:38
+react.development.js:1622:3
+The above error occurred in the <AuthProvider> component:
+
+AuthProvider@https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-auth.tsx:20:29
+QueryClientProvider@https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=db0eec2a:2804:27
+App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. react-dom.development.js:18704:15
+Uncaught TypeError: can't access property "useState", dispatcher is null
+    useState React
+    AuthProvider use-auth.tsx:25
+    React 9
+    workLoop scheduler.development.js:266
+    flushWork scheduler.development.js:239
+    performWorkUntilDeadline scheduler.development.js:533
+    js scheduler.development.js:571
+    js scheduler.development.js:633
+    __require chunk-WOOG5QLI.js:12
+    js index.js:6
+    __require chunk-WOOG5QLI.js:12
+    React 2
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    js React
+    __require chunk-WOOG5QLI.js:12
+    <anonymous> react-dom_client.js:38
+react.development.js:1622:3
+
+​
+

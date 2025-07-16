@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import { Suspense, ReactNode } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -6,7 +6,7 @@ interface LazyModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 const ModalSkeleton = () => (
