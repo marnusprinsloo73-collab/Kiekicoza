@@ -5,6 +5,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 
 ## Recent Changes (July 2025)
 - **UPDATED**: Commission split changed from 85%/15% to 90%/10% (90% photographer, 10% platform)
+- **FIXED**: Admin dashboard now displays only real sales data, removed placeholder R0.00 entries
+- **ENHANCED**: Accounting API updated to use INNER JOIN for authentic sales data only
+- **SECURED**: Database security audit completed - all critical tables properly constrained
 - **FIXED**: Collaboration email invite system - fixed email address field mapping issue
 - **ENHANCED**: Email service now properly uses partnerEmail field for sending invitations
 - **NEW**: Comprehensive photographer profile system with social media-style showcase pages

@@ -463,24 +463,24 @@ export function registerAdminRoutes(app: Express) {
         email: users.email,
         role: users.role,
         totalPhotosSold: sql<number>`
-          COALESCE(COUNT(DISTINCT photographer_sales.id), 0)
+          COUNT(DISTINCT photographer_sales.id)
         `,
         totalSalesAmount: sql<number>`
-          COALESCE(SUM(photographer_sales.sale_amount), 0)
+          SUM(photographer_sales.sale_amount)
         `,
         totalEarnings: sql<number>`
-          COALESCE(SUM(photographer_sales.photographer_earnings), 0)
+          SUM(photographer_sales.photographer_earnings)
         `,
         serviceFeeAmount: sql<number>`
-          COALESCE(SUM(photographer_sales.platform_commission), 0)
+          SUM(photographer_sales.platform_commission)
         `,
         createdAt: users.createdAt
       })
       .from(users)
-      .leftJoin(photographerSales, eq(photographerSales.photographerId, users.id))
+      .innerJoin(photographerSales, eq(photographerSales.photographerId, users.id))
       .where(or(eq(users.role, 'photographer'), eq(users.role, 'admin')))
       .groupBy(users.id, users.firstName, users.lastName, users.email, users.role, users.createdAt)
-      .orderBy(sql`COALESCE(SUM(photographer_sales.sale_amount), 0) DESC`);
+      .orderBy(sql`SUM(photographer_sales.sale_amount) DESC`);
 
       res.json({ accountingData: result });
     } catch (error) {
