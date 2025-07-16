@@ -25,6 +25,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Collaboration invite flow improvements for new and existing users
 - **NEW**: Welcome message for new users arriving from collaboration invites
 - **NEW**: Updated branding with new Kieki logo image in header and footer
+- **ENHANCED**: Logo sizing increased by 20% for better visibility and brand presence
+- **ENHANCED**: PWA service worker troubleshooting and optimization completed
+- **ENHANCED**: Service worker cache management improved with version control
 - **ENHANCED**: Authentication system redirects all users to dashboard for better UX
 - **ENHANCED**: Photographer profile completion percentage calculation
 - **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'kieki-pwa-v1';
-const STATIC_CACHE = 'kieki-static-v1';
-const DYNAMIC_CACHE = 'kieki-dynamic-v1';
-const IMAGE_CACHE = 'kieki-images-v1';
+const CACHE_NAME = 'kieki-pwa-v2';
+const STATIC_CACHE = 'kieki-static-v2';
+const DYNAMIC_CACHE = 'kieki-dynamic-v2';
+const IMAGE_CACHE = 'kieki-images-v2';
 
 // Essential files to cache for offline functionality
 const STATIC_ASSETS = [
@@ -10,7 +10,8 @@ const STATIC_ASSETS = [
   '/offline.html',
   '/icons/icon-192x192.svg',
   '/icons/icon-512x512.svg',
-  '/icons/icon-152x152.svg'
+  '/icons/icon-152x152.svg',
+  '/kieki-logo.png'
 ];
 
 // Routes that should work offline
@@ -53,7 +54,8 @@ self.addEventListener('activate', (event) => {
           cacheNames.map((cacheName) => {
             if (cacheName !== STATIC_CACHE && 
                 cacheName !== DYNAMIC_CACHE && 
-                cacheName !== IMAGE_CACHE) {
+                cacheName !== IMAGE_CACHE &&
+                cacheName !== CACHE_NAME) {
               console.log('Service Worker: Deleting old cache', cacheName);
               return caches.delete(cacheName);
             }
@@ -213,12 +215,6 @@ async function handleNavigationRequest(request) {
       return cachedResponse;
     }
     
-    // Try to serve cached version
-    const cachedResponse = await caches.match(request);
-    if (cachedResponse) {
-      return cachedResponse;
-    }
-    
     // Serve offline page
     return caches.match('/offline.html') || 
            caches.match('/') || 
@@ -357,8 +353,8 @@ self.addEventListener('push', (event) => {
   const options = {
     title: data.title || 'Kieki',
     body: data.body || 'You have a new notification',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-72x72.png',
+    icon: '/icons/icon-192x192.svg',
+    badge: '/icons/icon-144x144.svg',
     tag: data.tag || 'default',
     data: data.data || {},
     actions: [

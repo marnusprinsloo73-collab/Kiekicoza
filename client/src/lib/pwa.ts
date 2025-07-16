@@ -67,10 +67,11 @@ export class PWAManager {
 
     try {
       this.swRegistration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/'
+        scope: '/',
+        updateViaCache: 'none'
       });
 
-      console.log('Service Worker registered successfully');
+      console.log('Service Worker registered successfully:', this.swRegistration);
 
       // Listen for messages from service worker
       navigator.serviceWorker.addEventListener('message', this.handleSWMessage.bind(this));
