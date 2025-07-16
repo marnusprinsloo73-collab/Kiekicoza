@@ -9,14 +9,13 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog";
-import { Share2, Facebook, Instagram, MessageCircle, Copy, Check } from "lucide-react";
+import { Share2, Facebook, Instagram, Twitter, MessageCircle, Copy, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-// Photo sharing props
-interface PhotoSocialShareProps {
+interface SocialShareProps {
   photoId: number;
   eventId: number;
   photoUrl: string;
@@ -24,19 +23,6 @@ interface PhotoSocialShareProps {
   eventName?: string;
   className?: string;
 }
-
-// Event sharing props
-interface EventSocialShareProps {
-  title: string;
-  description: string;
-  url: string;
-  imageUrl?: string;
-  hashtags?: string[];
-  trigger?: React.ReactNode;
-  className?: string;
-}
-
-type SocialShareProps = PhotoSocialShareProps | EventSocialShareProps;
 
 interface SharePlatform {
   name: string;
@@ -63,6 +49,14 @@ const platforms: SharePlatform[] = [
     action: 'api'
   },
   {
+    name: 'Twitter',
+    icon: Twitter,
+    color: 'bg-blue-400 hover:bg-blue-500',
+    getShareUrl: (url: string, text: string) => 
+      `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
+    action: 'url'
+  },
+  {
     name: 'WhatsApp',
     icon: MessageCircle,
     color: 'bg-green-500 hover:bg-green-600',
@@ -72,44 +66,30 @@ const platforms: SharePlatform[] = [
   }
 ];
 
-// Type guard functions
-function isPhotoShare(props: SocialShareProps): props is PhotoSocialShareProps {
-  return 'photoId' in props && 'eventId' in props && 'photoUrl' in props;
-}
-
-function isEventShare(props: SocialShareProps): props is EventSocialShareProps {
-  return 'title' in props && 'description' in props && 'url' in props;
-}
-
-export function SocialShare(props: SocialShareProps) {
+export function SocialShare({ 
+  photoId, 
+  eventId, 
+  photoUrl, 
+  photoTitle, 
+  eventName, 
+  className 
+}: SocialShareProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Extract common props
-  const className = props.className;
-  const trigger = isEventShare(props) ? props.trigger : undefined;
-
-  // Generate sharing data based on type
-  const shareUrl = isPhotoShare(props) ? `${window.location.origin}/photo/${props.photoId}` : props.url;
-  const shareText = isPhotoShare(props) 
-    ? `Check out this amazing photo${props.photoTitle ? ` "${props.photoTitle}"` : ''}${props.eventName ? ` from ${props.eventName}` : ''} on Kieki!`
-    : props.description;
+  const shareUrl = `${window.location.origin}/photo/${photoId}`;
+  const shareText = `Check out this amazing photo${photoTitle ? ` "${photoTitle}"` : ''}${eventName ? ` from ${eventName}` : ''} on Kieki!`;
 
   const trackShareMutation = useMutation({
     mutationFn: async (platform: string) => {
-      if (isPhotoShare(props)) {
-        return apiRequest(`/api/photos/${props.photoId}/share`, 'POST', {
-          platform,
-          eventId: props.eventId,
-          shareUrl: shareUrl,
-          referralCode: `photo_${props.photoId}_${Date.now()}`
-        });
-      } else {
-        // For event sharing, we can create a simpler tracking endpoint or skip tracking for now
-        return Promise.resolve();
-      }
+      return apiRequest(`/api/photos/${photoId}/share`, 'POST', {
+        platform,
+        eventId,
+        shareUrl: shareUrl,
+        referralCode: `photo_${photoId}_${Date.now()}`
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/analytics'] });
@@ -176,19 +156,11 @@ export function SocialShare(props: SocialShareProps) {
   const handleNativeShare = async () => {
     if (navigator.share) {
       try {
-        const shareData = isPhotoShare(props) 
-          ? {
-              title: props.photoTitle || 'Amazing Photo from Kieki',
-              text: shareText,
-              url: shareUrl
-            }
-          : {
-              title: props.title,
-              text: shareText,
-              url: shareUrl
-            };
-            
-        await navigator.share(shareData);
+        await navigator.share({
+          title: photoTitle || 'Amazing Photo from Kieki',
+          text: shareText,
+          url: shareUrl
+        });
         
         // Track native share
         trackShareMutation.mutate('native');
@@ -196,7 +168,7 @@ export function SocialShare(props: SocialShareProps) {
         if ((error as Error).name !== 'AbortError') {
           toast({
             title: "Share Failed",
-            description: isPhotoShare(props) ? "Could not share photo" : "Could not share event",
+            description: "Could not share photo",
             variant: "destructive"
           });
         }
@@ -207,73 +179,44 @@ export function SocialShare(props: SocialShareProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        {trigger || (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className={cn("gap-2", className)}
-          >
-            <Share2 className="w-4 h-4" />
-            Share
-          </Button>
-        )}
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className={cn("gap-2", className)}
+        >
+          <Share2 className="w-4 h-4" />
+          Share
+        </Button>
       </DialogTrigger>
       
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {isPhotoShare(props) ? "Share Photo" : "Share Event"}
-          </DialogTitle>
+          <DialogTitle>Share Photo</DialogTitle>
           <DialogDescription>
-            {isPhotoShare(props) 
-              ? "Share this amazing photo with friends and family"
-              : "Share this event with friends and family"
-            }
+            Share this amazing photo with friends and family
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
-          {/* Content Preview */}
+          {/* Photo Preview */}
           <Card>
             <CardContent className="p-3">
               <div className="flex items-center space-x-3">
-                {isPhotoShare(props) ? (
-                  <>
-                    <img 
-                      src={props.photoUrl} 
-                      alt={props.photoTitle || "Photo"}
-                      className="w-12 h-12 rounded object-cover"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">
-                        {props.photoTitle || "Amazing Photo"}
-                      </p>
-                      {props.eventName && (
-                        <p className="text-xs text-muted-foreground truncate">
-                          {props.eventName}
-                        </p>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {props.imageUrl && (
-                      <img 
-                        src={props.imageUrl} 
-                        alt={props.title}
-                        className="w-12 h-12 rounded object-cover"
-                      />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">
-                        {props.title}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {props.description}
-                      </p>
-                    </div>
-                  </>
-                )}
+                <img 
+                  src={photoUrl} 
+                  alt={photoTitle || "Photo"}
+                  className="w-12 h-12 rounded object-cover"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">
+                    {photoTitle || "Amazing Photo"}
+                  </p>
+                  {eventName && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {eventName}
+                    </p>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>

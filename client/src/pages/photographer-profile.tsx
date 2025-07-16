@@ -20,6 +20,7 @@ import {
   Share2,
   Instagram,
   Facebook,
+  Twitter,
   ExternalLink,
   Mail,
   CheckCircle
@@ -306,6 +307,13 @@ export default function PhotographerProfile() {
                     <Button size="sm" variant="outline" asChild>
                       <a href={profile.socialFacebook} target="_blank" rel="noopener noreferrer">
                         <Facebook className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {profile.socialTwitter && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={profile.socialTwitter} target="_blank" rel="noopener noreferrer">
+                        <Twitter className="w-4 h-4" />
                       </a>
                     </Button>
                   )}
