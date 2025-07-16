@@ -56,6 +56,7 @@ export function NotificationToast() {
     setShowToast(false);
   };
 
+  // Early return after all hooks are called
   if (!isAuthenticated || !currentNotification) {
     return null;
   }
