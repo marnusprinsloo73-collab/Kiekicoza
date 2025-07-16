@@ -759,3 +759,32 @@ input, textarea, select {
   background-color: hsl(var(--primary));
   border-radius: 50%;
 }
+
+/* Mobile Profile Completion Dialog */
+.mobile-profile-completion-dialog .mobile-profile-step {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-profile-completion-dialog .mobile-profile-step:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .mobile-profile-completion-dialog {
+    margin: 0.5rem;
+    max-height: 95vh;
+  }
+  
+  .mobile-profile-completion-dialog .mobile-profile-step {
+    padding: 0.75rem;
+  }
+  
+  .mobile-profile-completion-dialog .mobile-profile-step h4 {
+    font-size: 0.875rem;
+  }
+  
+  .mobile-profile-completion-dialog .mobile-profile-step p {
+    font-size: 0.75rem;
+  }
+}

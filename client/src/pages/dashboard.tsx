@@ -791,6 +791,7 @@ export default function Dashboard() {
             onStartOnboarding={handleProfilePromptStart}
             onDismiss={handleProfilePromptDismiss}
             isVisible={showProfilePrompt}
+            profile={photographerProfile}
           />
         )}
       </div>
