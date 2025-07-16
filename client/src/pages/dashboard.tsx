@@ -333,7 +333,7 @@ export default function Dashboard() {
   // Get photographer profile for checking completion
   const { data: photographerProfile } = useQuery({
     queryKey: [`/api/photographer-profiles/${user?.id}`],
-    enabled: !!user?.id && user?.role === 'photographer',
+    enabled: !!user?.id && (user?.role === 'photographer' || user?.role === 'super_admin'),
   });
 
   // Show welcome message for new users coming from collaboration invites
@@ -354,8 +354,8 @@ export default function Dashboard() {
       const hasSeenTour = localStorage.getItem(`onboarding_tour_${user.id}`);
       const hasSeenProfilePrompt = localStorage.getItem(`profile_prompt_${user.id}`);
       
-      if (user.role === 'photographer' && (!hasSeenProfilePrompt || user.email === 'dana@nomadsky.online')) {
-        // Show profile prompt for new photographers or for dana@nomadsky.online (testing)
+      if ((user.role === 'photographer' || user.role === 'super_admin') && (!hasSeenProfilePrompt || user.email === 'dana@nomadsky.online')) {
+        // Show profile prompt for new photographers/super admins or for dana@nomadsky.online (testing)
         setTimeout(() => setShowProfilePrompt(true), 2000);
       } else if (!hasSeenTour) {
         // Show tour after a brief delay to let the UI render
@@ -521,7 +521,7 @@ export default function Dashboard() {
 
         {/* Events Tabs */}
         <Tabs defaultValue="own" className="space-y-6">
-          <TabsList className={`mobile-tabs-list grid w-full ${user?.role === 'photographer' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <TabsList className={`mobile-tabs-list grid w-full ${(user?.role === 'photographer' || user?.role === 'super_admin') ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger value="own" data-tab="own" className="mobile-tabs-trigger flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
               <span className="hidden sm:inline">My Events</span>
@@ -534,7 +534,7 @@ export default function Dashboard() {
               <span className="sm:hidden">Collab</span>
               <span className="ml-1">({collaborationEvents?.length || 0})</span>
             </TabsTrigger>
-            {user?.role === 'photographer' && (
+            {(user?.role === 'photographer' || user?.role === 'super_admin') && (
               <TabsTrigger value="profile" data-tab="profile" className="mobile-tabs-trigger flex items-center gap-2">
                 <User className="h-4 w-4" />
                 <span>Profile</span>
@@ -785,8 +785,8 @@ export default function Dashboard() {
             </Card>
           </TabsContent>
           
-          {/* Profile Tab - Only for photographers */}
-          {user?.role === 'photographer' && (
+          {/* Profile Tab - For photographers and super admins */}
+          {(user?.role === 'photographer' || user?.role === 'super_admin') && (
             <TabsContent value="profile" className="space-y-6">
               <PhotographerProfileTab userId={user.id} />
             </TabsContent>
@@ -803,7 +803,7 @@ export default function Dashboard() {
         )}
         
         {/* Photographer Profile Prompt */}
-        {user?.role === 'photographer' && (
+        {(user?.role === 'photographer' || user?.role === 'super_admin') && (
           <PhotographerProfilePrompt
             onStartOnboarding={handleProfilePromptStart}
             onDismiss={handleProfilePromptDismiss}
