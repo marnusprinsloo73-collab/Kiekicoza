@@ -69,9 +69,47 @@ const upload = multer({
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
+    console.log(`🔒 Authentication failed - no session user ID`);
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
+}
+
+// Helper function to check collaboration permissions
+async function checkCollaborationPermissions(eventId: number, userId: number) {
+  try {
+    // Get event details
+    const event = await storage.getEvent(eventId);
+    if (!event) {
+      return { error: "Event not found", code: 404 };
+    }
+
+    // Check if user is organizer
+    const isOrganizer = event.organizerId === userId;
+    
+    // Check if user is an active collaborator
+    const collaborators = await db.select()
+      .from(eventCollaborators)
+      .where(and(
+        eq(eventCollaborators.eventId, eventId),
+        eq(eventCollaborators.photographerId, userId),
+        eq(eventCollaborators.status, "active")
+      ))
+      .limit(1);
+
+    const isCollaborator = collaborators.length > 0;
+
+    return {
+      event,
+      isOrganizer,
+      isCollaborator,
+      hasPermission: isOrganizer || isCollaborator,
+      collaboratorData: isCollaborator ? collaborators[0] : null
+    };
+  } catch (error) {
+    console.error("Error checking collaboration permissions:", error);
+    return { error: "Failed to check permissions", code: 500 };
+  }
 }
 
 function requirePhotographer(req: any, res: any, next: any) {
@@ -680,6 +718,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       const { eventId, folderId, title, tags } = req.body;
 
+      console.log(`🚀 Photo upload started:`, {
+        userId,
+        eventId,
+        folderId,
+        userRole: req.session.userRole,
+        fileName: file.originalname
+      });
+
+      // Check permissions BEFORE uploading to cloud storage
+      const permissionCheck = await checkCollaborationPermissions(parseInt(eventId), userId);
+      
+      if (permissionCheck.error) {
+        return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
+      }
+
+      const { event, isOrganizer, isCollaborator, hasPermission } = permissionCheck;
+
+      console.log(`📸 Photo upload permission check:`, {
+        userId,
+        eventId: parseInt(eventId),
+        folderId: folderId ? parseInt(folderId) : null,
+        isOrganizer,
+        isCollaborator,
+        hasPermission,
+        event: {
+          id: event.id,
+          name: event.name,
+          organizerId: event.organizerId
+        },
+        userRole: req.session.userRole
+      });
+
+      if (!hasPermission) {
+        return res.status(403).json({ 
+          error: "Access denied - only event collaborators can upload photos",
+          details: {
+            userId,
+            eventId: parseInt(eventId),
+            isOrganizer,
+            isCollaborator,
+            organizerId: event.organizerId,
+            userRole: req.session.userRole,
+            helpMessage: "You must be the event organizer or an active collaborator to upload photos to this event."
+          }
+        });
+      }
+
       // Validate folder upload permissions and ensure photographer attribution
       let photographerId = userId; // Default photographer ID is the uploader
       let targetFolder = null;
@@ -725,41 +810,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contentType: uploadResult.contentType
       });
       
-      // Verify user owns the event or is a collaborator
-      const event = await storage.getEvent(photoData.eventId);
-      if (!event) {
-        return res.status(404).json({ error: "Event not found" });
-      }
-
-      // Check if user is organizer or collaborator
-      const isOrganizer = event.organizerId === userId;
-      const isCollaborator = await db.select()
-        .from(eventCollaborators)
-        .where(and(
-          eq(eventCollaborators.eventId, photoData.eventId),
-          eq(eventCollaborators.photographerId, userId),
-          eq(eventCollaborators.status, "active")
-        ))
-        .limit(1);
-
-      console.log(`📸 Photo upload permission check:`, {
-        userId,
-        eventId: photoData.eventId,
-        folderId: photoData.folderId,
-        isOrganizer,
-        isCollaborator: isCollaborator.length > 0,
-        targetFolder: targetFolder ? {
-          id: targetFolder.id,
-          name: targetFolder.name,
-          photographerId: targetFolder.photographerId,
-          isOwner: targetFolder.photographerId === userId
-        } : null
-      });
-
-      if (!isOrganizer && isCollaborator.length === 0) {
-        return res.status(403).json({ error: "Access denied - only event collaborators can upload photos" });
-      }
-      
       // If uploading to a folder, verify the user has permission
       if (photoData.folderId && targetFolder) {
         // Allow upload if:
@@ -768,7 +818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // 3. User is an active collaborator on the event
         const canUpload = targetFolder.photographerId === userId || 
                          isOrganizer || 
-                         (isCollaborator.length > 0);
+                         isCollaborator;
         
         if (!canUpload) {
           return res.status(403).json({ 
@@ -776,7 +826,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             details: {
               isOwner: targetFolder.photographerId === userId,
               isOrganizer,
-              isCollaborator: isCollaborator.length > 0
+              isCollaborator,
+              folderId: targetFolder.id,
+              folderName: targetFolder.name,
+              folderOwnerId: targetFolder.photographerId
             }
           });
         }
@@ -1570,6 +1623,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Purchase history fetch error:", error);
       res.status(500).json({ error: "Failed to fetch purchase history" });
+    }
+  });
+
+  // Debug endpoint for collaboration permissions
+  app.get("/api/events/:eventId/debug-permissions", requireAuth, async (req, res) => {
+    try {
+      const { eventId } = req.params;
+      const userId = req.session.userId!;
+      
+      const permissionCheck = await checkCollaborationPermissions(parseInt(eventId), userId);
+      
+      if (permissionCheck.error) {
+        return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
+      }
+
+      const { event, isOrganizer, isCollaborator, hasPermission, collaboratorData } = permissionCheck;
+
+      // Get all collaborators for this event
+      const allCollaborators = await db.select({
+        id: eventCollaborators.id,
+        photographerId: eventCollaborators.photographerId,
+        role: eventCollaborators.role,
+        status: eventCollaborators.status,
+        permissions: eventCollaborators.permissions,
+        joinedAt: eventCollaborators.joinedAt,
+        userEmail: users.email,
+        userName: users.firstName
+      })
+      .from(eventCollaborators)
+      .leftJoin(users, eq(eventCollaborators.photographerId, users.id))
+      .where(eq(eventCollaborators.eventId, parseInt(eventId)));
+
+      res.json({
+        userId,
+        eventId: parseInt(eventId),
+        event: {
+          id: event.id,
+          name: event.name,
+          organizerId: event.organizerId
+        },
+        permissions: {
+          isOrganizer,
+          isCollaborator,
+          hasPermission,
+          collaboratorData
+        },
+        allCollaborators,
+        debugInfo: {
+          userRole: req.session.userRole,
+          sessionUserId: req.session.userId,
+          timestamp: new Date().toISOString()
+        }
+      });
+    } catch (error) {
+      console.error("Debug permissions error:", error);
+      res.status(500).json({ error: "Failed to debug permissions" });
     }
   });
 

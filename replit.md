@@ -93,6 +93,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Added folder deletion functionality - users can delete their own folders and contained photos
 - **ENHANCED**: Improved upload permission logging for better debugging of collaboration issues
 - **OPTIMIZED**: Mobile dashboard layout - buttons now stay within viewport boundaries with proper touch targets
+- **FIXED**: Collaboration event photo upload authentication issue - resolved permission checking logic for collaborators
+- **ENHANCED**: Added comprehensive collaboration permission helper function with detailed error handling
+- **NEW**: Debug endpoint for collaboration permissions to help troubleshoot future authentication issues
+- **IMPROVED**: Photo upload authentication now checks permissions before cloud storage upload for better error handling
+- **ENHANCED**: Detailed logging for photo upload permission checks with user role and collaboration status
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
