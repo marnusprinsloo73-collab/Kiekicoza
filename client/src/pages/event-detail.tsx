@@ -361,9 +361,9 @@ export default function EventDetail() {
         )}
 
         {/* Event Structure and Photo Gallery */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Folder/Gallery Tree Navigation */}
-          <div className="lg:col-span-1">
+        <div className="space-y-6">
+          {/* Folder/Gallery Tree Navigation - Now Full Width */}
+          <div className="bg-white rounded-xl shadow-sm border">
             <FolderGalleryTree
               eventId={parseInt(id!)}
               onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
@@ -371,8 +371,8 @@ export default function EventDetail() {
             />
           </div>
 
-          {/* Photo Gallery Content */}
-          <div className="lg:col-span-3">
+          {/* Photo Gallery Content - Now Full Width */}
+          <div className="bg-white rounded-xl shadow-sm border p-6">
             {selectedFolderId && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
                 <div className="flex items-center gap-2">
@@ -386,8 +386,8 @@ export default function EventDetail() {
 
             {/* Photo Gallery */}
             {photosLoading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
                   <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse"></div>
                 ))}
               </div>

@@ -197,6 +197,94 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     }
   };
 
+  const renderNodeCard = (node: TreeNode): React.ReactNode => {
+    const isSelected = selectedPath.length > 0 && selectedPath[selectedPath.length - 1] === node.id;
+    
+    return (
+      <div
+        key={node.id}
+        className={`group cursor-pointer border rounded-lg p-4 hover:shadow-md transition-all ${
+          isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
+        }`}
+        onClick={() => {
+          setSelectedPath([node.id]);
+          if (onSelectGallery) {
+            onSelectGallery(node.id);
+          }
+        }}
+      >
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
+            {node.type === 'folder' ? (
+              <Folder className="w-5 h-5 text-blue-600" />
+            ) : (
+              <Camera className="w-5 h-5 text-green-600" />
+            )}
+            <span className="font-medium text-gray-800 truncate">{node.name}</span>
+          </div>
+          
+          {/* Delete button for folders owned by current user */}
+          {user?.id === node.photographerId && isPhotographerView && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDeleteFolder(node.id, node.name, e);
+              }}
+              title="Delete folder"
+            >
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          )}
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1 text-xs text-gray-500">
+            <User className="w-3 h-3" />
+            <span>
+              {photographerMap.get(node.photographerId)?.firstName || 'Unknown'} {photographerMap.get(node.photographerId)?.lastName || ''}
+            </span>
+            {user?.id === node.photographerId && (
+              <Badge variant="outline" className="text-xs bg-green-50 text-green-600 border-green-200">
+                Yours
+              </Badge>
+            )}
+          </div>
+          
+          <Badge variant={node.type === 'folder' ? 'default' : 'secondary'} className="text-xs">
+            {node.type === 'folder' ? 'Folder' : 'Gallery'}
+          </Badge>
+        </div>
+        
+        {/* Render children if it's a folder with children */}
+        {node.type === 'folder' && node.children && node.children.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <div className="text-xs text-gray-500 mb-2">Contains {node.children.length} item(s)</div>
+            <div className="space-y-1">
+              {node.children.slice(0, 3).map(child => (
+                <div key={child.id} className="flex items-center gap-2 text-xs text-gray-600">
+                  {child.type === 'folder' ? (
+                    <Folder className="w-3 h-3 text-blue-500" />
+                  ) : (
+                    <Camera className="w-3 h-3 text-green-500" />
+                  )}
+                  <span className="truncate">{child.name}</span>
+                </div>
+              ))}
+              {node.children.length > 3 && (
+                <div className="text-xs text-gray-400">
+                  +{node.children.length - 3} more...
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderNode = (node: TreeNode, depth: number = 0, path: number[] = []): React.ReactNode => {
     const currentPath = [...path, node.id];
     const isSelected = selectedPath.length === currentPath.length && 
@@ -294,26 +382,24 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Folder className="w-5 h-5" />
-            Event Structure
-          </CardTitle>
-          {isPhotographerView && (
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button 
-                  size="sm" 
-                  variant="ghost"
-                  className="text-[#F39C12] hover:bg-[#F39C12] hover:text-white"
-                  onClick={() => setParentFolderId(null)}
-                >
-                  <Plus className="w-4 h-4 mr-1" />
-                  Add
-                </Button>
-              </DialogTrigger>
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <Folder className="w-5 h-5 text-[#F39C12]" />
+          <h2 className="text-xl font-semibold text-[#2C3E50]">Event Structure</h2>
+        </div>
+        {isPhotographerView && (
+          <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button 
+                size="sm" 
+                className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white"
+                onClick={() => setParentFolderId(null)}
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                Add
+              </Button>
+            </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Create New Item</DialogTitle>
@@ -393,39 +479,41 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             </Dialog>
           )}
         </div>
-      </CardHeader>
-      <CardContent>
-        {tree.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Folder className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-            <p>No folders or galleries yet</p>
-            {isPhotographerView && (
-              <p className="text-sm mt-2">Click "Add Folder" to create your first folder or gallery</p>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {/* View All Photos Option */}
-            <div
-              className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 transition-colors ${
-                selectedPath.length === 0 ? 'bg-blue-100 border border-blue-300' : ''
-              }`}
-              onClick={() => {
-                setSelectedPath([]);
-                if (onSelectGallery) {
-                  onSelectGallery(null);
-                }
-              }}
-            >
-              <Image className="w-4 h-4 text-purple-600" />
-              <span className="flex-1 text-sm font-medium">View All Photos</span>
-              <Badge variant="outline" className="text-xs">All</Badge>
-            </div>
-            
-            {tree.map(node => renderNode(node))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      
+      {/* View All Photos Button */}
+      <div className="mb-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`justify-start text-left ${
+            selectedPath.length === 0 ? 'bg-blue-100 border border-blue-300 text-blue-800' : 'hover:bg-gray-50'
+          }`}
+          onClick={() => {
+            setSelectedPath([]);
+            if (onSelectGallery) {
+              onSelectGallery(null);
+            }
+          }}
+        >
+          <Image className="w-4 h-4 mr-2" />
+          View All Photos
+        </Button>
+      </div>
+
+      {/* Folder Tree Content */}
+      {tree.length === 0 ? (
+        <div className="text-center py-8 text-gray-500">
+          <Folder className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+          <p>No folders or galleries yet</p>
+          {isPhotographerView && (
+            <p className="text-sm mt-2">Click "Add" to create your first folder or gallery</p>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {tree.map(node => renderNodeCard(node))}
+        </div>
+      )}
+    </div>
   );
 }
