@@ -1,8 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="192" height="192" rx="32" fill="#F39C12"/>
-  <text x="96" y="130" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="64" font-weight="bold">
-    k<tspan dy="-10" font-size="60">i</tspan>eki
-  </text>
-  <circle cx="120" cy="70" r="8" fill="white"/>
+  <rect width="192" height="192" fill="#F39C12" rx="20"/>
+  <g transform="translate(24, 24)">
+    <!-- Kieki Logo Optimized for PWA Icon -->
+    <path d="M72 36c19.882 0 36 16.118 36 36s-16.118 36-36 36-36-16.118-36-36 16.118-36 36-36z" fill="white"/>
+    <path d="M72 48c13.255 0 24 10.745 24 24s-10.745 24-24 24-24-10.745-24-24 10.745-24 24-24z" fill="#F39C12"/>
+    <!-- Camera lens effect -->
+    <circle cx="72" cy="72" r="8" fill="white" opacity="0.3"/>
+    <!-- Brand text simplified for icon -->
+    <text x="72" y="130" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="14" font-weight="bold">KIEKI</text>
+  </g>
 </svg>
