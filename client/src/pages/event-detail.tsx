@@ -360,68 +360,84 @@ export default function EventDetail() {
           </div>
         )}
 
-        {/* Event Structure and Photo Gallery */}
-        <div className="space-y-6">
-          {/* Folder/Gallery Tree Navigation - Now Full Width */}
-          <div className="bg-white rounded-xl shadow-sm border">
-            <FolderGalleryTree
-              eventId={parseInt(id!)}
-              onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
-              isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
-            />
-          </div>
-
-          {/* Photo Gallery Content - Now Full Width */}
-          <div className="bg-white rounded-xl shadow-sm border p-6">
-            {selectedFolderId && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <div className="flex items-center gap-2">
-                  <FolderTree className="w-4 h-4 text-blue-600" />
-                  <span className="text-sm font-medium text-blue-800">
-                    Viewing gallery photos
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Photo Gallery */}
-            {photosLoading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
-                  <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse"></div>
-                ))}
-              </div>
-            ) : photos.length === 0 ? (
-              <div className="text-center py-12">
-                <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
-                  {selectedFolderId ? "No photos in this gallery" : "No photos available"}
+        {/* Event Structure and Photo Gallery - Two Column Layout */}
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Left Side - Folder/Gallery Tree Navigation */}
+          <div className="lg:w-80 xl:w-96">
+            <div className="bg-white rounded-xl shadow-sm border sticky top-6">
+              <div className="p-4 border-b">
+                <h3 className="text-lg font-semibold text-[#2C3E50] flex items-center gap-2">
+                  <FolderTree className="w-5 h-5" />
+                  Event Galleries
                 </h3>
-                <p className="text-[#6C757D]">
-                  {selectedFolderId 
-                    ? "This gallery is empty. Photos will appear here once uploaded."
-                    : "Photos will be available once they are uploaded by the photographer."
-                  }
+                <p className="text-sm text-[#6C757D] mt-1">
+                  Select a gallery to view photos
                 </p>
               </div>
-            ) : (
-              <PhotoGallery
-                photos={photos}
-                onAddToCart={handleAddToCart}
-                onRemoveFromCart={handleRemoveFromCart}
-                onBuyNow={handleBuyNow}
-                cart={cart}
-                isPhotographerView={canManagePhotos}
-                onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}
-                eventData={{
-                  id: event.id,
-                  name: event.name,
-                  description: event.description,
-                  coverImageUrl: event.coverImageUrl,
-                  tags: event.tags
-                }}
-              />
-            )}
+              <div className="max-h-[70vh] overflow-y-auto">
+                <FolderGalleryTree
+                  eventId={parseInt(id!)}
+                  onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
+                  isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
+                  listView={true}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Side - Photo Gallery */}
+          <div className="flex-1">
+            <div className="bg-white rounded-xl shadow-sm border p-6">
+              {selectedFolderId && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                  <div className="flex items-center gap-2">
+                    <FolderTree className="w-4 h-4 text-blue-600" />
+                    <span className="text-sm font-medium text-blue-800">
+                      Viewing gallery photos
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Photo Gallery */}
+              {photosLoading ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
+                    <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse"></div>
+                  ))}
+                </div>
+              ) : photos.length === 0 ? (
+                <div className="text-center py-12">
+                  <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                    {selectedFolderId ? "No photos in this gallery" : "No photos available"}
+                  </h3>
+                  <p className="text-[#6C757D]">
+                    {selectedFolderId 
+                      ? "This gallery is empty. Photos will appear here once uploaded."
+                      : "Photos will be available once they are uploaded by the photographer."
+                    }
+                  </p>
+                </div>
+              ) : (
+                <PhotoGallery
+                  photos={photos}
+                  onAddToCart={handleAddToCart}
+                  onRemoveFromCart={handleRemoveFromCart}
+                  onBuyNow={handleBuyNow}
+                  cart={cart}
+                  isPhotographerView={canManagePhotos}
+                  onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}
+                  eventData={{
+                    id: event.id,
+                    name: event.name,
+                    description: event.description,
+                    coverImageUrl: event.coverImageUrl,
+                    tags: event.tags
+                  }}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
