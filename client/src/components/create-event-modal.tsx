@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +44,8 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [formData, setFormData] = useState({
+  // Initialize form data - this will update when event prop changes
+  const getInitialFormData = () => ({
     name: event?.name || "",
     description: event?.description || "",
     location: event?.location || "",
@@ -58,8 +59,18 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
     collaborators: event?.collaborators || [] as string[],
   });
 
+  const [formData, setFormData] = useState(getInitialFormData());
   const [newTag, setNewTag] = useState("");
   const [newCollaborator, setNewCollaborator] = useState("");
+
+  // Reset form when modal opens with event data
+  useEffect(() => {
+    if (open && event) {
+      setFormData(getInitialFormData());
+      setNewTag("");
+      setNewCollaborator("");
+    }
+  }, [open, event]);
 
   const createEventMutation = useMutation({
     mutationFn: async (eventData: any) => {
@@ -122,25 +133,26 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.description || !formData.location) {
+    if (!formData.name || !formData.location) {
       toast({
         title: "Error",
-        description: "Please fill in all required fields",
+        description: "Event name and location are required",
         variant: "destructive",
       });
       return;
     }
 
-    if (!formData.startDate || !formData.endDate) {
+    // For editing, we should allow keeping existing dates
+    if (!isEditing && (!formData.startDate || !formData.endDate)) {
       toast({
-        title: "Error",
+        title: "Error", 
         description: "Please select both start and end dates",
         variant: "destructive",
       });
       return;
     }
 
-    if (formData.startDate >= formData.endDate) {
+    if (formData.startDate && formData.endDate && formData.startDate >= formData.endDate) {
       toast({
         title: "Error",
         description: "End date must be after start date",

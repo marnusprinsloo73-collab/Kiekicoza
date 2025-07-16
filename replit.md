@@ -133,6 +133,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Better visual hierarchy with larger badges, improved spacing, and repositioned elements
 - **FIXED**: Event editing API error - resolved fetch method parameter issue in CreateEventModal component
 - **ENHANCED**: Event update form now properly handles FormData submissions with correct error handling
+- **FIXED**: Event update backend now correctly handles FormData with array fields (tags, collaboratorIds) when no file is uploaded
+- **IMPROVED**: CreateEventModal form pre-population with existing event data using useEffect hook
+- **ENHANCED**: Event editing validation relaxed - description no longer required, preserves existing data
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
