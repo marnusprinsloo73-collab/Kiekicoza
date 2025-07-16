@@ -8,9 +8,11 @@ export function Footer() {
         <div className="grid md:grid-cols-4 gap-8">
           {/* Brand */}
           <div>
-            <div className="text-2xl font-bold mb-4 relative">
-              k<span className="relative">i<span className="absolute -top-1 -right-1 w-2 h-2 bg-[#F39C12] rounded-full"></span></span>eki
-            </div>
+            <img 
+              src="/attached_assets/Kieki - Logo-01_1752659032135.png"
+              alt="Kieki Logo"
+              className="h-8 w-auto mb-4"
+            />
             <p className="text-gray-300 mb-4">
               The ultimate platform for event photographers to showcase and sell their work.
             </p>

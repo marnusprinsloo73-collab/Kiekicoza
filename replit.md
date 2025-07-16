@@ -24,6 +24,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: 404 error handling - all 404 pages now redirect to Home page automatically
 - **NEW**: Collaboration invite flow improvements for new and existing users
 - **NEW**: Welcome message for new users arriving from collaboration invites
+- **NEW**: Updated branding with new Kieki logo image in header and footer
 - **ENHANCED**: Authentication system redirects all users to dashboard for better UX
 - **ENHANCED**: Photographer profile completion percentage calculation
 - **ENHANCED**: Dashboard now shows collaboration events in separate tab with detailed role and organizer information
