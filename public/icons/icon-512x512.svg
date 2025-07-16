@@ -1,19 +1,28 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Main camera body with rounded corners -->
-  <rect x="44" y="85" width="424" height="342" rx="64" fill="#2C3E50"/>
+  <!-- Based on the exact Kieki mobile icon design -->
+  <!-- Main camera body with rounded corners (navy blue) -->
+  <rect x="56" y="80" width="400" height="352" rx="53" fill="#2C3E50"/>
   
-  <!-- Camera top -->
-  <rect x="171" y="43" width="170" height="64" rx="12" fill="#2C3E50"/>
+  <!-- Camera top viewfinder (navy blue) -->
+  <rect x="163" y="40" width="186" height="53" rx="11" fill="#2C3E50"/>
   
-  <!-- Orange camera front -->
-  <rect x="64" y="107" width="384" height="298" rx="42" fill="#F39C12"/>
+  <!-- Orange camera front panel -->
+  <rect x="72" y="107" width="368" height="298" rx="32" fill="#F39C12"/>
   
-  <!-- White central circle -->
-  <circle cx="256" cy="256" r="128" fill="white"/>
+  <!-- White central circular area -->
+  <circle cx="256" cy="256" r="112" fill="white"/>
   
-  <!-- Kieki text in navy blue -->
-  <text x="256" y="280" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="64" font-weight="bold">kieki</text>
+  <!-- kieki text in navy blue (exact from your design) -->
+  <text x="256" y="213" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="32" font-weight="bold">k</text>
+  <circle cx="288" cy="195" r="5" fill="#2C3E50"/>
+  <text x="256" y="245" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="32" font-weight="bold">i</text>
+  <circle cx="288" cy="227" r="5" fill="#2C3E50"/>
+  <text x="256" y="277" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="32" font-weight="bold">e</text>
+  <text x="256" y="309" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="32" font-weight="bold">k</text>
+  <circle cx="288" cy="291" r="5" fill="#2C3E50"/>
+  <text x="256" y="341" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="32" font-weight="bold">i</text>
+  <circle cx="288" cy="323" r="5" fill="#2C3E50"/>
   
-  <!-- Camera viewfinder -->
-  <rect x="85" y="128" width="85" height="43" rx="21" fill="white"/>
+  <!-- Camera viewfinder (white rounded rectangle) -->
+  <rect x="88" y="128" width="69" height="32" rx="16" fill="white"/>
 </svg>

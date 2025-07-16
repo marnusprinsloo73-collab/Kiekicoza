@@ -1,19 +1,20 @@
 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Main camera body with rounded corners -->
-  <rect x="3" y="5" width="26" height="22" rx="4" fill="#2C3E50"/>
+  <!-- Based on the exact Kieki mobile icon design -->
+  <!-- Main camera body with rounded corners (navy blue) -->
+  <rect x="3" y="5" width="26" height="22" rx="3" fill="#2C3E50"/>
   
-  <!-- Camera top -->
-  <rect x="11" y="3" width="10" height="4" rx="1" fill="#2C3E50"/>
+  <!-- Camera top viewfinder (navy blue) -->
+  <rect x="10" y="2" width="12" height="4" rx="1" fill="#2C3E50"/>
   
-  <!-- Orange camera front -->
-  <rect x="4" y="7" width="24" height="18" rx="3" fill="#F39C12"/>
+  <!-- Orange camera front panel -->
+  <rect x="4" y="7" width="24" height="18" rx="2" fill="#F39C12"/>
   
-  <!-- White central circle -->
-  <circle cx="16" cy="16" r="8" fill="white"/>
+  <!-- White central circular area -->
+  <circle cx="16" cy="16" r="7" fill="white"/>
   
-  <!-- Simplified logo for small size -->
-  <circle cx="16" cy="16" r="3" fill="#2C3E50"/>
+  <!-- Simplified kieki for small size -->
+  <text x="16" y="19" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="4" font-weight="bold">kieki</text>
   
-  <!-- Camera viewfinder -->
-  <rect x="5" y="8" width="5" height="3" rx="1" fill="white"/>
+  <!-- Camera viewfinder (white rounded rectangle) -->
+  <rect x="5" y="8" width="5" height="2" rx="1" fill="white"/>
 </svg>
