@@ -1,12 +1,19 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" fill="#F39C12" rx="56"/>
-  <g transform="translate(64, 64)">
-    <!-- Kieki Logo Optimized for PWA Icon -->
-    <path d="M192 96c53.019 0 96 42.981 96 96s-42.981 96-96 96-96-42.981-96-96 42.981-96 96-96z" fill="white"/>
-    <path d="M192 128c35.346 0 64 28.654 64 64s-28.654 64-64 64-64-28.654-64-64 28.654-64 64-64z" fill="#F39C12"/>
-    <!-- Camera lens effect -->
-    <circle cx="192" cy="192" r="24" fill="white" opacity="0.3"/>
-    <!-- Brand text -->
-    <text x="192" y="320" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="48" font-weight="bold">KIEKI</text>
-  </g>
+  <!-- Main camera body with rounded corners -->
+  <rect x="44" y="85" width="424" height="342" rx="64" fill="#2C3E50"/>
+  
+  <!-- Camera top -->
+  <rect x="171" y="43" width="170" height="64" rx="12" fill="#2C3E50"/>
+  
+  <!-- Orange camera front -->
+  <rect x="64" y="107" width="384" height="298" rx="42" fill="#F39C12"/>
+  
+  <!-- White central circle -->
+  <circle cx="256" cy="256" r="128" fill="white"/>
+  
+  <!-- Kieki text in navy blue -->
+  <text x="256" y="280" text-anchor="middle" fill="#2C3E50" font-family="Arial, sans-serif" font-size="64" font-weight="bold">kieki</text>
+  
+  <!-- Camera viewfinder -->
+  <rect x="85" y="128" width="85" height="43" rx="21" fill="white"/>
 </svg>

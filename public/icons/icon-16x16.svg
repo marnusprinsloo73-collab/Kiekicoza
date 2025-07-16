@@ -1,7 +1,19 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="16" height="16" fill="#F39C12" rx="2"/>
-  <!-- Simplified camera icon for very small size -->
-  <circle cx="8" cy="8" r="5" fill="white"/>
-  <circle cx="8" cy="8" r="3" fill="#F39C12"/>
-  <circle cx="8" cy="8" r="1" fill="white" opacity="0.6"/>
+  <!-- Main camera body with rounded corners -->
+  <rect x="1" y="3" width="14" height="10" rx="2" fill="#2C3E50"/>
+  
+  <!-- Camera top -->
+  <rect x="6" y="1" width="4" height="3" rx="1" fill="#2C3E50"/>
+  
+  <!-- Orange camera front -->
+  <rect x="2" y="4" width="12" height="8" rx="2" fill="#F39C12"/>
+  
+  <!-- White central circle -->
+  <circle cx="8" cy="8" r="4" fill="white"/>
+  
+  <!-- Simplified logo for very small size -->
+  <circle cx="8" cy="8" r="1.5" fill="#2C3E50"/>
+  
+  <!-- Camera viewfinder -->
+  <rect x="3" y="5" width="2" height="1" rx="0.5" fill="white"/>
 </svg>
