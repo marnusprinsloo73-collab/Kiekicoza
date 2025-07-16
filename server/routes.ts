@@ -310,6 +310,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get user by ID (must be before more specific :userId routes)
+  app.get("/api/users/:id", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: "Invalid user ID" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Return user without password
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Get user by ID error:", error);
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
+  });
+
   // Get user-specific events for dashboard
   app.get("/api/users/:userId/events", requireAuth, async (req, res) => {
     try {
@@ -357,6 +379,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to fetch users" });
     }
   });
+
+
 
   // Get collaboration events for user
   app.get("/api/users/:userId/collaboration-events", requireAuth, async (req, res) => {

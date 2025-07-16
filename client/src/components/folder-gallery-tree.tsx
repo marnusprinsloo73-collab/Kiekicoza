@@ -481,96 +481,100 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
       {/* Add Button for List View */}
       {listView && isPhotographerView && (
         <div className="mb-3 pb-3 border-b">
-          <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button 
-                size="sm" 
-                className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white w-full"
-                onClick={() => setParentFolderId(null)}
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                Add Folder/Gallery
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Item</DialogTitle>
-                {parentFolderId && (
-                  <div className="flex items-center justify-between text-sm text-gray-500 mt-1">
-                    <span>Creating under: {allFolders.find(f => f.id === parentFolderId)?.name}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 px-2 text-xs"
-                      onClick={() => setParentFolderId(null)}
-                    >
-                      Create at root
-                    </Button>
-                  </div>
-                )}
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="itemName">Name</Label>
-                  <Input
-                    id="itemName"
-                    placeholder="Enter folder or gallery name..."
-                    value={newItemName}
-                    onChange={(e) => setNewItemName(e.target.value)}
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="itemType">Type</Label>
-                  <Select value={newItemType} onValueChange={(value: "folder" | "gallery") => setNewItemType(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="folder">Folder</SelectItem>
-                      <SelectItem value="gallery">Gallery</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="parentFolder">Parent Folder (Optional)</Label>
-                  <Select value={parentFolderId?.toString() || "none"} onValueChange={(value) => setParentFolderId(value === "none" ? null : parseInt(value))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Root Level</SelectItem>
-                      {allFolders.filter(f => f.type === 'folder').map(folder => (
-                        <SelectItem key={folder.id} value={folder.id.toString()}>
-                          {folder.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleCreateItem}
-                    disabled={createItemMutation.isPending}
-                    className="flex-1 bg-[#F39C12] hover:bg-[#E67E22] text-white"
-                  >
-                    {createItemMutation.isPending ? "Creating..." : "Create"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setCreateDialogOpen(false)}
-                    className="flex-1"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Button 
+            size="sm" 
+            className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white w-full"
+            onClick={() => {
+              setParentFolderId(null);
+              setCreateDialogOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Add Folder/Gallery
+          </Button>
         </div>
       )}
+      
+      {/* Create Dialog - Shared for both views */}
+      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Item</DialogTitle>
+            {parentFolderId && (
+              <div className="flex items-center justify-between text-sm text-gray-500 mt-1">
+                <span>Creating under: {allFolders.find(f => f.id === parentFolderId)?.name}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => setParentFolderId(null)}
+                >
+                  Create at root
+                </Button>
+              </div>
+            )}
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="itemName">Name</Label>
+              <Input
+                id="itemName"
+                placeholder="Enter folder or gallery name..."
+                value={newItemName}
+                onChange={(e) => setNewItemName(e.target.value)}
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="itemType">Type</Label>
+              <Select value={newItemType} onValueChange={(value: "folder" | "gallery") => setNewItemType(value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="folder">Folder</SelectItem>
+                  <SelectItem value="gallery">Gallery</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="parentFolder">Parent Folder (Optional)</Label>
+              <Select value={parentFolderId?.toString() || "none"} onValueChange={(value) => setParentFolderId(value === "none" ? null : parseInt(value))}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Root Level</SelectItem>
+                  {allFolders.filter(f => f.type === 'folder').map(folder => (
+                    <SelectItem key={folder.id} value={folder.id.toString()}>
+                      {folder.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                onClick={handleCreateItem}
+                disabled={createItemMutation.isPending}
+                className="flex-1 bg-[#F39C12] hover:bg-[#E67E22] text-white"
+              >
+                {createItemMutation.isPending ? "Creating..." : "Create"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setCreateDialogOpen(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       
       {/* View All Photos Button */}
       <div className={listView ? "mb-2" : "mb-4"}>

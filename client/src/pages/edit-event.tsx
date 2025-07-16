@@ -82,7 +82,7 @@ export default function EditEvent() {
   const updateEventMutation = useMutation({
     mutationFn: async (eventData: FormData) => {
       const response = await fetch(`/api/events/${id}`, {
-        method: 'PATCH',
+        method: 'PUT',
         body: eventData,
         credentials: 'include'
       });
