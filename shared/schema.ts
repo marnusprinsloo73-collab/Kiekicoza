@@ -615,3 +615,23 @@ export type PartnershipRequest = typeof partnershipRequests.$inferSelect;
 
 export type InsertCollaborationInvite = typeof collaborationInvites.$inferInsert;
 export type CollaborationInvite = typeof collaborationInvites.$inferSelect;
+
+// School Management System for Protected Access
+export const schoolCredentials = pgTable("school_credentials", {
+  id: serial("id").primaryKey(),
+  schoolName: text("school_name").notNull().unique(),
+  schoolCode: text("school_code").notNull().unique(), // oranje_meisieskool, etc.
+  password: text("password").notNull(), // Hashed password for school page access
+  isActive: boolean("is_active").default(true),
+  description: text("description"), // Brief description of the school
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  lastPasswordUpdate: timestamp("last_password_update"),
+  updatedBy: integer("updated_by"), // Admin user ID who last updated
+});
+
+export const insertSchoolCredentialsSchema = createInsertSchema(schoolCredentials);
+export type InsertSchoolCredentials = z.infer<typeof insertSchoolCredentialsSchema>;
+export type SelectSchoolCredentials = typeof schoolCredentials.$inferSelect;

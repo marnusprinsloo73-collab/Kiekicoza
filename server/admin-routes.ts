@@ -3,7 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcrypt";
 import { storage } from "./storage";
 import { db } from "./db";
-import { users, events, photos, folders, photoOrders, adminLogs, photographerSales } from "../shared/schema";
+import { users, events, photos, folders, photoOrders, adminLogs, photographerSales, schoolCredentials } from "../shared/schema";
 import { eq, desc, like, and, or, count, sql } from "drizzle-orm";
 
 // Admin authentication middleware
@@ -515,6 +515,110 @@ export function registerAdminRoutes(app: Express) {
     } catch (error) {
       console.error("Get admin logs error:", error);
       res.status(500).json({ error: "Failed to get admin logs" });
+    }
+  });
+
+  // Get School Credentials (Super Admin only)
+  app.get("/api/admin/schools", requireSuperAdmin, async (req, res) => {
+    try {
+      const schools = await db.select({
+        id: schoolCredentials.id,
+        schoolName: schoolCredentials.schoolName,
+        schoolCode: schoolCredentials.schoolCode,
+        isActive: schoolCredentials.isActive,
+        description: schoolCredentials.description,
+        contactEmail: schoolCredentials.contactEmail,
+        contactPhone: schoolCredentials.contactPhone,
+        createdAt: schoolCredentials.createdAt,
+        lastPasswordUpdate: schoolCredentials.lastPasswordUpdate,
+        updatedBy: schoolCredentials.updatedBy
+      })
+      .from(schoolCredentials)
+      .orderBy(schoolCredentials.schoolName);
+
+      res.json({ schools });
+    } catch (error) {
+      console.error("Get schools error:", error);
+      res.status(500).json({ error: "Failed to get schools" });
+    }
+  });
+
+  // Update School Password (Super Admin only)
+  app.put("/api/admin/schools/:id/password", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { newPassword } = req.body;
+      
+      if (!newPassword || newPassword.length < 8) {
+        return res.status(400).json({ error: "Password must be at least 8 characters long" });
+      }
+
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      
+      await db.update(schoolCredentials)
+        .set({ 
+          password: hashedPassword,
+          lastPasswordUpdate: new Date(),
+          updatedAt: new Date(),
+          updatedBy: req.adminUser.id
+        })
+        .where(eq(schoolCredentials.id, parseInt(id)));
+
+      // Log the action
+      await logAdminAction(
+        req.adminUser.id,
+        "UPDATE_SCHOOL_PASSWORD",
+        "school",
+        id,
+        { schoolId: id, passwordChanged: true },
+        req
+      );
+
+      res.json({ success: true, message: "School password updated successfully" });
+    } catch (error) {
+      console.error("Update school password error:", error);
+      res.status(500).json({ error: "Failed to update school password" });
+    }
+  });
+
+  // Toggle School Active Status (Super Admin only)
+  app.put("/api/admin/schools/:id/toggle", requireSuperAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const school = await db.select()
+        .from(schoolCredentials)
+        .where(eq(schoolCredentials.id, parseInt(id)))
+        .limit(1);
+      
+      if (!school.length) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      const newStatus = !school[0].isActive;
+      
+      await db.update(schoolCredentials)
+        .set({ 
+          isActive: newStatus,
+          updatedAt: new Date(),
+          updatedBy: req.adminUser.id
+        })
+        .where(eq(schoolCredentials.id, parseInt(id)));
+
+      // Log the action
+      await logAdminAction(
+        req.adminUser.id,
+        newStatus ? "ACTIVATE_SCHOOL" : "DEACTIVATE_SCHOOL",
+        "school",
+        id,
+        { schoolId: id, newStatus },
+        req
+      );
+
+      res.json({ success: true, message: `School ${newStatus ? 'activated' : 'deactivated'} successfully` });
+    } catch (error) {
+      console.error("Toggle school status error:", error);
+      res.status(500).json({ error: "Failed to toggle school status" });
     }
   });
 }

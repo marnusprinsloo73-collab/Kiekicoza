@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2, DollarSign, TrendingUp } from "lucide-react";
+import { Users, Calendar, Image, ShoppingCart, Shield, AlertTriangle, Settings, Ban, RotateCcw, Key, Trash2, DollarSign, TrendingUp, School, Edit } from "lucide-react";
 
 interface AdminStats {
   users: {
@@ -91,6 +91,19 @@ interface AccountingData {
   createdAt: string;
 }
 
+interface SchoolCredential {
+  id: number;
+  schoolName: string;
+  schoolCode: string;
+  isActive: boolean;
+  description: string;
+  contactEmail: string;
+  contactPhone: string;
+  createdAt: string;
+  lastPasswordUpdate: string;
+  updatedBy: number;
+}
+
 export default function AdminDashboard() {
   const { user, isAuthenticated, isAdmin, loading } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
@@ -100,6 +113,8 @@ export default function AdminDashboard() {
   const [blockReason, setBlockReason] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [schoolPassword, setSchoolPassword] = useState("");
+  const [selectedSchool, setSelectedSchool] = useState<SchoolCredential | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -184,6 +199,13 @@ export default function AdminDashboard() {
   // Fetch system health (super admin only)
   const { data: systemHealth } = useQuery({
     queryKey: ["/api/admin/system/health"],
+    queryFn: getQueryFn({ on401: "throw" }),
+    enabled: isAuthenticated && isAdmin && superAdminStatus?.isSuperAdmin
+  });
+
+  // Fetch school credentials for super admin
+  const { data: schoolsData, isLoading: schoolsLoading, refetch: refetchSchools } = useQuery({
+    queryKey: ["/api/admin/schools"],
     queryFn: getQueryFn({ on401: "throw" }),
     enabled: isAuthenticated && isAdmin && superAdminStatus?.isSuperAdmin
   });
@@ -273,6 +295,38 @@ export default function AdminDashboard() {
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    }
+  });
+
+  // Update school password mutation
+  const updateSchoolPasswordMutation = useMutation({
+    mutationFn: ({ schoolId, newPassword }: { schoolId: number; newPassword: string }) =>
+      apiRequest(`/api/admin/schools/${schoolId}/password`, {
+        method: "PUT",
+        body: JSON.stringify({ newPassword }),
+        headers: { "Content-Type": "application/json" }
+      }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "School password updated successfully" });
+      setSchoolPassword("");
+      setSelectedSchool(null);
+      refetchSchools();
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update school password", variant: "destructive" });
+    }
+  });
+
+  // Toggle school status mutation
+  const toggleSchoolStatusMutation = useMutation({
+    mutationFn: (schoolId: number) =>
+      apiRequest(`/api/admin/schools/${schoolId}/toggle`, { method: "PUT" }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "School status updated successfully" });
+      refetchSchools();
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update school status", variant: "destructive" });
     }
   });
 
@@ -1127,6 +1181,108 @@ export default function AdminDashboard() {
                       </CardContent>
                     </Card>
                   </div>
+
+                  {/* School Management */}
+                  <Card className="mt-6">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <School className="h-5 w-5" />
+                        School Management
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        Manage school access credentials and passwords for child protection
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      {schoolsLoading ? (
+                        <div className="text-center py-4">Loading schools...</div>
+                      ) : (
+                        <div className="space-y-4">
+                          {schoolsData?.schools?.map((school: SchoolCredential) => (
+                            <div key={school.id} className="flex items-center justify-between p-3 border rounded-lg">
+                              <div className="flex-1">
+                                <h4 className="font-medium">{school.schoolName}</h4>
+                                <p className="text-sm text-muted-foreground">
+                                  Code: {school.schoolCode}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {school.lastPasswordUpdate 
+                                    ? `Last updated: ${formatDate(school.lastPasswordUpdate)}`
+                                    : 'Never updated'
+                                  }
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge 
+                                  variant={school.isActive ? "default" : "secondary"}
+                                  className={school.isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}
+                                >
+                                  {school.isActive ? 'Active' : 'Inactive'}
+                                </Badge>
+                                
+                                <Dialog>
+                                  <DialogTrigger asChild>
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm"
+                                      onClick={() => setSelectedSchool(school)}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent>
+                                    <DialogHeader>
+                                      <DialogTitle>Update School Password</DialogTitle>
+                                    </DialogHeader>
+                                    <div className="space-y-4">
+                                      <div>
+                                        <Label htmlFor="schoolPassword">New Password</Label>
+                                        <Input
+                                          id="schoolPassword"
+                                          type="password"
+                                          placeholder="Enter new password (min 8 characters)"
+                                          value={schoolPassword}
+                                          onChange={(e) => setSchoolPassword(e.target.value)}
+                                        />
+                                      </div>
+                                      <div className="flex justify-between">
+                                        <Button 
+                                          variant="outline"
+                                          onClick={() => toggleSchoolStatusMutation.mutate(school.id)}
+                                          disabled={toggleSchoolStatusMutation.isPending}
+                                        >
+                                          {school.isActive ? 'Deactivate' : 'Activate'}
+                                        </Button>
+                                        <Button 
+                                          onClick={() => {
+                                            if (selectedSchool && schoolPassword.trim()) {
+                                              updateSchoolPasswordMutation.mutate({
+                                                schoolId: selectedSchool.id,
+                                                newPassword: schoolPassword
+                                              });
+                                            }
+                                          }}
+                                          disabled={updateSchoolPasswordMutation.isPending || !schoolPassword.trim() || schoolPassword.length < 8}
+                                        >
+                                          Update Password
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
+                              </div>
+                            </div>
+                          ))}
+                          
+                          {(!schoolsData?.schools || schoolsData.schools.length === 0) && (
+                            <div className="text-center py-8 text-muted-foreground">
+                              No schools configured
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
 
                   {/* Super Admin Actions Log */}
                   <Card className="mt-6">

@@ -8,6 +8,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Admin dashboard now displays only real sales data, removed placeholder R0.00 entries
 - **ENHANCED**: Accounting API updated to use INNER JOIN for authentic sales data only
 - **SECURED**: Database security audit completed - all critical tables properly constrained
+- **NEW**: School management system for super admins - protects school children from unwanted attention
+- **NEW**: School password management functionality for Oranje Meisie Skool access control
+- **ENHANCED**: School-affiliated events now properly filtered for child protection
 - **FIXED**: Collaboration email invite system - fixed email address field mapping issue
 - **ENHANCED**: Email service now properly uses partnerEmail field for sending invitations
 - **NEW**: Comprehensive photographer profile system with social media-style showcase pages

@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
-import { Search, Menu, User, LogOut, ShoppingCart, Shield } from "lucide-react";
+import { Search, Menu, User, LogOut, ShoppingCart, Shield, Upload, Plus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
 import { NotificationBell } from "@/components/notification-bell";
+import { CreateEventModal } from "@/components/create-event-modal";
 import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
 
 export function Header() {
@@ -72,11 +73,25 @@ export function Header() {
               </Link>
             ))}
             
-            {/* Show Upload button only for authenticated users */}
+            {/* Upload icon and Create Event button for authenticated users */}
             {isAuthenticated && (
-              <Button asChild className="bg-[#F39C12] hover:bg-[#F39C12]/90">
-                <Link href="/upload">Upload</Link>
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Button asChild variant="ghost" size="sm" className="p-2" title="Upload Photos">
+                  <Link href="/upload">
+                    <Upload className="w-4 h-4" />
+                  </Link>
+                </Button>
+                
+                <CreateEventModal>
+                  <Button 
+                    size="sm" 
+                    className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white rounded-full w-8 h-8 p-0 flex items-center justify-center"
+                    title="Create Event"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </CreateEventModal>
+              </div>
             )}
             
             {/* Currency Selector */}
