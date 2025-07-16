@@ -95,7 +95,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
         {photos.map((photo) => (
           <div
             key={photo.id}
@@ -110,104 +110,86 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 loading="lazy"
               />
               
-              {/* Mobile-friendly action button */}
+              {/* Simplified add to cart button - just orange plus icon */}
               {!isPhotographerView && (
-                <div className="absolute bottom-2 left-2 z-10">
+                <div className="absolute top-3 right-3 z-10">
                   {isInCart(photo.id) ? (
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                    <div className="flex gap-2">
+                      <button
                         onClick={(e) => handleRemoveFromCart(e, photo.id)}
-                        className="bg-white/90 hover:bg-red-50 text-red-600 hover:text-red-700 border-red-200 h-8 px-2 touch-manipulation"
+                        className="w-10 h-10 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
                         title="Remove from cart"
                       >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                      <Badge className="bg-green-600 text-white text-xs px-2 py-1 h-8 flex items-center">
-                        <Check className="w-3 h-3 mr-1" />
-                        In Cart
-                      </Badge>
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                      <div className="w-10 h-10 bg-green-600 text-white rounded-full flex items-center justify-center">
+                        <Check className="w-5 h-5" />
+                      </div>
                     </div>
                   ) : (
-                    <Button
-                      size="sm"
+                    <button
                       onClick={(e) => handleAddToCart(e, photo)}
-                      className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white h-8 px-3 touch-manipulation"
+                      className="w-10 h-10 bg-[#F39C12] hover:bg-[#F39C12]/90 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
+                      title="Add to cart"
                     >
-                      <Plus className="w-3 h-3 mr-1" />
-                      <span className="hidden sm:inline">Cart</span>
-                    </Button>
+                      <Plus className="w-5 h-5" />
+                    </button>
                   )}
                 </div>
               )}
 
               {/* Watermark */}
-              <div className="absolute bottom-2 right-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+              <div className="absolute bottom-3 right-3 bg-black/60 text-white text-sm px-3 py-1 rounded">
                 KIEKI PREVIEW
               </div>
 
               {/* Price Badge */}
-              <div className="absolute top-2 left-2">
-                <Badge className="bg-white text-[#2C3E50] shadow-sm">
+              <div className="absolute top-3 left-3">
+                <Badge className="bg-white text-[#2C3E50] shadow-sm text-sm px-3 py-1">
                   {formatPrice(parseFloat(photo.price))}
                 </Badge>
               </div>
 
-              {/* Cart indicator */}
-              {isInCart(photo.id) && !isPhotographerView && (
-                <div className="absolute top-2 right-2">
-                  <div className="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center">
-                    <Check className="w-3 h-3" />
-                  </div>
-                </div>
-              )}
-
               {/* Photographer Controls */}
               {isPhotographerView && (
-                <div className="absolute top-2 right-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <div className="flex gap-1">
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="h-8 w-8 p-0 touch-manipulation"
-                          onClick={(e) => e.stopPropagation()}
+                <div className="absolute top-3 right-3 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <button
+                        className="w-10 h-10 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Photo</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete this photo? This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={(e) => handleDeletePhoto(e, photo.id)}
+                          className="bg-red-600 hover:bg-red-700"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete Photo</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Are you sure you want to delete this photo? This action cannot be undone.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={(e) => handleDeletePhoto(e, photo.id)}
-                            className="bg-red-600 hover:bg-red-700"
-                          >
-                            Delete
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               )}
             </div>
 
             {/* Photo Info */}
             {photo.title && (
-              <div className="p-2">
-                <p className="text-sm font-medium text-[#2C3E50] truncate">
+              <div className="p-3">
+                <p className="text-base font-medium text-[#2C3E50] truncate">
                   {photo.title}
                 </p>
-
               </div>
             )}
           </div>
