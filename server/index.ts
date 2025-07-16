@@ -1,5 +1,9 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
+import helmet from "helmet";
+import cors from "cors";
+import compression from "compression";
+import rateLimit from "express-rate-limit";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const ConnectPgSimple = require('connect-pg-simple')(session);
@@ -13,28 +17,106 @@ import { jobProcessor } from "./job-processor";
 import { aiDiscoveryService } from "./ai-discovery";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
+// Security middleware
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Note: Remove 'unsafe-eval' in production
+      imgSrc: ["'self'", "data:", "https:", "blob:"],
+      connectSrc: ["'self'", "https://api.cloudinary.com", "wss:"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'none'"],
+    },
+  },
+}));
+
+// CORS configuration
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:5000'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Compression middleware
+app.use(compression());
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply rate limiting to API routes
+app.use('/api/', limiter);
+
+// Stricter rate limiting for auth routes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Limit each IP to 5 requests per windowMs
+  message: 'Too many authentication attempts, please try again later.',
+  skipSuccessfulRequests: true,
+});
+
+app.use('/api/auth/', authLimiter);
+
+// Upload rate limiting
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 50, // Limit each IP to 50 uploads per hour
+  message: 'Upload limit exceeded, please try again later.',
+});
+
+app.use('/api/photos/upload', uploadLimiter);
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+
+// Validate required environment variables
+if (!process.env.SESSION_SECRET) {
+  console.error('WARNING: SESSION_SECRET not set. Using default value for development only.');
+}
 
 // Session configuration with PostgreSQL store
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'kieki-secret-key',
+  secret: process.env.SESSION_SECRET || 'kieki-secret-key-dev-only',
   resave: false,
   saveUninitialized: false,
   rolling: true, // Reset maxAge on each request
   store: new ConnectPgSimple({
     conString: process.env.DATABASE_URL,
     tableName: 'session',
-    createTableIfMissing: true
+    createTableIfMissing: true,
+    pruneSessionInterval: 60 * 60, // Prune expired sessions every hour
   }),
   cookie: {
-    secure: false, // Set to true in production with HTTPS
+    secure: process.env.NODE_ENV === 'production', // Require HTTPS in production
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    sameSite: 'lax' // Improve session persistence
-  }
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    domain: process.env.COOKIE_DOMAIN || undefined,
+  },
+  name: 'kieki.sid', // Custom session name to avoid fingerprinting
 }));
 
+// Health check endpoint for load balancers
+app.get('/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
+
+// Request logging middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -59,6 +141,11 @@ app.use((req, res, next) => {
       }
 
       log(logLine);
+      
+      // Log slow requests
+      if (duration > 1000) {
+        console.warn(`[SLOW REQUEST] ${req.method} ${path} took ${duration}ms`);
+      }
     }
   });
 
