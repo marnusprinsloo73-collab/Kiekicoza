@@ -569,43 +569,17 @@ export default function Dashboard() {
                   <div className="space-y-4">
                     {ownEvents.map((event: any) => (
                       <Card key={event.id} className="hover:shadow-lg transition-shadow">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-3">
-                                <h3 className="text-xl font-semibold text-[#2C3E50]">
+                        <CardContent className="p-4 md:p-6">
+                          <div className="space-y-4">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <h3 className="text-lg md:text-xl font-semibold text-[#2C3E50] truncate">
                                   {event.name}
                                 </h3>
                                 <Badge className={getStatusColor(event.status)}>
                                   {event.status}
                                 </Badge>
                               </div>
-                              
-                              {event.description && (
-                                <p className="text-[#6C757D] mb-4 line-clamp-2">
-                                  {event.description}
-                                </p>
-                              )}
-                              
-                              <div className="flex items-center gap-4 text-sm text-[#6C757D] mb-4">
-                                <div className="flex items-center gap-1">
-                                  <Calendar className="w-4 h-4" />
-                                  <span>{new Date(event.startDate).toLocaleDateString()}</span>
-                                </div>
-                                {event.location && (
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-4 h-4" />
-                                    <span>{event.location}</span>
-                                  </div>
-                                )}
-                                <div className="flex items-center gap-1">
-                                  <Image className="w-4 h-4" />
-                                  <span>{event.photoCount || 0} photos</span>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            <div className="flex items-center gap-2 ml-4">
                               <CreateEventModal
                                 event={{
                                   id: event.id,
@@ -626,14 +600,40 @@ export default function Dashboard() {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="p-2"
+                                  className="p-2 flex-shrink-0"
                                 >
                                   <Settings className="w-4 h-4" />
                                 </Button>
                               </CreateEventModal>
+                            </div>
+                            
+                            {event.description && (
+                              <p className="text-[#6C757D] line-clamp-2">
+                                {event.description}
+                              </p>
+                            )}
+                            
+                            <div className="flex flex-wrap gap-3 text-sm text-[#6C757D]">
+                              <div className="flex items-center gap-1">
+                                <Calendar className="w-4 h-4" />
+                                <span>{new Date(event.startDate).toLocaleDateString()}</span>
+                              </div>
+                              {event.location && (
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-4 h-4" />
+                                  <span className="truncate">{event.location}</span>
+                                </div>
+                              )}
+                              <div className="flex items-center gap-1">
+                                <Image className="w-4 h-4" />
+                                <span>{event.photoCount || 0} photos</span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-2 pt-2">
                               <Button 
                                 onClick={() => setLocation(`/events/${event.id}`)}
-                                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                                className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90"
                               >
                                 <ExternalLink className="w-4 h-4 mr-2" />
                                 View Event
@@ -675,59 +675,29 @@ export default function Dashboard() {
                   <div className="space-y-4">
                     {collaborationEvents.map((event: any) => (
                       <Card key={event.id} className="hover:shadow-lg transition-shadow">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-3">
-                                <h3 className="text-xl font-semibold text-[#2C3E50]">
-                                  {event.name}
-                                </h3>
-                                <Badge className={getStatusColor(event.status)}>
-                                  {event.status}
-                                </Badge>
-                                <Badge className={getRoleColor(event.role)}>
-                                  {event.role}
-                                </Badge>
-                              </div>
-                              
-                              {event.description && (
-                                <p className="text-[#6C757D] mb-4 line-clamp-2">
-                                  {event.description}
-                                </p>
-                              )}
-                              
-                              <div className="flex items-center gap-4 text-sm text-[#6C757D] mb-4">
-                                <div className="flex items-center gap-1">
-                                  <Calendar className="w-4 h-4" />
-                                  <span>{new Date(event.startDate).toLocaleDateString()}</span>
+                        <CardContent className="p-4 md:p-6">
+                          <div className="space-y-4">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2 mb-3">
+                                  <h3 className="text-lg md:text-xl font-semibold text-[#2C3E50] truncate">
+                                    {event.name}
+                                  </h3>
+                                  <Badge className={getStatusColor(event.status)}>
+                                    {event.status}
+                                  </Badge>
+                                  <Badge className={getRoleColor(event.role)}>
+                                    {event.role}
+                                  </Badge>
                                 </div>
-                                {event.location && (
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-4 h-4" />
-                                    <span>{event.location}</span>
-                                  </div>
-                                )}
-                                <div className="flex items-center gap-1">
-                                  <Image className="w-4 h-4" />
-                                  <span>{event.photoCount || 0} photos</span>
+                                
+                                <div className="text-sm text-[#6C757D] mb-2">
+                                  <span className="font-medium">Organizer:</span> {event.organizerName}
                                 </div>
                               </div>
                               
-                              <div className="text-sm text-[#6C757D] mb-4">
-                                <span className="font-medium">Organizer:</span> {event.organizerName}
-                              </div>
-                              
-                              <div className="text-xs text-[#6C757D]">
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  Joined {new Date(event.joinedAt).toLocaleDateString()}
-                                </span>
-                              </div>
-                            </div>
-                            
-                            <div className="flex items-center gap-2 ml-4">
                               {event.isOwner && (
-                                <>
+                                <div className="flex gap-1 flex-shrink-0">
                                   <CreateEventModal
                                     event={{
                                       id: event.id,
@@ -763,11 +733,41 @@ export default function Dashboard() {
                                   >
                                     <Users className="w-4 h-4" />
                                   </Button>
-                                </>
+                                </div>
                               )}
+                            </div>
+                            
+                            {event.description && (
+                              <p className="text-[#6C757D] line-clamp-2">
+                                {event.description}
+                              </p>
+                            )}
+                            
+                            <div className="flex flex-wrap gap-3 text-sm text-[#6C757D]">
+                              <div className="flex items-center gap-1">
+                                <Calendar className="w-4 h-4" />
+                                <span>{new Date(event.startDate).toLocaleDateString()}</span>
+                              </div>
+                              {event.location && (
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-4 h-4" />
+                                  <span className="truncate">{event.location}</span>
+                                </div>
+                              )}
+                              <div className="flex items-center gap-1">
+                                <Image className="w-4 h-4" />
+                                <span>{event.photoCount || 0} photos</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>Joined {new Date(event.joinedAt).toLocaleDateString()}</span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-2 pt-2">
                               <Button 
                                 onClick={() => setLocation(`/events/${event.id}`)}
-                                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                                className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90"
                               >
                                 <ExternalLink className="w-4 h-4 mr-2" />
                                 View Event
