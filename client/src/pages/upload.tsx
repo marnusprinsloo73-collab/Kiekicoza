@@ -60,6 +60,56 @@ export default function Upload() {
     enabled: !!selectedEventId,
   });
 
+  // Build hierarchical tree structure from flat folder list
+  const buildTree = (folders: Folder[]): (Folder & { children: Folder[] })[] => {
+    const folderMap = new Map<number, Folder & { children: Folder[] }>();
+    const rootNodes: (Folder & { children: Folder[] })[] = [];
+
+    // Create nodes with children array
+    folders.forEach(folder => {
+      folderMap.set(folder.id, { ...folder, children: [] });
+    });
+
+    // Build hierarchy
+    folders.forEach(folder => {
+      const node = folderMap.get(folder.id)!;
+      if (folder.parentFolderId) {
+        const parent = folderMap.get(folder.parentFolderId);
+        if (parent) {
+          parent.children.push(node);
+        }
+      } else {
+        rootNodes.push(node);
+      }
+    });
+
+    // Sort nodes at each level
+    const sortNodes = (nodes: (Folder & { children: Folder[] })[]) => {
+      nodes.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+      nodes.forEach(node => sortNodes(node.children));
+    };
+    
+    sortNodes(rootNodes);
+    return rootNodes;
+  };
+
+  // Flatten tree for dropdown display with proper indentation
+  const flattenTree = (nodes: (Folder & { children: Folder[] })[], depth = 0): Array<Folder & { displayDepth: number }> => {
+    const result: Array<Folder & { displayDepth: number }> = [];
+    
+    nodes.forEach(node => {
+      result.push({ ...node, displayDepth: depth });
+      if (node.children.length > 0) {
+        result.push(...flattenTree(node.children, depth + 1));
+      }
+    });
+    
+    return result;
+  };
+
+  const folderTree = buildTree(folders);
+  const flattenedFolders = flattenTree(folderTree);
+
   const createFolderMutation = useMutation({
     mutationFn: async (folderData: InsertFolder) => {
       const response = await apiRequest("POST", "/api/folders", folderData);
@@ -309,22 +359,28 @@ export default function Upload() {
                       <SelectValue placeholder="Choose a folder (optional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      {folders.map((folder) => (
+                      {flattenedFolders.map((folder) => (
                         <SelectItem key={folder.id} value={folder.id.toString()}>
                           <div className="flex items-center gap-2">
-                            {folder.depth > 0 && (
-                              <div className="flex">
-                                {Array.from({ length: folder.depth }).map((_, i) => (
-                                  <div key={i} className="w-4 h-4 border-l border-gray-300 ml-2" />
+                            {/* Hierarchical indentation */}
+                            {folder.displayDepth > 0 && (
+                              <div 
+                                className="flex shrink-0" 
+                                style={{ width: `${folder.displayDepth * 20}px` }}
+                              >
+                                {Array.from({ length: folder.displayDepth }).map((_, i) => (
+                                  <div key={i} className="w-full border-l-2 border-gray-200" />
                                 ))}
                               </div>
                             )}
+                            {/* Folder/Gallery icon */}
                             {folder.type === 'gallery' ? (
-                              <Image className="w-4 h-4 text-blue-500" />
+                              <Image className="w-4 h-4 text-blue-500 shrink-0" />
                             ) : (
-                              <FolderIcon className="w-4 h-4 text-yellow-500" />
+                              <FolderIcon className="w-4 h-4 text-yellow-500 shrink-0" />
                             )}
-                            <span className={folder.type === 'gallery' ? 'text-blue-600 font-medium' : ''}>
+                            {/* Folder name */}
+                            <span className={`${folder.type === 'gallery' ? 'text-blue-600 font-medium' : ''} truncate`}>
                               {folder.name}
                             </span>
                           </div>
