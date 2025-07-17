@@ -138,6 +138,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Event editing validation relaxed - description no longer required, preserves existing data
 - **FIXED**: Folder management cleanup - archived duplicate folders and orphaned folder references
 - **IMPROVED**: Folder API now properly filters archived folders, preventing deleted folders from appearing in upload dropdown
+- **FIXED**: Image quality issues - improved Cloudinary quality settings from 'auto:good' to fixed values (85-90) to reduce excessive blur in event images
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

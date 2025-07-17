@@ -99,12 +99,12 @@ export class CloudinaryStorageService {
           public_id: publicId,
           folder: `kieki/${type}s`,
           resource_type: 'image',
-          quality: 'auto:good',
+          quality: 85,
           fetch_format: 'auto',
           transformation: type === 'cover' ? [
-            { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
+            { width: 1200, height: 800, crop: 'fill', quality: 90 }
           ] : [
-            { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
+            { width: 2048, height: 2048, crop: 'limit', quality: 85 }
           ]
         });
       } else if (file.buffer) {
@@ -115,12 +115,12 @@ export class CloudinaryStorageService {
               public_id: publicId,
               folder: `kieki/${type}s`,
               resource_type: 'image',
-              quality: 'auto:good',
+              quality: 85,
               fetch_format: 'auto',
               transformation: type === 'cover' ? [
-                { width: 1200, height: 800, crop: 'fill', quality: 'auto:good' }
+                { width: 1200, height: 800, crop: 'fill', quality: 90 }
               ] : [
-                { width: 2048, height: 2048, crop: 'limit', quality: 'auto:good' }
+                { width: 2048, height: 2048, crop: 'limit', quality: 85 }
               ]
             },
             (error, result) => {
@@ -233,7 +233,7 @@ export class CloudinaryStorageService {
   // Get optimized URL for different screen sizes
   getResponsiveUrl(publicId: string, width: number, height?: number): string {
     const transformation: any[] = [
-      { width, crop: 'scale', quality: 'auto:good', fetch_format: 'auto' }
+      { width, crop: 'scale', quality: 85, fetch_format: 'auto' }
     ];
 
     if (height) {
@@ -280,7 +280,7 @@ export class CloudinaryStorageService {
         public_id: publicId,
         folder: `kieki/migrated/${type}s`,
         resource_type: 'image',
-        quality: 'auto:good',
+        quality: 85,
         fetch_format: 'auto'
       });
 
