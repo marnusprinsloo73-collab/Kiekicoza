@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2, Edit3 } from "lucide-react";
+import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2, Edit3, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,6 +18,7 @@ interface FolderGalleryTreeProps {
   onSelectGallery?: (folderId: number | null) => void;
   isPhotographerView?: boolean;
   listView?: boolean;
+  onUploadToFolder?: (folderId: number, folderName: string) => void;
 }
 
 interface TreeNode extends FolderType {
@@ -31,7 +32,7 @@ interface TreeNode extends FolderType {
   }>;
 }
 
-export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView, listView = false }: FolderGalleryTreeProps) {
+export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView, listView = false, onUploadToFolder }: FolderGalleryTreeProps) {
   const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set());
   const [selectedPath, setSelectedPath] = useState<number[]>([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -356,9 +357,21 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             </div>
             
             <div className="flex items-center gap-1 flex-shrink-0">
-              {/* Edit and Delete buttons for folders owned by current user */}
+              {/* Upload, Edit and Delete buttons for folders owned by current user */}
               {user?.id === node.photographerId && isPhotographerView && (
                 <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 hover:bg-[#F39C12] hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUploadToFolder?.(node.id, node.name);
+                    }}
+                    title="Upload to folder"
+                  >
+                    <Upload className="h-3 w-3" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"

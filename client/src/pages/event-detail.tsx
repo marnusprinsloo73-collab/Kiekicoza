@@ -19,11 +19,14 @@ import { CollaborationInviteModal } from "@/components/collaboration-invite-moda
 import { EventCollaborators } from "@/components/event-collaborators";
 import { PhotographerFolderModal } from "@/components/photographer-folder-modal";
 import { PhotographerSalesDashboard } from "@/components/photographer-sales-dashboard";
+import { FolderUploadModal } from "@/components/folder-upload-modal";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
   const { id } = useParams();
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [selectedUploadFolder, setSelectedUploadFolder] = useState<{id: number, name: string} | null>(null);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -213,6 +216,11 @@ export default function EventDetail() {
 
   const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
 
+  const handleUploadToFolder = (folderId: number, folderName: string) => {
+    setSelectedUploadFolder({ id: folderId, name: folderName });
+    setUploadModalOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
@@ -380,6 +388,7 @@ export default function EventDetail() {
                   onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
                   isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
                   listView={true}
+                  onUploadToFolder={handleUploadToFolder}
                 />
               </div>
             </div>
@@ -461,6 +470,21 @@ export default function EventDetail() {
             </Link>
           </div>
         </div>
+      )}
+
+      {/* Upload Modal */}
+      {selectedUploadFolder && (
+        <FolderUploadModal
+          isOpen={uploadModalOpen}
+          onClose={() => {
+            setUploadModalOpen(false);
+            setSelectedUploadFolder(null);
+          }}
+          eventId={parseInt(id!)}
+          folderId={selectedUploadFolder.id}
+          folderName={selectedUploadFolder.name}
+          eventData={event}
+        />
       )}
     </div>
   );

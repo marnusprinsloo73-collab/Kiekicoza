@@ -162,6 +162,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: WatermarkedImage component with built-in protection and copyright warnings
 - **NEW**: useScreenshotProtection hook for comprehensive client-side protection
 - **ENHANCED**: Photo galleries and modal now use watermarked images with brand-consistent protection
+- **NEW**: Folder-specific upload functionality - upload icons on folder cards allow direct uploading to specific folders
+- **ENHANCED**: FolderUploadModal component with pre-populated folder selection and event default pricing
+- **IMPROVED**: Upload workflow streamlined for photographers - click upload icon next to folder name to upload directly
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
