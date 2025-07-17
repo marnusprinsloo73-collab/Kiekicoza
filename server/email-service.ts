@@ -69,6 +69,13 @@ export interface PartnershipConfirmedEmailData {
   };
 }
 
+export interface PasswordResetEmailData {
+  userName: string;
+  userEmail: string;
+  resetUrl: string;
+  expiresAt: Date;
+}
+
 export interface AbandonedCartEmailData {
   sessionId: string;
   buyerEmail?: string;
@@ -363,6 +370,36 @@ export class EmailService {
       return true;
     } catch (error) {
       console.error('Failed to send abandoned cart reminder:', error);
+      return false;
+    }
+  }
+
+  async sendPasswordResetEmail(resetData: PasswordResetEmailData): Promise<boolean> {
+    if (!this.isConfigured || !this.transporter) {
+      console.warn('Email not configured, skipping password reset email');
+      return false;
+    }
+
+    try {
+      const subject = 'Reset Your Kieki Password';
+      const html = this.generatePasswordResetHTML(resetData);
+
+      const mailOptions = {
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
+        to: resetData.userEmail,
+        subject,
+        html,
+        headers: {
+          'X-Priority': '1',
+          'X-MSMail-Priority': 'High'
+        }
+      };
+
+      await this.transporter.sendMail(mailOptions);
+      console.log(`Password reset email sent to ${resetData.userEmail}`);
+      return true;
+    } catch (error) {
+      console.error('Failed to send password reset email:', error);
       return false;
     }
   }
@@ -859,6 +896,81 @@ export class EmailService {
             <p><strong>Kieki Photo Marketplace</strong></p>
             <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
             <p><small>You're receiving this because you added photos to your cart. <a href="${baseUrl}/unsubscribe" style="color: #F39C12;">Unsubscribe</a></small></p>
+        </div>
+    </div>
+</body>
+</html>`;
+  }
+
+  private generatePasswordResetHTML(resetData: PasswordResetEmailData): string {
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : 'http://localhost:5000';
+
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Reset - Kieki</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .header { background: linear-gradient(135deg, #F39C12, #E67E22); color: white; padding: 30px; text-align: center; }
+        .content { padding: 40px 30px; }
+        .reset-button { display: inline-block; background: #F39C12; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; margin: 20px 0; font-size: 16px; font-weight: bold; }
+        .security-info { background: #fff3cd; border: 1px solid #ffeaa7; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .footer { background: #2C3E50; color: white; padding: 20px; text-align: center; font-size: 14px; }
+        .warning { background: #f8d7da; border: 1px solid #f5c6cb; padding: 15px; border-radius: 5px; margin: 15px 0; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Password Reset Request</h1>
+            <p>Secure your Kieki account</p>
+        </div>
+        
+        <div class="content">
+            <h2>Hi ${resetData.userName},</h2>
+            <p>We received a request to reset your password for your Kieki account. If you made this request, click the button below to create a new password.</p>
+            
+            <div style="text-align: center;">
+                <a href="${resetData.resetUrl}" class="reset-button">
+                    Reset Your Password
+                </a>
+            </div>
+            
+            <div class="security-info">
+                <h4>⚠️ Important Security Information</h4>
+                <ul>
+                    <li>This reset link expires in <strong>1 hour</strong> (${resetData.expiresAt.toLocaleTimeString()})</li>
+                    <li>The link can only be used once</li>
+                    <li>For security, we recommend using a strong, unique password</li>
+                </ul>
+            </div>
+
+            <div class="warning">
+                <h4>🚨 Didn't request this reset?</h4>
+                <p>If you didn't request a password reset, please ignore this email. Your account is secure and no changes have been made.</p>
+                <p>Consider changing your password if you suspect unauthorized access.</p>
+            </div>
+
+            <p>If the button above doesn't work, copy and paste this link into your browser:</p>
+            <p style="word-break: break-all; background: #f8f9fa; padding: 10px; border-radius: 5px; font-family: monospace;">
+                ${resetData.resetUrl}
+            </p>
+
+            <p>For security reasons, this link will expire in 1 hour. After that, you'll need to request a new password reset.</p>
+            
+            <p>If you need help or have questions, contact our support team by replying to this email.</p>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Kieki Photo Marketplace</strong></p>
+            <p>Secure • Professional • Trusted</p>
+            <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
         </div>
     </div>
 </body>

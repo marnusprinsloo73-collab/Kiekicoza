@@ -1,6 +1,6 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
-  photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators,
+  photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators, passwordResetTokens,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -13,7 +13,8 @@ import {
   type Notification, type InsertNotification,
   type CollaboratorInvite, type InsertCollaboratorInvite,
   type AbandonedCart, type InsertAbandonedCart,
-  type AdminLog, type InsertAdminLog
+  type AdminLog, type InsertAdminLog,
+  type PasswordResetToken, type InsertPasswordResetToken
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";
@@ -23,6 +24,13 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, user: Partial<User>): Promise<User | undefined>;
+  
+  // Password reset operations
+  createPasswordResetToken(token: InsertPasswordResetToken): Promise<PasswordResetToken>;
+  getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined>;
+  markPasswordResetTokenAsUsed(token: string): Promise<boolean>;
+  cleanupExpiredPasswordResetTokens(): Promise<number>;
   
   // Event operations
   getEvent(id: number): Promise<Event | undefined>;
@@ -150,6 +158,56 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return user;
+  }
+
+  async updateUser(id: number, user: Partial<User>): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set(user)
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  // Password reset operations
+  async createPasswordResetToken(token: InsertPasswordResetToken): Promise<PasswordResetToken> {
+    const [resetToken] = await db
+      .insert(passwordResetTokens)
+      .values(token)
+      .returning();
+    return resetToken;
+  }
+
+  async getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined> {
+    const [resetToken] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(and(
+        eq(passwordResetTokens.token, token),
+        gt(passwordResetTokens.expiresAt, new Date()),
+        isNull(passwordResetTokens.usedAt)
+      ));
+    return resetToken;
+  }
+
+  async markPasswordResetTokenAsUsed(token: string): Promise<boolean> {
+    const [updatedToken] = await db
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(passwordResetTokens.token, token))
+      .returning();
+    return !!updatedToken;
+  }
+
+  async cleanupExpiredPasswordResetTokens(): Promise<number> {
+    const deleted = await db
+      .delete(passwordResetTokens)
+      .where(or(
+        gt(new Date(), passwordResetTokens.expiresAt),
+        isNull(passwordResetTokens.usedAt)
+      ))
+      .returning();
+    return deleted.length;
   }
 
   // Event operations
