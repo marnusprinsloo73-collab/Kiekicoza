@@ -143,6 +143,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Photo upload form now uses event default price and allows override with custom price field
 - **UPDATED**: Database schema with defaultPhotoPrice field for events table (default R25.00)
 - **IMPROVED**: Event creation and update APIs now handle defaultPhotoPrice field for both FormData and JSON requests
+- **NEW**: Secure password reset system with email verification and 1-hour token expiry
+- **ENHANCED**: Password reset includes professional email templates with security warnings
+- **ADDED**: Rate limiting for password reset endpoints (3 requests per 15 minutes)
+- **SECURED**: Password reset tokens are cryptographically secure and single-use only
+- **IMPROVED**: Forgot password link added to sign-in form for better user experience
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

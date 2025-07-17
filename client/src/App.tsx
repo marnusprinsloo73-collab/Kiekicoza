@@ -27,6 +27,8 @@ import SearchPage from "@/pages/search";
 import Checkout from "@/pages/checkout";
 import Analytics from "@/pages/analytics";
 import Auth from "@/pages/auth";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import CreateEvent from "@/pages/create-event-fixed";
 import EditEvent from "@/pages/edit-event-fixed";
 import CheckoutSuccess from "@/pages/checkout-success";
@@ -75,6 +77,8 @@ function Router() {
           <Route path="/photographer-onboarding" component={PhotographerOnboarding} />
           <Route path="/photographer/:photographerId" component={PhotographerProfile} />
           <Route path="/auth" component={Auth} />
+          <Route path="/forgot-password" component={ForgotPassword} />
+          <Route path="/reset-password" component={ResetPassword} />
           <Route path="/create-event" component={CreateEvent} />
           <Route path="/edit-event/:id" component={EditEvent} />
           <Route path="/events/:eventId/collaborators" component={Collaborators} />
