@@ -283,18 +283,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Password reset routes with rate limiting
-  const passwordResetLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 3, // Limit each IP to 3 requests per windowMs
-    message: {
-      error: "Too many password reset requests. Please try again later."
-    },
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
+  // Password reset routes (rate limiting disabled for development)
+  // const passwordResetLimiter = rateLimit({
+  //   windowMs: 15 * 60 * 1000, // 15 minutes
+  //   max: 3, // Limit each IP to 3 requests per windowMs
+  //   message: {
+  //     error: "Too many password reset requests. Please try again later."
+  //   },
+  //   standardHeaders: true,
+  //   legacyHeaders: false,
+  // });
 
-  app.post("/api/auth/forgot-password", passwordResetLimiter, async (req, res) => {
+  app.post("/api/auth/forgot-password", async (req, res) => {
     try {
       const { email } = req.body;
       
@@ -367,7 +367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/auth/reset-password", passwordResetLimiter, async (req, res) => {
+  app.post("/api/auth/reset-password", async (req, res) => {
     try {
       const { token, password } = req.body;
       
