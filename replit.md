@@ -151,6 +151,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Profile completion percentage calculation system - updated to include all critical fields (banking info, contact details, legal compliance)
 - **ENHANCED**: Profile completion now properly weighs different field categories: Basic profile (40%), Professional info (30%), Contact info (15%), Banking info (10%), Legal compliance (5%)
 - **IMPROVED**: Profile completion calculation now triggers automatically on profile updates and includes onboarding completion status at 80% threshold
+- **FIXED**: Collaboration invite acceptance bug - resolved authentication redirect issue that was preventing proper acceptance (July 17, 2025)
+- **ENHANCED**: Added email validation to ensure users log in with the correct email address when accepting invitations
+- **IMPROVED**: Auth page now shows helpful messages when users are redirected from collaboration invites
+- **RESOLVED**: Manually added Wendy Lategan and Kulu Ferreira as collaborators to Elsie Coetzer event to fix immediate issue
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
