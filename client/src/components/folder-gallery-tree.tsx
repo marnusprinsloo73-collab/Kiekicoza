@@ -37,8 +37,11 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingFolder, setEditingFolder] = useState<FolderType | null>(null);
   const [newItemName, setNewItemName] = useState("");
+  const [newItemDescription, setNewItemDescription] = useState("");
   const [newItemType, setNewItemType] = useState<"folder" | "gallery">("folder");
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
+  const [isPublic, setIsPublic] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -86,8 +89,11 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
       queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
       setCreateDialogOpen(false);
       setNewItemName("");
+      setNewItemDescription("");
       setNewItemType("folder");
       setParentFolderId(null);
+      setIsPublic(true);
+      setIsPrivate(false);
     },
     onError: () => {
       toast({
@@ -226,17 +232,23 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
         folderId: editingFolder.id,
         data: {
           name: newItemName.trim(),
+          description: newItemDescription.trim() || undefined,
           type: newItemType,
-          parentFolderId: parentFolderId
+          parentFolderId: parentFolderId,
+          isPublic: isPublic,
+          isPrivate: isPrivate
         }
       });
     } else {
       // Create new folder
       createItemMutation.mutate({
         name: newItemName.trim(),
+        description: newItemDescription.trim() || undefined,
         type: newItemType,
         eventId,
-        parentFolderId: parentFolderId || undefined
+        parentFolderId: parentFolderId || undefined,
+        isPublic: isPublic,
+        isPrivate: isPrivate
       });
     }
   };
@@ -245,8 +257,11 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     event.stopPropagation(); // Prevent folder selection when clicking edit
     setEditingFolder(folder);
     setNewItemName(folder.name);
+    setNewItemDescription(folder.description || "");
     setNewItemType(folder.type);
     setParentFolderId(folder.parentFolderId);
+    setIsPublic(folder.isPublic !== false);
+    setIsPrivate(folder.isPrivate === true);
     setCreateDialogOpen(true);
   };
 
@@ -254,8 +269,11 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     setCreateDialogOpen(false);
     setEditingFolder(null);
     setNewItemName("");
+    setNewItemDescription("");
     setNewItemType("folder");
     setParentFolderId(null);
+    setIsPublic(true);
+    setIsPrivate(false);
   };
 
   const handleDeleteFolder = (folderId: number, folderName: string, event: React.MouseEvent) => {
@@ -510,6 +528,17 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
                   </div>
                   
                   <div>
+                    <Label htmlFor="itemDescription">Description (Optional)</Label>
+                    <textarea
+                      id="itemDescription"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[80px] resize-y"
+                      placeholder="Enter a description..."
+                      value={newItemDescription}
+                      onChange={(e) => setNewItemDescription(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div>
                     <Label htmlFor="itemType">Type</Label>
                     <Select value={newItemType} onValueChange={(value: "folder" | "gallery") => setNewItemType(value)}>
                       <SelectTrigger>
@@ -615,6 +644,17 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             </div>
             
             <div>
+              <Label htmlFor="itemDescription">Description (Optional)</Label>
+              <textarea
+                id="itemDescription"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[80px] resize-y"
+                placeholder="Enter a description..."
+                value={newItemDescription}
+                onChange={(e) => setNewItemDescription(e.target.value)}
+              />
+            </div>
+            
+            <div>
               <Label htmlFor="itemType">Type</Label>
               <Select value={newItemType} onValueChange={(value: "folder" | "gallery") => setNewItemType(value)}>
                 <SelectTrigger>
@@ -646,7 +686,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
             <div className="flex gap-2">
               <Button
-                onClick={handleCreateItem}
+                onClick={handleSaveItem}
                 disabled={createItemMutation.isPending}
                 className="flex-1 bg-[#F39C12] hover:bg-[#E67E22] text-white"
               >

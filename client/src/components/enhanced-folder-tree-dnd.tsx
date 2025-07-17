@@ -548,7 +548,9 @@ export function EnhancedFolderTreeDnd({
         duplicateFolderMutation.mutate({ folderId: folder.id });
         break;
       case 'archive':
-        archiveFolderMutation.mutate(folder.id);
+        if (window.confirm(`Are you sure you want to archive "${folder.name}"? This folder will be hidden from view but can be restored later.`)) {
+          archiveFolderMutation.mutate(folder.id);
+        }
         break;
     }
   };
@@ -675,7 +677,7 @@ export function EnhancedFolderTreeDnd({
           <div className="relative flex-1">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search folders..."
+              placeholder="Search folders and galleries..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-8"
