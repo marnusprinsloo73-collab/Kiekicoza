@@ -1233,6 +1233,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update folder sort order (for drag and drop)
+  app.put("/api/folders/:folderId/sort", requireAuth, async (req, res) => {
+    try {
+      const folderId = parseInt(req.params.folderId);
+      const { newParentId, sortOrder } = req.body;
+      const userId = req.session.userId!;
+
+      // Get folder to check permissions
+      const folder = await storage.getFolder(folderId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      // Check if user has permission (must be event organizer or folder creator)
+      const event = await storage.getEvent(folder.eventId);
+      if (!event || (event.organizerId !== userId && folder.photographerId !== userId)) {
+        // Check if user is a collaborator
+        const isCollaborator = await storage.isUserCollaborator(folder.eventId, userId);
+        if (!isCollaborator) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+      }
+
+      // Update folder parent and sort order
+      const updatedFolder = await storage.updateFolder(folderId, {
+        parentFolderId: newParentId || null,
+        sortOrder: sortOrder
+      });
+
+      res.json(updatedFolder);
+    } catch (error) {
+      console.error("Error updating folder sort order:", error);
+      res.status(500).json({ error: "Failed to update folder sort order" });
+    }
+  });
+
+  // Batch update folder sort orders (for drag and drop reordering)
+  app.put("/api/events/:eventId/folders/reorder", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const { updates } = req.body; // Array of { id, sortOrder, parentFolderId }
+      const userId = req.session.userId!;
+
+      // Check if user has permission
+      const event = await storage.getEvent(eventId);
+      if (!event || event.organizerId !== userId) {
+        // Check if user is a collaborator
+        const isCollaborator = await storage.isUserCollaborator(eventId, userId);
+        if (!isCollaborator) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+      }
+
+      // Update all folders
+      const results = [];
+      for (const update of updates) {
+        const updatedFolder = await storage.updateFolder(update.id, {
+          sortOrder: update.sortOrder,
+          parentFolderId: update.parentFolderId || null
+        });
+        results.push(updatedFolder);
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Error reordering folders:", error);
+      res.status(500).json({ error: "Failed to reorder folders" });
+    }
+  });
+
   // Collaborator invitation endpoints
   app.post("/api/events/:eventId/invites", requireAuth, async (req, res) => {
     try {

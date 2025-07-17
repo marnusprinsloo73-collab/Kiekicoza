@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Settings, BarChart3, Archive, FolderTree } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { EnhancedFolderTree } from "@/components/enhanced-folder-tree";
+import { EnhancedFolderTreeDnd } from "@/components/enhanced-folder-tree-dnd";
 import type { Event, Folder as FolderType } from "@shared/schema";
 
 export default function EnhancedFolderManagement() {
@@ -116,11 +116,11 @@ export default function EnhancedFolderManagement() {
               </p>
             </CardHeader>
             <CardContent>
-              <EnhancedFolderTree
+              <EnhancedFolderTreeDnd
                 eventId={parseInt(eventId!)}
                 onSelectFolder={setSelectedFolder}
                 selectedFolderId={selectedFolder?.id || null}
-                isPhotographerView={user?.role === 'photographer' || user?.role === 'organizer'}
+                isPhotographerView={user?.role === 'photographer' || user?.role === 'organizer' || user?.role === 'admin'}
                 showBreadcrumbs={true}
               />
             </CardContent>
