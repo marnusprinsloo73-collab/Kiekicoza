@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2 } from "lucide-react";
+import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2, Edit3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -35,6 +35,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
   const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set());
   const [selectedPath, setSelectedPath] = useState<number[]>([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<FolderType | null>(null);
   const [newItemName, setNewItemName] = useState("");
   const [newItemType, setNewItemType] = useState<"folder" | "gallery">("folder");
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
@@ -92,6 +93,37 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
       toast({
         title: "Error",
         description: "Failed to create item. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Update folder mutation
+  const updateFolderMutation = useMutation({
+    mutationFn: async ({ folderId, data }: { 
+      folderId: number;
+      data: { 
+        name: string; 
+        description?: string; 
+        type?: "folder" | "gallery";
+        parentFolderId?: number | null;
+      }
+    }) => {
+      const response = await apiRequest("PUT", `/api/folders/${folderId}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Updated Successfully",
+        description: "Folder has been updated."
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
+      closeEditDialog();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update folder. Please try again.",
         variant: "destructive"
       });
     }
@@ -178,7 +210,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     }
   };
 
-  const handleCreateItem = () => {
+  const handleSaveItem = () => {
     if (!newItemName.trim()) {
       toast({
         title: "Validation Error",
@@ -188,12 +220,42 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
       return;
     }
 
-    createItemMutation.mutate({
-      name: newItemName.trim(),
-      type: newItemType,
-      eventId,
-      parentFolderId: parentFolderId || undefined
-    });
+    if (editingFolder) {
+      // Update existing folder
+      updateFolderMutation.mutate({
+        folderId: editingFolder.id,
+        data: {
+          name: newItemName.trim(),
+          type: newItemType,
+          parentFolderId: parentFolderId
+        }
+      });
+    } else {
+      // Create new folder
+      createItemMutation.mutate({
+        name: newItemName.trim(),
+        type: newItemType,
+        eventId,
+        parentFolderId: parentFolderId || undefined
+      });
+    }
+  };
+
+  const openEditDialog = (folder: FolderType, event: React.MouseEvent) => {
+    event.stopPropagation(); // Prevent folder selection when clicking edit
+    setEditingFolder(folder);
+    setNewItemName(folder.name);
+    setNewItemType(folder.type);
+    setParentFolderId(folder.parentFolderId);
+    setCreateDialogOpen(true);
+  };
+
+  const closeEditDialog = () => {
+    setCreateDialogOpen(false);
+    setEditingFolder(null);
+    setNewItemName("");
+    setNewItemType("folder");
+    setParentFolderId(null);
   };
 
   const handleDeleteFolder = (folderId: number, folderName: string, event: React.MouseEvent) => {
@@ -274,20 +336,31 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             </div>
             
             <div className="flex items-center gap-1 flex-shrink-0">
-              {/* Delete button for folders owned by current user */}
+              {/* Edit and Delete buttons for folders owned by current user */}
               {user?.id === node.photographerId && isPhotographerView && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteFolder(node.id, node.name, e);
-                  }}
-                  title="Delete folder"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 hover:bg-blue-100 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={(e) => openEditDialog(node, e)}
+                    title="Edit folder"
+                  >
+                    <Edit3 className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteFolder(node.id, node.name, e);
+                    }}
+                    title="Delete folder"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </>
               )}
               
               {/* Arrow indicator for navigation */}
@@ -335,17 +408,28 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
           {/* Name */}
           <span className="flex-1 text-sm font-medium">{node.name}</span>
           
-          {/* Delete button for folders owned by current user */}
+          {/* Edit and Delete buttons for folders owned by current user */}
           {user?.id === node.photographerId && isPhotographerView && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={(e) => handleDeleteFolder(node.id, node.name, e)}
-              title="Delete folder"
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-blue-100 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => openEditDialog(node, e)}
+                title="Edit folder"
+              >
+                <Edit3 className="h-3 w-3" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => handleDeleteFolder(node.id, node.name, e)}
+                title="Delete folder"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </>
           )}
           
 
@@ -386,7 +470,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
             <h2 className="text-xl font-semibold text-[#2C3E50]">Event Structure</h2>
           </div>
           {isPhotographerView && (
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+            <Dialog open={createDialogOpen} onOpenChange={(open) => !open && closeEditDialog()}>
               <DialogTrigger asChild>
                 <Button 
                   size="sm" 
@@ -399,7 +483,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New Item</DialogTitle>
+                  <DialogTitle>{editingFolder ? 'Edit Folder' : 'Create New Item'}</DialogTitle>
                   {parentFolderId && (
                     <div className="flex items-center justify-between text-sm text-gray-500 mt-1">
                       <span>Creating under: {allFolders.find(f => f.id === parentFolderId)?.name}</span>
@@ -446,26 +530,31 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Root Level</SelectItem>
-                        {allFolders.filter(f => f.type === 'folder').map(folder => (
-                          <SelectItem key={folder.id} value={folder.id.toString()}>
-                            {folder.name}
-                          </SelectItem>
-                        ))}
+                        {allFolders
+                          .filter(f => f.type === 'folder' && f.id !== editingFolder?.id)
+                          .map(folder => (
+                            <SelectItem key={folder.id} value={folder.id.toString()}>
+                              {folder.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="flex gap-2">
                     <Button
-                      onClick={handleCreateItem}
-                      disabled={createItemMutation.isPending}
+                      onClick={handleSaveItem}
+                      disabled={createItemMutation.isPending || updateFolderMutation.isPending}
                       className="flex-1 bg-[#F39C12] hover:bg-[#E67E22] text-white"
                     >
-                      {createItemMutation.isPending ? "Creating..." : "Create"}
+                      {editingFolder ? 
+                        (updateFolderMutation.isPending ? "Updating..." : "Update") : 
+                        (createItemMutation.isPending ? "Creating..." : "Create")
+                      }
                     </Button>
                     <Button
                       variant="outline"
-                      onClick={() => setCreateDialogOpen(false)}
+                      onClick={closeEditDialog}
                       className="flex-1"
                     >
                       Cancel
