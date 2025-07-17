@@ -148,6 +148,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ADDED**: Rate limiting for password reset endpoints (3 requests per 15 minutes)
 - **SECURED**: Password reset tokens are cryptographically secure and single-use only
 - **IMPROVED**: Forgot password link added to sign-in form for better user experience
+- **FIXED**: Profile completion percentage calculation system - updated to include all critical fields (banking info, contact details, legal compliance)
+- **ENHANCED**: Profile completion now properly weighs different field categories: Basic profile (40%), Professional info (30%), Contact info (15%), Banking info (10%), Legal compliance (5%)
+- **IMPROVED**: Profile completion calculation now triggers automatically on profile updates and includes onboarding completion status at 80% threshold
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

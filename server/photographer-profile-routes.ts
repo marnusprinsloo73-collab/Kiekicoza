@@ -451,4 +451,26 @@ export function registerPhotographerProfileRoutes(app: Express) {
       res.status(500).json({ error: 'Failed to fetch onboarding status' });
     }
   });
+
+  // Recalculate profile completion percentage (for troubleshooting)
+  app.post('/api/photographer-profile/:userId/recalculate', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const completionPercentage = await photographerProfileService.calculateCompletionPercentage(userId);
+      
+      res.json({ 
+        userId, 
+        completionPercentage,
+        message: 'Profile completion percentage recalculated' 
+      });
+    } catch (error) {
+      console.error('Error recalculating profile completion:', error);
+      res.status(500).json({ error: 'Failed to recalculate profile completion' });
+    }
+  });
 }

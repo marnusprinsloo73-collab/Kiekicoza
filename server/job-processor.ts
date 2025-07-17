@@ -324,42 +324,15 @@ export class JobProcessor {
     try {
       const { userId } = jobData;
       
-      // Calculate profile completion percentage - using direct database access
-      const [profile] = await db.select()
-        .from(photographerProfiles)
-        .where(eq(photographerProfiles.userId, userId));
-
-      if (!profile) {
-        return { success: false, error: "Profile not found" };
-      }
-
-      const fields = [
-        'displayName', 'bio', 'location', 'profileImageUrl', 'coverImageUrl',
-        'specialties', 'servicesOffered', 'equipmentList', 'yearsExperience'
-      ];
-
-      let completedFields = 0;
-      fields.forEach(field => {
-        const value = profile[field as keyof typeof profile];
-        if (value && (Array.isArray(value) ? value.length > 0 : true)) {
-          completedFields++;
-        }
-      });
-
-      const completionPercentage = Math.round((completedFields / fields.length) * 100);
-
-      // Update completion percentage - using direct database access for now
-      await db.update(photographerProfiles)
-        .set({ completionPercentage })
-        .where(eq(photographerProfiles.userId, userId));
+      // Use the photographer profile service for consistent calculation
+      const { photographerProfileService } = await import('./photographer-profile-service');
+      const completionPercentage = await photographerProfileService.calculateCompletionPercentage(userId);
 
       return { 
         success: true, 
         data: { 
           userId, 
-          completionPercentage, 
-          completedFields, 
-          totalFields: fields.length 
+          completionPercentage
         } 
       };
     } catch (error) {

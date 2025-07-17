@@ -130,16 +130,35 @@ export class PhotographerProfileService {
       const profile = await this.getProfile(userId);
       if (!profile) return 0;
 
+      // Get user info for basic details
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId)
+      });
+      
+      if (!user) return 0;
+
       const fields = [
-        { key: 'displayName', weight: 10 },
-        { key: 'bio', weight: 15 },
-        { key: 'location', weight: 10 },
-        { key: 'profileImageUrl', weight: 15 },
-        { key: 'coverImageUrl', weight: 10 },
-        { key: 'specialties', weight: 15 },
-        { key: 'servicesOffered', weight: 10 },
-        { key: 'equipmentList', weight: 5 },
-        { key: 'yearsExperience', weight: 10 }
+        // Basic profile info (40%)
+        { key: 'displayName', weight: 10, value: profile.displayName },
+        { key: 'bio', weight: 15, value: profile.bio },
+        { key: 'location', weight: 10, value: profile.location },
+        { key: 'profileImageUrl', weight: 15, value: profile.profileImageUrl },
+        
+        // Professional info (30%)
+        { key: 'specialties', weight: 15, value: profile.specialties },
+        { key: 'yearsExperience', weight: 10, value: profile.yearsExperience },
+        { key: 'servicesOffered', weight: 5, value: profile.servicesOffered },
+        
+        // Contact info (15%)
+        { key: 'phoneNumber', weight: 10, value: profile.phoneNumber },
+        { key: 'whatsappNumber', weight: 5, value: profile.whatsappNumber },
+        
+        // Banking info (10%)
+        { key: 'bankAccountName', weight: 5, value: profile.bankAccountName },
+        { key: 'bankAccountNumber', weight: 5, value: profile.bankAccountNumber },
+        
+        // Legal compliance (5%)
+        { key: 'termsAccepted', weight: 5, value: profile.termsAccepted }
       ];
 
       let completedWeight = 0;
@@ -147,12 +166,16 @@ export class PhotographerProfileService {
 
       fields.forEach(field => {
         totalWeight += field.weight;
-        const value = profile[field.key as keyof PhotographerProfile];
+        const value = field.value;
         
-        if (value) {
+        if (value !== null && value !== undefined) {
           if (Array.isArray(value) && value.length > 0) {
             completedWeight += field.weight;
-          } else if (!Array.isArray(value)) {
+          } else if (typeof value === 'boolean' && value === true) {
+            completedWeight += field.weight;
+          } else if (typeof value === 'string' && value.trim().length > 0) {
+            completedWeight += field.weight;
+          } else if (typeof value === 'number' && value > 0) {
             completedWeight += field.weight;
           }
         }
@@ -160,10 +183,16 @@ export class PhotographerProfileService {
 
       const percentage = Math.round((completedWeight / totalWeight) * 100);
 
-      // Update the stored percentage
+      // Update the stored percentage and set onboarding completion status
+      const isOnboardingComplete = percentage >= 80;
+      
       await db
         .update(photographerProfiles)
-        .set({ completionPercentage: percentage })
+        .set({ 
+          completionPercentage: percentage,
+          onboardingCompleted: isOnboardingComplete,
+          updatedAt: new Date()
+        })
         .where(eq(photographerProfiles.userId, userId));
 
       return percentage;
