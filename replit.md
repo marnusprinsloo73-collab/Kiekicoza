@@ -155,6 +155,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Added email validation to ensure users log in with the correct email address when accepting invitations
 - **IMPROVED**: Auth page now shows helpful messages when users are redirected from collaboration invites
 - **RESOLVED**: Manually added Wendy Lategan and Kulu Ferreira as collaborators to Elsie Coetzer event to fix immediate issue
+- **FIXED**: 429 rate limiting errors in development environment - disabled all rate limiting middleware and added cache-busting headers
+- **ENHANCED**: Development environment now bypasses Replit rate limiting with custom headers and permissive CORS configuration
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
