@@ -21,21 +21,9 @@ const app = express();
 // Trust proxy for proper IP handling in production
 app.set('trust proxy', 1);
 
-// Security middleware - Relaxed for development
+// Security middleware - Disabled CSP for Replit development
 app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://replit.com"], // Allow Replit scripts
-      imgSrc: ["'self'", "data:", "https:", "blob:"],
-      connectSrc: ["'self'", "https:", "wss:", "ws:"], // Allow all HTTPS/WSS connections
-      fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      frameSrc: ["'self'", "https://replit.com"], // Allow Replit frames
-    },
-  },
+  contentSecurityPolicy: false, // Disable CSP in development to avoid Replit conflicts
 }));
 
 // CORS configuration
@@ -58,8 +46,8 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Apply rate limiting to API routes
-app.use('/api/', limiter);
+// Apply rate limiting to API routes (disabled for development)
+// app.use('/api/', limiter);
 
 // Stricter rate limiting for auth routes
 const authLimiter = rateLimit({
@@ -69,7 +57,7 @@ const authLimiter = rateLimit({
   skipSuccessfulRequests: true,
 });
 
-app.use('/api/auth/', authLimiter);
+// app.use('/api/auth/', authLimiter);
 
 // Upload rate limiting
 const uploadLimiter = rateLimit({
@@ -78,7 +66,7 @@ const uploadLimiter = rateLimit({
   message: 'Upload limit exceeded, please try again later.',
 });
 
-app.use('/api/photos/upload', uploadLimiter);
+// app.use('/api/photos/upload', uploadLimiter);
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: false, limit: '10mb' }));
