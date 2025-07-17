@@ -537,7 +537,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .from(eventCollaborators)
       .innerJoin(events, eq(eventCollaborators.eventId, events.id))
       .innerJoin(users, eq(events.organizerId, users.id))
-      .where(eq(eventCollaborators.photographerId, userId.toString()));
+      .where(and(
+        eq(eventCollaborators.photographerId, userId),
+        eq(eventCollaborators.status, "active")
+      ));
 
       // Get events where user is the organizer AND has collaborators
       const organizerEvents = await db.select({
