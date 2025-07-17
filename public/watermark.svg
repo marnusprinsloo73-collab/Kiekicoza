@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background (transparent) -->
+  <rect width="1920" height="1080" fill="transparent"/>
+  
+  <!-- Repeated watermark pattern -->
+  <defs>
+    <pattern id="watermarkPattern" x="0" y="0" width="400" height="300" patternUnits="userSpaceOnUse">
+      <g transform="rotate(-45 200 150)" fill="white" fill-opacity="0.15">
+        <!-- Kieki logo placeholder (camera icon) -->
+        <circle cx="200" cy="120" r="25" fill="none" stroke="white" stroke-width="3" stroke-opacity="0.15"/>
+        <rect x="185" y="105" width="30" height="20" rx="5" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.15"/>
+        <circle cx="200" cy="120" r="12" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.15"/>
+        <rect x="210" y="108" width="8" height="6" rx="2" fill="white" fill-opacity="0.15"/>
+        
+        <!-- Text -->
+        <text x="200" y="155" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="white" fill-opacity="0.15">
+          Kieki Photo Marketplace
+        </text>
+        <text x="200" y="175" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" fill="white" fill-opacity="0.12">
+          kieki.co.za
+        </text>
+      </g>
+    </pattern>
+  </defs>
+  
+  <!-- Apply pattern -->
+  <rect width="1920" height="1080" fill="url(#watermarkPattern)"/>
+  
+  <!-- Additional center watermark -->
+  <g transform="translate(960, 540)" fill="white" fill-opacity="0.08">
+    <!-- Large center camera icon -->
+    <circle cx="0" cy="0" r="50" fill="none" stroke="white" stroke-width="4" stroke-opacity="0.08"/>
+    <rect x="-30" y="-25" width="60" height="40" rx="8" fill="none" stroke="white" stroke-width="3" stroke-opacity="0.08"/>
+    <circle cx="0" cy="0" r="20" fill="none" stroke="white" stroke-width="3" stroke-opacity="0.08"/>
+    <rect x="20" y="-15" width="15" height="10" rx="3" fill="white" fill-opacity="0.08"/>
+    
+    <!-- Large center text -->
+    <text x="0" y="80" font-family="Arial, sans-serif" font-size="36" font-weight="bold" text-anchor="middle" fill="white" fill-opacity="0.1">
+      KIEKI
+    </text>
+    <text x="0" y="110" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" fill="white" fill-opacity="0.08">
+      Photo Marketplace
+    </text>
+  </g>
+</svg>

@@ -5,6 +5,8 @@ import { X, ShoppingCart, Check, Heart, Download, Trash2, ChevronLeft, ChevronRi
 import { useCurrency } from "@/hooks/use-currency";
 import { useToast } from "@/hooks/use-toast";
 import { SocialShare } from "@/components/social-share";
+import { WatermarkedImage } from "@/components/watermarked-image";
+import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Photo, User } from "@shared/schema";
@@ -34,6 +36,8 @@ export function PhotoModal({
   currentIndex = 0,
   onNavigate,
 }: PhotoModalProps) {
+  // Enable screenshot protection
+  useScreenshotProtection(true);
   let metadata: any = {};
   try {
     metadata = photo.metadata ? JSON.parse(photo.metadata) : {};
@@ -311,24 +315,24 @@ export function PhotoModal({
             onTouchEnd={handleTouchEnd}
             onTouchEndCapture={handleSwipeNavigation}
           >
-            <img
+            <div 
               ref={imageRef}
-              src={photo.url}
-              alt={photo.title || 'Event photo'}
-              className={`${isMobile ? 'w-full h-full object-contain' : 'max-w-full max-h-full object-contain rounded-lg shadow-lg'}`}
+              className={`${isMobile ? 'w-full h-full' : 'max-w-full max-h-full'} watermarked-image`}
               style={{
                 transform: `scale(${scale}) translate(${position.x}px, ${position.y}px)`,
                 transition: isDragging || gestureRef.current ? 'none' : 'transform 0.3s ease-out',
                 cursor: isZoomed ? 'grab' : 'default'
               }}
               onDoubleClick={handleDoubleClick}
-            />
-            
-            {/* Watermark Overlay */}
-            <div className={`absolute ${isMobile ? 'inset-0' : 'inset-6'} flex items-center justify-center pointer-events-none`}>
-              <span className={`text-white ${isMobile ? 'text-lg' : 'text-2xl'} font-bold bg-black/30 px-6 py-3 rounded-lg`}>
-                KIEKI PREVIEW
-              </span>
+            >
+              <WatermarkedImage
+                src={photo.url}
+                alt={photo.title || 'Event photo'}
+                className={`${isMobile ? 'w-full h-full object-contain' : 'max-w-full max-h-full object-contain rounded-lg shadow-lg'}`}
+                thumbnailUrl={photo.thumbnailUrl}
+                showWatermark={true}
+                watermarkText="Kieki Photo Marketplace"
+              />
             </div>
 
             {/* Mobile Navigation Arrows */}

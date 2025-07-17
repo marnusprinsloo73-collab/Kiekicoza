@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { ShoppingCart, Plus, Check, Trash2, Edit, Share2 } from "lucide-react";
 import { SocialShare } from "@/components/social-share";
+import { WatermarkedImage } from "@/components/watermarked-image";
+import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useCurrency } from "@/hooks/use-currency";
 import type { Photo } from "@shared/schema";
 
@@ -29,6 +31,9 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const { formatPrice } = useCurrency();
+  
+  // Enable screenshot protection
+  useScreenshotProtection(true);
 
   const getEventShareData = () => {
     if (!eventData) return null;
@@ -103,11 +108,12 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
             onClick={() => handlePhotoClick(photo)}
           >
             <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow aspect-square">
-              <img
+              <WatermarkedImage
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
                 className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                loading="lazy"
+                showWatermark={true}
+                watermarkText="Kieki"
               />
               
               {/* Simplified add to cart button - just orange plus icon */}
@@ -137,11 +143,6 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                   )}
                 </div>
               )}
-
-              {/* Watermark */}
-              <div className="absolute bottom-3 right-3 bg-black/60 text-white text-sm px-3 py-1 rounded">
-                KIEKI PREVIEW
-              </div>
 
               {/* Price Badge */}
               <div className="absolute top-3 left-3">

@@ -157,6 +157,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **RESOLVED**: Manually added Wendy Lategan and Kulu Ferreira as collaborators to Elsie Coetzer event to fix immediate issue
 - **FIXED**: 429 rate limiting errors in development environment - disabled all rate limiting middleware and added cache-busting headers
 - **ENHANCED**: Development environment now bypasses Replit rate limiting with custom headers and permissive CORS configuration
+- **NEW**: Image watermarking system with 50% transparent overlay protecting photos from unauthorized use
+- **NEW**: Screenshot protection system preventing right-click, drag, developer tools, and keyboard shortcuts
+- **NEW**: WatermarkedImage component with built-in protection and copyright warnings
+- **NEW**: useScreenshotProtection hook for comprehensive client-side protection
+- **ENHANCED**: Photo galleries and modal now use watermarked images with brand-consistent protection
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
