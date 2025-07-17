@@ -25,10 +25,7 @@ export default function Auth() {
     const redirect = params.get('redirect');
     
     if (redirect) {
-      // If coming from collaboration invite, add flag to dashboard
-      if (redirect.includes('accept-invite')) {
-        return '/dashboard?from=collaboration-invite';
-      }
+      // Return the actual redirect URL to complete the collaboration flow
       return redirect;
     }
     
@@ -117,6 +114,9 @@ export default function Auth() {
     }
   };
 
+  // Check if coming from collaboration invite
+  const isFromCollaborationInvite = window.location.search.includes('accept-invite');
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
       <Card className="w-full max-w-md mx-auto shadow-lg">
@@ -125,7 +125,14 @@ export default function Auth() {
             Welcome to Kieki
           </CardTitle>
           <CardDescription>
-            Sign in to your account or create a new one
+            {isFromCollaborationInvite ? (
+              <div className="mt-2 p-3 bg-[#F39C12]/10 rounded-lg text-sm">
+                <p className="font-semibold text-[#F39C12]">Collaboration Invitation</p>
+                <p className="text-[#2C3E50] mt-1">Please sign in with the email address that received the invitation</p>
+              </div>
+            ) : (
+              "Sign in to your account or create a new one"
+            )}
           </CardDescription>
         </CardHeader>
 

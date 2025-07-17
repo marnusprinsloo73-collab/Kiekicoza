@@ -47,7 +47,7 @@ export default function AcceptCollaborationInvite() {
     }
   }, [invitationData]);
 
-  // Redirect to auth if not authenticated
+  // Redirect to auth if not authenticated or wrong email
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       toast({
@@ -56,8 +56,25 @@ export default function AcceptCollaborationInvite() {
         variant: "default",
       });
       setLocation('/auth?redirect=' + encodeURIComponent(window.location.pathname));
+    } else if (!loading && isAuthenticated && user && invitationData) {
+      // Check if logged in user's email matches the invited email
+      if (user.email !== invitationData.inviteeEmail) {
+        toast({
+          title: "Wrong Account",
+          description: `This invitation was sent to ${invitationData.inviteeEmail}. Please sign in with that email address.`,
+          variant: "destructive",
+          duration: 8000,
+        });
+        // Sign out current user and redirect to auth
+        setTimeout(() => {
+          // Sign out and redirect to auth with the invitation URL
+          fetch('/api/auth/logout', { method: 'POST' }).then(() => {
+            setLocation('/auth?redirect=' + encodeURIComponent(window.location.pathname));
+          });
+        }, 3000);
+      }
     }
-  }, [loading, isAuthenticated, setLocation, toast]);
+  }, [loading, isAuthenticated, user, invitationData, setLocation, toast]);
 
   const handleAccept = async () => {
     if (!isAuthenticated) {
