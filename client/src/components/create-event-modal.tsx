@@ -33,6 +33,7 @@ interface CreateEventModalProps {
     tags?: string[];
     collaborators?: string[];
     coverImageUrl?: string;
+    defaultPhotoPrice?: string;
   };
   isEditing?: boolean;
 }
@@ -57,6 +58,7 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
     tags: event?.tags || [] as string[],
     coverImage: null as File | null,
     collaborators: event?.collaborators || [] as string[],
+    defaultPhotoPrice: event?.defaultPhotoPrice || "25.00",
   });
 
   const [formData, setFormData] = useState(getInitialFormData());
@@ -326,6 +328,22 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="defaultPhotoPrice">Default Photo Price (R)</Label>
+            <Input
+              id="defaultPhotoPrice"
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.defaultPhotoPrice}
+              onChange={(e) => setFormData(prev => ({ ...prev, defaultPhotoPrice: e.target.value }))}
+              placeholder="25.00"
+            />
+            <p className="text-sm text-[#6C757D] mt-1">
+              This will be the default price for all photos uploaded to this event. Individual photo prices can be adjusted during upload.
+            </p>
           </div>
 
           <div>

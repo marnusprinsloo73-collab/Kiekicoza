@@ -27,6 +27,7 @@ export default function PhotoUpload() {
   const [selectedFolder, setSelectedFolder] = useState<number | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
+  const [customPrice, setCustomPrice] = useState("");
 
   // Fetch event details
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
@@ -222,7 +223,7 @@ export default function PhotoUpload() {
           eventId: parseInt(eventId!),
           folderId: selectedFolder,
           title: file.name.replace(/\.[^/.]+$/, ""), // Remove extension
-          price: "10.00", // Default price
+          price: customPrice || event.defaultPhotoPrice || "25.00", // Use custom price if set, otherwise event default
           tags: [],
           uploaderId: user?.id
         };
@@ -408,6 +409,24 @@ export default function PhotoUpload() {
                       ))}
                     </div>
                   )}
+
+                  {/* Price Override */}
+                  <div className="space-y-2">
+                    <Label htmlFor="customPrice">Photo Price (Optional)</Label>
+                    <Input
+                      id="customPrice"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={customPrice}
+                      onChange={(e) => setCustomPrice(e.target.value)}
+                      placeholder={`Default: R${event.defaultPhotoPrice || "25.00"}`}
+                    />
+                    <p className="text-sm text-[#6C757D]">
+                      Leave empty to use event default price (R{event.defaultPhotoPrice || "25.00"}). 
+                      Set a custom price to override the default for all uploaded photos.
+                    </p>
+                  </div>
 
                   {/* Upload Button */}
                   <Button

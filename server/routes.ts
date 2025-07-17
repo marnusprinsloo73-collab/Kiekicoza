@@ -539,7 +539,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           schoolAffiliation: req.body.schoolAffiliation || null,
           tags: req.body.tags ? JSON.parse(req.body.tags) : [],
           organizerId: userId,
-          coverImageUrl: null
+          coverImageUrl: null,
+          defaultPhotoPrice: req.body.defaultPhotoPrice || '25.00'
         };
         
         // Process cover image if uploaded using cloud storage
@@ -632,7 +633,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           category: req.body.category,
           schoolAffiliation: req.body.schoolAffiliation || null,
           tags: req.body.tags ? JSON.parse(req.body.tags) : [],
-          collaboratorIds: req.body.collaborators ? JSON.parse(req.body.collaborators) : []
+          collaboratorIds: req.body.collaborators ? JSON.parse(req.body.collaborators) : [],
+          defaultPhotoPrice: req.body.defaultPhotoPrice || existingEvent.defaultPhotoPrice
         };
         
         // Process new cover image if uploaded

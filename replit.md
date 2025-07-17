@@ -139,6 +139,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Folder management cleanup - archived duplicate folders and orphaned folder references
 - **IMPROVED**: Folder API now properly filters archived folders, preventing deleted folders from appearing in upload dropdown
 - **FIXED**: Image quality issues - improved Cloudinary quality settings from 'auto:good' to fixed values (85-90) to reduce excessive blur in event images
+- **NEW**: Added price field to create event form - sets default price for all photos in the event
+- **ENHANCED**: Photo upload form now uses event default price and allows override with custom price field
+- **UPDATED**: Database schema with defaultPhotoPrice field for events table (default R25.00)
+- **IMPROVED**: Event creation and update APIs now handle defaultPhotoPrice field for both FormData and JSON requests
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

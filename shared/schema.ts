@@ -180,6 +180,7 @@ export const events = pgTable("events", {
   coverStorageKey: text("cover_storage_key"),
   organizerId: integer("organizer_id").notNull(),
   collaboratorIds: integer("collaborator_ids").array().default([]),
+  defaultPhotoPrice: decimal("default_photo_price", { precision: 10, scale: 2 }).default("25.00"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
