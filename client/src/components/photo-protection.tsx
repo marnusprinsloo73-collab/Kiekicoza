@@ -108,8 +108,9 @@ export const PhotoProtection: React.FC<PhotoProtectionProps> = ({
         left: 0;
         right: 0;
         bottom: 0;
-        background: url('/watermark.svg') repeat;
-        background-size: 400px 300px;
+        background: url('/kieki-watermark.png') repeat;
+        background-size: auto;
+        opacity: 0.5;
         pointer-events: none;
         z-index: 1;
         mix-blend-mode: overlay;

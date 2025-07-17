@@ -194,8 +194,9 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: `url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Cg fill='white' fill-opacity='0.15' transform='rotate(-45 200 150)'%3E%3Ctext x='200' y='140' font-family='Arial, sans-serif' font-size='24' font-weight='bold' text-anchor='middle'%3E${encodeURIComponent(watermarkText)}%3C/text%3E%3Ctext x='200' y='170' font-family='Arial, sans-serif' font-size='16' text-anchor='middle'%3Ekieki.co.za%3C/text%3E%3C/g%3E%3C/svg%3E") repeat`,
-            backgroundSize: '400px 300px',
+            background: `url("/kieki-watermark.png") repeat`,
+            backgroundSize: 'auto',
+            opacity: 0.5,
             mixBlendMode: 'overlay'
           }}
         />
