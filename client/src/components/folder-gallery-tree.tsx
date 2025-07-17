@@ -42,6 +42,8 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hoveredFolderId, setHoveredFolderId] = useState<number | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();

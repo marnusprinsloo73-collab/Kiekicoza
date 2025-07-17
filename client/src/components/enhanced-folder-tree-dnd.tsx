@@ -61,6 +61,8 @@ interface EnhancedFolderTreeDndProps {
 interface TreeNode extends FolderType {
   children?: TreeNode[];
   isExpanded?: boolean;
+  photographer?: { id: number; name: string; email: string } | null;
+  contributors?: Array<{ id: number; name: string; photoCount: number }>;
 }
 
 interface FolderStats {
@@ -79,6 +81,8 @@ interface SortableItemProps {
   onClick: () => void;
   onContextAction: (action: string) => void;
   isPhotographerView: boolean;
+  onHoverFolder?: (folderId: number | null) => void;
+  showContributors?: boolean;
 }
 
 function SortableItem({ 
@@ -90,7 +94,9 @@ function SortableItem({
   onToggle, 
   onClick, 
   onContextAction,
-  isPhotographerView 
+  isPhotographerView,
+  onHoverFolder,
+  showContributors
 }: SortableItemProps) {
   const {
     attributes,
@@ -162,12 +168,37 @@ function SortableItem({
         </div>
 
         {/* Folder Name and Info */}
-        <div className="flex-1 min-w-0">
+        <div 
+          className="flex-1 min-w-0 relative"
+          onMouseEnter={() => onHoverFolder?.(node.id)}
+          onMouseLeave={() => onHoverFolder?.(null)}
+        >
           <div className="flex items-center gap-2">
             <span className="font-medium truncate">{node.name}</span>
             {node.type === 'gallery' && <Badge variant="secondary" className="text-xs">Gallery</Badge>}
             {!node.isPublic && <Badge variant="outline" className="text-xs">Private</Badge>}
           </div>
+          
+          {/* Photographer Contributors Tooltip */}
+          {showContributors && node.contributors && node.contributors.length > 0 && (
+            <div className="absolute left-0 top-full mt-2 z-50 bg-white border rounded-lg shadow-lg p-3 min-w-[200px]">
+              <div className="text-sm font-medium mb-2">Photographers:</div>
+              {node.contributors.map(contributor => (
+                <div key={contributor.id} className="flex justify-between text-sm py-1">
+                  <span>{contributor.name}</span>
+                  <span className="text-muted-foreground">
+                    {contributor.photoCount} photo{contributor.photoCount !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              ))}
+              {node.photographer && (
+                <div className="text-xs text-muted-foreground mt-2 pt-2 border-t">
+                  Created by: {node.photographer.name}
+                </div>
+              )}
+            </div>
+          )}
+          
           {stats && (
             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
               {stats.photoCount > 0 && (
@@ -240,6 +271,9 @@ export function EnhancedFolderTreeDnd({
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
   const [folderStats, setFolderStats] = useState<Map<number, FolderStats>>(new Map());
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [filterType, setFilterType] = useState<"all" | "folder" | "gallery">("all");
+  const [filterPhotographerId, setFilterPhotographerId] = useState<number | null>(null);
+  const [hoveredFolderId, setHoveredFolderId] = useState<number | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -252,9 +286,18 @@ export function EnhancedFolderTreeDnd({
     })
   );
 
-  // Fetch all folders for the event
+  // Fetch all folders for the event with filters
   const { data: allFolders = [], isLoading } = useQuery<FolderType[]>({
-    queryKey: [`/api/events/${eventId}/folders`],
+    queryKey: [`/api/events/${eventId}/folders`, searchQuery, filterType, filterPhotographerId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('search', searchQuery);
+      if (filterType !== 'all') params.append('type', filterType);
+      if (filterPhotographerId) params.append('photographerId', filterPhotographerId.toString());
+      
+      const response = await apiRequest("GET", `/api/events/${eventId}/folders?${params.toString()}`);
+      return response.json();
+    },
     enabled: !!eventId,
   });
 
@@ -427,6 +470,24 @@ export function EnhancedFolderTreeDnd({
       loadStats();
     }
   }, [allFolders]);
+
+  // Build folder path helper
+  const buildFolderPath = (folderId: number, folders: FolderType[]): string => {
+    const folder = folders.find(f => f.id === folderId);
+    if (!folder) return "";
+    
+    const path: string[] = [folder.name];
+    let currentParentId = folder.parentFolderId;
+    
+    while (currentParentId) {
+      const parent = folders.find(f => f.id === currentParentId);
+      if (!parent) break;
+      path.unshift(parent.name);
+      currentParentId = parent.parentFolderId;
+    }
+    
+    return path.join(" / ");
+  };
 
   // Build tree structure from flat folder list
   const buildTree = (folders: FolderType[]): TreeNode[] => {
@@ -643,6 +704,8 @@ export function EnhancedFolderTreeDnd({
           onClick={() => handleNodeClick(node, currentPath)}
           onContextAction={(action) => handleContextAction(action, node)}
           isPhotographerView={isPhotographerView}
+          onHoverFolder={setHoveredFolderId}
+          showContributors={hoveredFolderId === node.id}
         />
         
         {/* Render Children */}
@@ -684,16 +747,54 @@ export function EnhancedFolderTreeDnd({
             />
           </div>
           
+          {/* Filter Options */}
+          <Select value={filterType} onValueChange={(value: "all" | "folder" | "gallery") => setFilterType(value)}>
+            <SelectTrigger className="w-[120px]">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="folder">Folders</SelectItem>
+              <SelectItem value="gallery">Galleries</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          {/* Photographer Filter */}
+          {allFolders.length > 0 && (
+            <Select 
+              value={filterPhotographerId?.toString() || "all"} 
+              onValueChange={(value) => setFilterPhotographerId(value === "all" ? null : parseInt(value))}
+            >
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Photographer" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Photographers</SelectItem>
+                {Array.from(new Set(allFolders
+                  .filter(f => f.photographerId)
+                  .map(f => f.photographerId)))
+                  .map(photographerId => {
+                    const photographer = allFolders.find(f => f.photographerId === photographerId)?.photographer;
+                    return photographer ? (
+                      <SelectItem key={photographerId} value={photographerId.toString()}>
+                        {photographer.name}
+                      </SelectItem>
+                    ) : null;
+                  })
+                  .filter(Boolean)}
+              </SelectContent>
+            </Select>
+          )}
+          
           {isPhotographerView && (
-            <>
-              <Dialog open={showCreateDialog} onOpenChange={(open) => !open && closeDialog()}>
-                <DialogTrigger asChild>
-                  <Button size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Folder
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
+            <Dialog open={showCreateDialog} onOpenChange={(open) => !open && closeDialog()}>
+              <DialogTrigger asChild>
+                <Button size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Folder
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
                   <DialogHeader>
                     <DialogTitle>{editingFolder ? 'Edit Folder' : 'Create New Folder'}</DialogTitle>
                   </DialogHeader>
@@ -770,9 +871,48 @@ export function EnhancedFolderTreeDnd({
                 </div>
               </DialogContent>
             </Dialog>
-            </>
           )}
         </div>
+
+        {/* Search Results */}
+        {searchQuery && filteredFolders.length > 0 && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Search Results ({filteredFolders.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {filteredFolders.slice(0, 10).map(folder => (
+                  <div 
+                    key={folder.id} 
+                    className="flex items-center justify-between p-2 rounded hover:bg-muted cursor-pointer"
+                    onClick={() => {
+                      onSelectFolder?.(folder);
+                      setSearchQuery("");
+                    }}
+                  >
+                    <div className="flex items-center gap-2 flex-1">
+                      {folder.type === 'gallery' ? (
+                        <Camera className="h-4 w-4 text-blue-500" />
+                      ) : (
+                        <Folder className="h-4 w-4 text-amber-500" />
+                      )}
+                      <div className="flex-1">
+                        <div className="font-medium">{folder.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {buildFolderPath(folder.id, allFolders)}
+                        </div>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      {folder.type}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Breadcrumbs */}
         {showBreadcrumbs && breadcrumbPath.length > 0 && (

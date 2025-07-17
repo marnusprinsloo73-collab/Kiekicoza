@@ -1068,11 +1068,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const includeArchived = req.query.includeArchived === 'true';
-      const folders = await storage.getEventFolders(eventId, includeArchived);
+      const searchQuery = req.query.search as string;
+      const filterType = req.query.type as string;
+      const filterPhotographerId = req.query.photographerId ? parseInt(req.query.photographerId as string) : undefined;
+      
+      let folders = await storage.getEventFolders(eventId, includeArchived);
+      
+      // Apply filters
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        folders = folders.filter(folder => 
+          folder.name.toLowerCase().includes(query) ||
+          (folder.description && folder.description.toLowerCase().includes(query))
+        );
+      }
+      
+      if (filterType) {
+        folders = folders.filter(folder => folder.type === filterType);
+      }
+      
+      if (filterPhotographerId) {
+        folders = folders.filter(folder => folder.photographerId === filterPhotographerId);
+      }
       
       // Fetch preview photos for each folder (first 4 photos)
       const foldersWithPreviews = await Promise.all(folders.map(async (folder) => {
         try {
+          // Get preview photos
           const previewPhotos = await db.select({
             id: photos.id,
             thumbnailUrl: photos.thumbnailUrl,
@@ -1083,15 +1105,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .where(eq(photos.folderId, folder.id))
           .limit(4);
           
+          // Get photographer info if available
+          let photographer = null;
+          if (folder.photographerId) {
+            const photographerResult = await db.select({
+              id: users.id,
+              name: users.name,
+              email: users.email
+            })
+            .from(users)
+            .where(eq(users.id, folder.photographerId))
+            .limit(1);
+            
+            photographer = photographerResult[0] || null;
+          }
+          
+          // Get contributor photographers (who have uploaded photos to this folder)
+          const contributors = await db.selectDistinct({
+            id: users.id,
+            name: users.name,
+            photoCount: sql<number>`COUNT(${photos.id})::int`
+          })
+          .from(photos)
+          .innerJoin(users, eq(photos.uploaderId, users.id))
+          .where(eq(photos.folderId, folder.id))
+          .groupBy(users.id, users.name);
+          
           return {
             ...folder,
-            previewPhotos
+            previewPhotos,
+            photographer,
+            contributors
           };
         } catch (error) {
           console.error(`Failed to fetch preview photos for folder ${folder.id}:`, error);
           return {
             ...folder,
-            previewPhotos: []
+            previewPhotos: [],
+            photographer: null,
+            contributors: []
           };
         }
       }));
