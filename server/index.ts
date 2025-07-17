@@ -21,19 +21,19 @@ const app = express();
 // Trust proxy for proper IP handling in production
 app.set('trust proxy', 1);
 
-// Security middleware
+// Security middleware - Relaxed for development
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Note: Remove 'unsafe-eval' in production
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://replit.com"], // Allow Replit scripts
       imgSrc: ["'self'", "data:", "https:", "blob:"],
-      connectSrc: ["'self'", "https://api.cloudinary.com", "wss:"],
+      connectSrc: ["'self'", "https:", "wss:", "ws:"], // Allow all HTTPS/WSS connections
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      frameSrc: ["'self'", "https://replit.com"], // Allow Replit frames
     },
   },
 }));
@@ -49,10 +49,10 @@ app.use(cors({
 // Compression middleware
 app.use(compression());
 
-// Rate limiting
+// Rate limiting - Increased limits for development
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: 500, // Limit each IP to 500 requests per windowMs (increased from 100)
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
