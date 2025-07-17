@@ -1169,7 +1169,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: req.body.name,
         description: req.body.description,
         isPublic: req.body.isPublic,
-        isPrivate: req.body.isPrivate
+        isPrivate: req.body.isPrivate,
+        type: req.body.type,
+        parentFolderId: req.body.parentFolderId !== undefined ? req.body.parentFolderId : folder.parentFolderId
       };
 
       const updatedFolder = await storage.updateFolder(folderId, updateData);

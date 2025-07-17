@@ -201,6 +201,10 @@ function SortableItem({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onContextAction('edit')}>
+                <Edit3 className="h-4 w-4 mr-2" />
+                Edit
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onContextAction('duplicate')}>
                 <Copy className="h-4 w-4 mr-2" />
                 Duplicate
@@ -229,6 +233,7 @@ export function EnhancedFolderTreeDnd({
   const [selectedPath, setSelectedPath] = useState<number[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<FolderType | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderDescription, setNewFolderDescription] = useState("");
   const [newFolderType, setNewFolderType] = useState<"folder" | "gallery">("folder");
@@ -286,6 +291,7 @@ export function EnhancedFolderTreeDnd({
       });
       queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
       setShowCreateDialog(false);
+      setEditingFolder(null);
       setNewFolderName("");
       setNewFolderDescription("");
       setNewFolderType("folder");
@@ -295,6 +301,42 @@ export function EnhancedFolderTreeDnd({
       toast({
         title: "Error",
         description: "Failed to create folder. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Update folder mutation
+  const updateFolderMutation = useMutation({
+    mutationFn: async ({ folderId, data }: { 
+      folderId: number;
+      data: { 
+        name: string; 
+        description?: string; 
+        type?: "folder" | "gallery";
+        parentFolderId?: number | null;
+      }
+    }) => {
+      const response = await apiRequest("PUT", `/api/folders/${folderId}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Updated Successfully",
+        description: "Folder has been updated."
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
+      setShowCreateDialog(false);
+      setEditingFolder(null);
+      setNewFolderName("");
+      setNewFolderDescription("");
+      setNewFolderType("folder");
+      setParentFolderId(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update folder. Please try again.",
         variant: "destructive"
       });
     }
@@ -446,7 +488,7 @@ export function EnhancedFolderTreeDnd({
     }
   };
 
-  const handleCreateFolder = () => {
+  const handleSaveFolder = () => {
     if (!newFolderName.trim()) {
       toast({
         title: "Validation Error",
@@ -456,17 +498,52 @@ export function EnhancedFolderTreeDnd({
       return;
     }
 
-    createFolderMutation.mutate({
-      name: newFolderName.trim(),
-      description: newFolderDescription.trim() || undefined,
-      type: newFolderType,
-      eventId,
-      parentFolderId: parentFolderId || undefined
-    });
+    if (editingFolder) {
+      // Update existing folder
+      updateFolderMutation.mutate({
+        folderId: editingFolder.id,
+        data: {
+          name: newFolderName.trim(),
+          description: newFolderDescription.trim() || undefined,
+          type: newFolderType,
+          parentFolderId: parentFolderId
+        }
+      });
+    } else {
+      // Create new folder
+      createFolderMutation.mutate({
+        name: newFolderName.trim(),
+        description: newFolderDescription.trim() || undefined,
+        type: newFolderType,
+        eventId,
+        parentFolderId: parentFolderId || undefined
+      });
+    }
+  };
+
+  const openEditDialog = (folder: FolderType) => {
+    setEditingFolder(folder);
+    setNewFolderName(folder.name);
+    setNewFolderDescription(folder.description || "");
+    setNewFolderType(folder.type);
+    setParentFolderId(folder.parentFolderId);
+    setShowCreateDialog(true);
+  };
+
+  const closeDialog = () => {
+    setShowCreateDialog(false);
+    setEditingFolder(null);
+    setNewFolderName("");
+    setNewFolderDescription("");
+    setNewFolderType("folder");
+    setParentFolderId(null);
   };
 
   const handleContextAction = (action: string, folder: TreeNode) => {
     switch (action) {
+      case 'edit':
+        openEditDialog(folder);
+        break;
       case 'duplicate':
         duplicateFolderMutation.mutate({ folderId: folder.id });
         break;
@@ -606,17 +683,18 @@ export function EnhancedFolderTreeDnd({
           </div>
           
           {isPhotographerView && (
-            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-              <DialogTrigger asChild>
-                <Button size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Folder
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Folder</DialogTitle>
-                </DialogHeader>
+            <>
+              <Dialog open={showCreateDialog} onOpenChange={(open) => !open && closeDialog()}>
+                <DialogTrigger asChild>
+                  <Button size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Folder
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{editingFolder ? 'Edit Folder' : 'Create New Folder'}</DialogTitle>
+                  </DialogHeader>
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="folderName">Name</Label>
@@ -662,26 +740,35 @@ export function EnhancedFolderTreeDnd({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Root Level</SelectItem>
-                        {allFolders.filter(f => f.type === 'folder').map(folder => (
-                          <SelectItem key={folder.id} value={folder.id.toString()}>
-                            {folder.path || folder.name}
-                          </SelectItem>
-                        ))}
+                        {allFolders
+                          .filter(f => f.type === 'folder' && f.id !== editingFolder?.id)
+                          .map(folder => (
+                            <SelectItem key={folder.id} value={folder.id.toString()}>
+                              {folder.path || folder.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+                    <Button variant="outline" onClick={closeDialog}>
                       Cancel
                     </Button>
-                    <Button onClick={handleCreateFolder} disabled={createFolderMutation.isPending}>
-                      {createFolderMutation.isPending ? "Creating..." : "Create"}
+                    <Button 
+                      onClick={handleSaveFolder} 
+                      disabled={createFolderMutation.isPending || updateFolderMutation.isPending}
+                    >
+                      {editingFolder ? 
+                        (updateFolderMutation.isPending ? "Updating..." : "Update") : 
+                        (createFolderMutation.isPending ? "Creating..." : "Create")
+                      }
                     </Button>
                   </div>
                 </div>
               </DialogContent>
             </Dialog>
+            </>
           )}
         </div>
 
