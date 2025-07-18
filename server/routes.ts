@@ -36,7 +36,18 @@ import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
 
 const upload = multer({
-  dest: 'uploads/',
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+      // Keep original filename with timestamp to prevent collisions
+      const timestamp = Date.now();
+      const originalName = file.originalname;
+      const safeName = `${timestamp}-${originalName}`;
+      cb(null, safeName);
+    }
+  }),
   limits: {
     fileSize: 25 * 1024 * 1024, // 25MB limit
   },
@@ -872,6 +883,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!file) {
         return res.status(400).json({ error: "No photo uploaded" });
       }
+
+      console.log('📁 File received by upload route:', {
+        originalname: file.originalname,
+        filename: file.filename,
+        path: file.path,
+        size: file.size,
+        mimetype: file.mimetype
+      });
 
       const userId = req.session.userId!;
       

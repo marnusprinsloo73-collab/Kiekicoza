@@ -60,12 +60,18 @@ export class CloudinaryStorageService {
       mimetype: file.mimetype,
       size: file.size,
       hasPath: !!file.path,
-      hasBuffer: !!file.buffer
+      hasBuffer: !!file.buffer,
+      filePath: file.path
     });
 
     // Check if file exists
     if (!file) {
       throw new Error('No file provided');
+    }
+
+    // Additional validation for file path
+    if (!file.path && !file.buffer) {
+      throw new Error('No file data available for upload');
     }
 
     try {
@@ -76,10 +82,20 @@ export class CloudinaryStorageService {
       let processedFilePath = file.path;
       let shouldCleanup = false;
 
+      // Verify file exists at the specified path
+      if (processedFilePath && !fs.existsSync(processedFilePath)) {
+        console.error('File not found at path:', processedFilePath);
+        throw new Error(`Input file is missing: ${processedFilePath}`);
+      }
+
       // Convert HEIC to JPEG if needed
       if (['.heic', '.heif'].includes(fileExtension)) {
-        const jpegPath = file.path.replace(/\.(heic|heif)$/i, '.jpg');
-        await sharp(file.path)
+        if (!processedFilePath) {
+          throw new Error('HEIC/HEIF conversion requires file path');
+        }
+        
+        const jpegPath = processedFilePath.replace(/\.(heic|heif)$/i, '.jpg');
+        await sharp(processedFilePath)
           .jpeg({ quality: 90 })
           .toFile(jpegPath);
         
@@ -91,7 +107,11 @@ export class CloudinaryStorageService {
       const publicId = `kieki/${type}s/${timestamp}-${randomSuffix}`;
 
       // Upload main image to Cloudinary
-      console.log('Uploading to Cloudinary:', { processedFilePath, publicId });
+      console.log('Uploading to Cloudinary:', { 
+        processedFilePath, 
+        publicId, 
+        fileExists: processedFilePath ? fs.existsSync(processedFilePath) : false 
+      });
       
       let uploadResult;
       if (processedFilePath && fs.existsSync(processedFilePath)) {

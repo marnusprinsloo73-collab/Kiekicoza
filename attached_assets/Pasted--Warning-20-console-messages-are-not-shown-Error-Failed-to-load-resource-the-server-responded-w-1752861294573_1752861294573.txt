@@ -1,0 +1,21 @@
+[Warning] 20 console messages are not shown.
+[Error] Failed to load resource: the server responded with a status of 500 () (upload, line 0)
+[Error] Failed to upload tempImageoMh0vS.heic: – Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/a752112fcb2c5060a9cf222bc98fca27"}
+Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/a752112fcb2c5060a9cf222bc98fca27"}
+	(anonymous function) (index-DwNAo0dm.js:680:37574)
+[Error] Failed to upload tempImageoMh0vS.heic: – "Upload failed (500): {\"error\":\"Failed to upload photo\",\"details\":\"Input file is missing: uploads/a752112fcb2c5060a9cf222bc98fca27\"}"
+	(anonymous function) (index-DwNAo0dm.js:680:38129)
+[Log] Uploading file 4/34: tempImageC4MkCq.heic (index-DwNAo0dm.js, line 680)
+[Error] Failed to load resource: the server responded with a status of 500 () (upload, line 0)
+[Error] Failed to upload tempImageC4MkCq.heic: – Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/766cac94c382d95b494252a7b0f5d182"}
+Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/766cac94c382d95b494252a7b0f5d182"}
+	(anonymous function) (index-DwNAo0dm.js:680:37574)
+[Error] Failed to upload tempImageC4MkCq.heic: – "Upload failed (500): {\"error\":\"Failed to upload photo\",\"details\":\"Input file is missing: uploads/766cac94c382d95b494252a7b0f5d182\"}"
+	(anonymous function) (index-DwNAo0dm.js:680:38129)
+[Log] Uploading file 5/34: tempImagekEwtWo.heic (index-DwNAo0dm.js, line 680)
+[Error] Failed to load resource: the server responded with a status of 500 () (upload, line 0)
+[Error] Failed to upload tempImagekEwtWo.heic: – Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/00449ca6de8c1c2a9de14ee01fca4eff"}
+Error: Upload failed (500): {"error":"Failed to upload photo","details":"Input file is missing: uploads/00449ca6de8c1c2a9de14ee01fca4eff"}
+	(anonymous function) (index-DwNAo0dm.js:680:37574)
+[Error] Failed to upload tempImagekEwtWo.heic: – "Upload failed (500): {\"error\":\"Failed to upload photo\",\"details\":\"Input file is missing: uploads/00449ca6de8c1c2a9de14ee01fca4eff\"}"
+	(anonymous function) (index-DwNAo0dm.js:680:38129)
