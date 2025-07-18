@@ -116,9 +116,16 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 watermarkText="Kieki"
               />
               
-              {/* Simplified add to cart button - just orange plus icon */}
+              {/* Price Badge - moved to bottom */}
+              <div className="absolute bottom-3 left-3">
+                <Badge className="bg-white text-[#2C3E50] shadow-sm text-sm px-3 py-1">
+                  {formatPrice(parseFloat(photo.price))}
+                </Badge>
+              </div>
+
+              {/* Add to cart button - moved to bottom */}
               {!isPhotographerView && (
-                <div className="absolute top-3 right-3 z-10">
+                <div className="absolute bottom-3 right-3 z-10">
                   {isInCart(photo.id) ? (
                     <div className="flex gap-2">
                       <button
@@ -143,13 +150,6 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                   )}
                 </div>
               )}
-
-              {/* Price Badge */}
-              <div className="absolute top-3 left-3">
-                <Badge className="bg-white text-[#2C3E50] shadow-sm text-sm px-3 py-1">
-                  {formatPrice(parseFloat(photo.price))}
-                </Badge>
-              </div>
 
               {/* Photographer Controls */}
               {isPhotographerView && (

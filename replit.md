@@ -194,6 +194,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Enhanced watermark visibility with larger text, better opacity (60%), and subtle stroke outline for contrast (July 18, 2025)
 - **UPDATED**: Watermark text changed to "kieki.co.za" with denser coverage (60px x 30px tiles) for maximum protection (July 18, 2025)
 - **ENHANCED**: Maximum density watermark with 30px x 15px tiles and doubled font size (32px) for comprehensive brand protection (July 18, 2025)
+- **IMPROVED**: Moved price badges and add-to-cart buttons from top to bottom of photo gallery images for better visual design (July 18, 2025)
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
