@@ -82,10 +82,10 @@ export class CloudinaryStorageService {
       let processedFilePath = file.path;
       let shouldCleanup = false;
 
-      // Verify file exists at the specified path
+      // Verify file exists at the specified path (only if we have a path)
       if (processedFilePath && !fs.existsSync(processedFilePath)) {
-        console.error('File not found at path:', processedFilePath);
-        throw new Error(`Input file is missing: ${processedFilePath}`);
+        console.error('File not found at path, trying buffer upload:', processedFilePath);
+        processedFilePath = null; // Fall back to buffer upload
       }
 
       // Convert HEIC to JPEG if needed
@@ -156,14 +156,35 @@ export class CloudinaryStorageService {
       // Create thumbnail
       let thumbnailResult = null;
       if (type === 'photo') {
-        thumbnailResult = await cloudinary.uploader.upload(processedFilePath, {
-          public_id: `${publicId}_thumb`,
-          folder: `kieki/${type}s/thumbnails`,
-          resource_type: 'image',
-          transformation: [
-            { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
-          ]
-        });
+        if (processedFilePath && fs.existsSync(processedFilePath)) {
+          // Use file path for thumbnail creation
+          thumbnailResult = await cloudinary.uploader.upload(processedFilePath, {
+            public_id: `${publicId}_thumb`,
+            folder: `kieki/${type}s/thumbnails`,
+            resource_type: 'image',
+            transformation: [
+              { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
+            ]
+          });
+        } else if (file.buffer) {
+          // Use buffer for thumbnail creation
+          thumbnailResult = await new Promise((resolve, reject) => {
+            cloudinary.uploader.upload_stream(
+              {
+                public_id: `${publicId}_thumb`,
+                folder: `kieki/${type}s/thumbnails`,
+                resource_type: 'image',
+                transformation: [
+                  { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
+                ]
+              },
+              (error, result) => {
+                if (error) reject(error);
+                else resolve(result);
+              }
+            ).end(file.buffer);
+          });
+        }
       }
 
       // Clean up local files

@@ -889,7 +889,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filename: file.filename,
         path: file.path,
         size: file.size,
-        mimetype: file.mimetype
+        mimetype: file.mimetype,
+        hasBuffer: !!file.buffer,
+        fileExists: file.path ? fs.existsSync(file.path) : false
       });
 
       const userId = req.session.userId!;
