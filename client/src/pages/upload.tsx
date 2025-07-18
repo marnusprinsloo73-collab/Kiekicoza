@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Upload as UploadIcon, FolderIcon, Image } from "lucide-react";
+import { Upload as UploadIcon } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { HierarchicalFolderSelector } from "@/components/hierarchical-folder-selector";
 import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 
 export default function Upload() {
@@ -25,8 +26,7 @@ export default function Upload() {
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [failedUploads, setFailedUploads] = useState<{file: File, error: string}[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const [showNewFolder, setShowNewFolder] = useState(false);
+
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -60,55 +60,7 @@ export default function Upload() {
     enabled: !!selectedEventId,
   });
 
-  // Build hierarchical tree structure from flat folder list
-  const buildTree = (folders: Folder[]): (Folder & { children: Folder[] })[] => {
-    const folderMap = new Map<number, Folder & { children: Folder[] }>();
-    const rootNodes: (Folder & { children: Folder[] })[] = [];
 
-    // Create nodes with children array
-    folders.forEach(folder => {
-      folderMap.set(folder.id, { ...folder, children: [] });
-    });
-
-    // Build hierarchy
-    folders.forEach(folder => {
-      const node = folderMap.get(folder.id)!;
-      if (folder.parentFolderId) {
-        const parent = folderMap.get(folder.parentFolderId);
-        if (parent) {
-          parent.children.push(node);
-        }
-      } else {
-        rootNodes.push(node);
-      }
-    });
-
-    // Sort nodes at each level
-    const sortNodes = (nodes: (Folder & { children: Folder[] })[]) => {
-      nodes.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-      nodes.forEach(node => sortNodes(node.children));
-    };
-    
-    sortNodes(rootNodes);
-    return rootNodes;
-  };
-
-  // Flatten tree for dropdown display with proper indentation
-  const flattenTree = (nodes: (Folder & { children: Folder[] })[], depth = 0): Array<Folder & { displayDepth: number }> => {
-    const result: Array<Folder & { displayDepth: number }> = [];
-    
-    nodes.forEach(node => {
-      result.push({ ...node, displayDepth: depth });
-      if (node.children.length > 0) {
-        result.push(...flattenTree(node.children, depth + 1));
-      }
-    });
-    
-    return result;
-  };
-
-  const folderTree = buildTree(folders);
-  const flattenedFolders = flattenTree(folderTree);
 
   const createFolderMutation = useMutation({
     mutationFn: async (folderData: InsertFolder) => {
@@ -117,8 +69,6 @@ export default function Upload() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
-      setNewFolderName("");
-      setShowNewFolder(false);
       toast({
         title: "Success",
         description: "Folder created successfully",
@@ -160,17 +110,16 @@ export default function Upload() {
     },
   });
 
-  const handleCreateFolder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newFolderName.trim() || !selectedEventId) return;
+  const handleCreateFolder = async (name: string, parentId?: number) => {
+    if (!name.trim() || !selectedEventId) return;
 
     createFolderMutation.mutate({
-      name: newFolderName.trim(),
+      name: name.trim(),
       eventId: parseInt(selectedEventId),
-      parentFolderId: null,
-      type: "folder",
+      parentFolderId: parentId || null,
+      type: "gallery",
       isPublic: true,
-      depth: 0,
+      depth: parentId ? 1 : 0,
       path: "",
       sortOrder: 0
     });
@@ -352,80 +301,14 @@ export default function Upload() {
             {/* Folder Selection */}
             {selectedEventId && (
               <div className="space-y-2">
-                <Label htmlFor="folder">Upload to Folder</Label>
-                <div className="flex gap-2">
-                  <Select value={selectedFolderId} onValueChange={setSelectedFolderId}>
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="Choose a folder (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {flattenedFolders.map((folder) => (
-                        <SelectItem key={folder.id} value={folder.id.toString()}>
-                          <div className="flex items-center gap-2">
-                            {/* Hierarchical indentation */}
-                            {folder.displayDepth > 0 && (
-                              <div 
-                                className="flex shrink-0" 
-                                style={{ width: `${folder.displayDepth * 20}px` }}
-                              >
-                                {Array.from({ length: folder.displayDepth }).map((_, i) => (
-                                  <div key={i} className="w-full border-l-2 border-gray-200" />
-                                ))}
-                              </div>
-                            )}
-                            {/* Folder/Gallery icon */}
-                            {folder.type === 'gallery' ? (
-                              <Image className="w-4 h-4 text-blue-500 shrink-0" />
-                            ) : (
-                              <FolderIcon className="w-4 h-4 text-yellow-500 shrink-0" />
-                            )}
-                            {/* Folder name */}
-                            <span className={`${folder.type === 'gallery' ? 'text-blue-600 font-medium' : ''} truncate`}>
-                              {folder.name}
-                            </span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowNewFolder(true)}
-                    className="px-3"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-
-                {/* New Folder Form */}
-                {showNewFolder && (
-                  <form onSubmit={handleCreateFolder} className="flex gap-2">
-                    <Input
-                      value={newFolderName}
-                      onChange={(e) => setNewFolderName(e.target.value)}
-                      placeholder="Folder name"
-                      className="flex-1"
-                    />
-                    <Button
-                      type="submit"
-                      disabled={createFolderMutation.isPending}
-                      className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-                    >
-                      Create
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setShowNewFolder(false);
-                        setNewFolderName("");
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  </form>
-                )}
+                <HierarchicalFolderSelector
+                  folders={folders}
+                  selectedFolderId={selectedFolderId ? parseInt(selectedFolderId) : null}
+                  onFolderSelect={(folderId) => setSelectedFolderId(folderId?.toString() || "")}
+                  onCreateFolder={handleCreateFolder}
+                  eventId={selectedEventId}
+                  showCreateNew={true}
+                />
               </div>
             )}
 

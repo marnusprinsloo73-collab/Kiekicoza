@@ -12,6 +12,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { formatFileSize } from "@/lib/utils";
+import { HierarchicalFolderSelector } from "@/components/hierarchical-folder-selector";
 import type { Event, Folder, InsertPhoto, InsertFolder } from "@shared/schema";
 
 export default function PhotoUpload() {
@@ -178,16 +179,16 @@ export default function PhotoUpload() {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleCreateFolder = async () => {
-    if (!newFolderName.trim() || !eventId) return;
+  const handleCreateFolder = async (name: string, parentId?: number) => {
+    if (!name.trim() || !eventId) return;
     
     await createFolderMutation.mutateAsync({
-      name: newFolderName.trim(),
+      name: name.trim(),
       eventId: parseInt(eventId),
-      parentFolderId: null,
-      type: "folder",
+      parentFolderId: parentId || null,
+      type: "gallery",
       isPublic: true,
-      depth: 0,
+      depth: parentId ? 1 : 0,
       path: "",
       sortOrder: 0
     });
@@ -274,62 +275,14 @@ export default function PhotoUpload() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Folder Selection */}
           <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Select Folder</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {folders.map((folder: Folder) => (
-                    <Button
-                      key={folder.id}
-                      variant={selectedFolder === folder.id ? "default" : "outline"}
-                      className="w-full justify-start"
-                      onClick={() => setSelectedFolder(folder.id)}
-                    >
-                      {folder.name}
-                    </Button>
-                  ))}
-                  
-                  {!showNewFolder ? (
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start text-[#F39C12]"
-                      onClick={() => setShowNewFolder(true)}
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Create New Folder
-                    </Button>
-                  ) : (
-                    <div className="space-y-2">
-                      <Input
-                        placeholder="Folder name"
-                        value={newFolderName}
-                        onChange={(e) => setNewFolderName(e.target.value)}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          onClick={handleCreateFolder}
-                          disabled={createFolderMutation.isPending || !newFolderName.trim()}
-                          className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-                        >
-                          {createFolderMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Create
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setShowNewFolder(false)}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <HierarchicalFolderSelector
+              folders={folders}
+              selectedFolderId={selectedFolder}
+              onFolderSelect={setSelectedFolder}
+              onCreateFolder={handleCreateFolder}
+              eventId={eventId}
+              showCreateNew={true}
+            />
           </div>
 
           {/* File Upload */}
