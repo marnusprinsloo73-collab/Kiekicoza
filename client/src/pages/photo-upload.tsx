@@ -272,7 +272,7 @@ export default function PhotoUpload() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Folder Selection */}
           <div className="lg:col-span-1">
             <HierarchicalFolderSelector
@@ -286,7 +286,7 @@ export default function PhotoUpload() {
           </div>
 
           {/* File Upload */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-1">
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Upload Photos</CardTitle>
