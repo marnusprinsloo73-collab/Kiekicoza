@@ -165,6 +165,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Folder-specific upload functionality - upload icons on folder cards allow direct uploading to specific folders
 - **ENHANCED**: FolderUploadModal component with pre-populated folder selection and event default pricing
 - **IMPROVED**: Upload workflow streamlined for photographers - click upload icon next to folder name to upload directly
+- **UPDATED**: File size limit increased from 10MB to 25MB across all upload endpoints (July 18, 2025)
+- **ENHANCED**: Cloudinary configuration updated to support 25MB file uploads with max_file_size parameter
+- **IMPROVED**: Express body parser limits increased to 25MB for JSON and URL-encoded data
+- **CONFIRMED**: All multer configurations (main routes, photographer routes, profile routes) now support 25MB files
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

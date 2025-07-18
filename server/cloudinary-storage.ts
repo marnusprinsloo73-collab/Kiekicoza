@@ -121,6 +121,7 @@ export class CloudinaryStorageService {
           resource_type: 'image',
           quality: 85,
           fetch_format: 'auto',
+          max_file_size: 25000000, // 25MB in bytes
           transformation: type === 'cover' ? [
             { width: 1200, height: 800, crop: 'fill', quality: 90 }
           ] : [
@@ -137,6 +138,7 @@ export class CloudinaryStorageService {
               resource_type: 'image',
               quality: 85,
               fetch_format: 'auto',
+              max_file_size: 25000000, // 25MB in bytes
               transformation: type === 'cover' ? [
                 { width: 1200, height: 800, crop: 'fill', quality: 90 }
               ] : [
@@ -162,6 +164,7 @@ export class CloudinaryStorageService {
             public_id: `${publicId}_thumb`,
             folder: `kieki/${type}s/thumbnails`,
             resource_type: 'image',
+            max_file_size: 25000000, // 25MB in bytes
             transformation: [
               { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
             ]
@@ -174,6 +177,7 @@ export class CloudinaryStorageService {
                 public_id: `${publicId}_thumb`,
                 folder: `kieki/${type}s/thumbnails`,
                 resource_type: 'image',
+                max_file_size: 25000000, // 25MB in bytes
                 transformation: [
                   { width: 300, height: 300, crop: 'fill', quality: 'auto:eco' }
                 ]
