@@ -83,6 +83,17 @@ export function PhotoModal({
     }
   }, [isOpen, photo.id]);
 
+  // Navigation functions
+  const navigateToPhoto = useCallback((direction: 'next' | 'prev') => {
+    if (!photos.length || !onNavigate) return;
+    
+    const newIndex = direction === 'next' 
+      ? (currentIndex + 1) % photos.length
+      : (currentIndex - 1 + photos.length) % photos.length;
+    
+    onNavigate(newIndex);
+  }, [photos.length, currentIndex, onNavigate]);
+
   // Keyboard navigation
   useEffect(() => {
     if (!isOpen) return;
@@ -124,17 +135,6 @@ export function PhotoModal({
       fetchPhotographer();
     }
   }, [isOpen, photo.uploaderId]);
-
-  // Navigation functions
-  const navigateToPhoto = useCallback((direction: 'next' | 'prev') => {
-    if (!photos.length || !onNavigate) return;
-    
-    const newIndex = direction === 'next' 
-      ? (currentIndex + 1) % photos.length
-      : (currentIndex - 1 + photos.length) % photos.length;
-    
-    onNavigate(newIndex);
-  }, [photos.length, currentIndex, onNavigate]);
 
   // Gesture utility functions
   const getTouchDistance = (touch1: Touch, touch2: Touch) => {

@@ -189,45 +189,25 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
         </div>
       )}
 
-      {/* Watermark Overlay - CSS-based fallback */}
+      {/* Watermark Overlay - PNG with fallback */}
       {showWatermark && imageLoaded && !imageError && (
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: `
-              repeating-linear-gradient(
-                45deg,
-                transparent 0,
-                transparent 50px,
-                rgba(255, 107, 53, 0.1) 50px,
-                rgba(255, 107, 53, 0.1) 60px
-              ),
-              repeating-linear-gradient(
-                -45deg,
-                transparent 0,
-                transparent 50px,
-                rgba(255, 107, 53, 0.1) 50px,
-                rgba(255, 107, 53, 0.1) 60px
-              )
-            `,
+            backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(`
+              <svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+                <text x="50%" y="50%" font-family="Arial, sans-serif" font-size="14" fill="rgba(255,255,255,0.3)" 
+                      text-anchor="middle" dominant-baseline="middle" transform="rotate(45 100 50)">
+                  kieki.co
+                </text>
+              </svg>
+            `)}")`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '150px 75px',
+            opacity: 0.8,
             zIndex: 5
           }}
         />
-      )}
-      
-      {/* Text watermark */}
-      {showWatermark && imageLoaded && !imageError && (
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center" style={{ zIndex: 6 }}>
-          <div 
-            className="text-white/20 font-bold text-4xl rotate-45 select-none"
-            style={{
-              textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
-              fontFamily: 'Arial, sans-serif'
-            }}
-          >
-            KIEKI
-          </div>
-        </div>
       )}
 
       {/* Additional Protection Layer */}
