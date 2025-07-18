@@ -180,6 +180,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Prominent expand/collapse controls with visual feedback, auto-expand first level folders, and expand/collapse all buttons
 - **IMPROVED**: Both upload pages (event-specific /events/[id]/upload and standalone /upload) now use intuitive folder tree navigation
 - **ADDED**: Visual hierarchy with folder icons, children count badges, and smooth animations for better user experience
+- **ENHANCED**: Folder selector layout improved - removed arrows, increased text size, uses 50% page width for better readability (July 18, 2025)
+- **FIXED**: Toggle functionality added - clicking expanded folders now collapses them, clicking collapsed folders expands them
+- **NEW**: Circular expansion indicators with chevron icons show clearly which folders can be expanded/collapsed
+- **IMPROVED**: Better hover states with blue highlight for expandable folders and tooltips for user guidance
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

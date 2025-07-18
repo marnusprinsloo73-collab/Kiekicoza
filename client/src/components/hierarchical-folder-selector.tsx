@@ -152,17 +152,38 @@ export function HierarchicalFolderSelector({
           className={cn(
             "flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all duration-200",
             "hover:bg-gray-50 hover:shadow-sm",
+            hasChildren && "hover:bg-blue-50",
             isSelected && "bg-[#F39C12] text-white hover:bg-[#F39C12]/90 shadow-md",
             `ml-${node.level * 6}`
           )}
           onClick={() => {
             onFolderSelect(node.id);
-            // Auto-expand when selecting a folder with children
-            if (hasChildren && !isExpanded) {
+            // Toggle folder expansion on click if it has children
+            if (hasChildren) {
               toggleFolder(node.id);
             }
           }}
         >
+          {/* Expansion indicator for folders with children */}
+          {hasChildren && (
+            <div className={cn(
+              "w-4 h-4 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0",
+              isSelected ? "bg-white/20" : "bg-gray-200 hover:bg-gray-300"
+            )}>
+              {isExpanded ? (
+                <ChevronDown className={cn(
+                  "w-3 h-3 transition-transform duration-200",
+                  isSelected ? "text-white" : "text-gray-600"
+                )} />
+              ) : (
+                <ChevronRight className={cn(
+                  "w-3 h-3 transition-transform duration-200",
+                  isSelected ? "text-white" : "text-gray-600"
+                )} />
+              )}
+            </div>
+          )}
+          
           {/* Folder icon with better visual states */}
           {hasChildren && isExpanded ? (
             <FolderOpen className={cn(
@@ -180,7 +201,9 @@ export function HierarchicalFolderSelector({
           <span className={cn(
             "flex-1 text-base font-medium transition-colors",
             isSelected ? "text-white" : "text-gray-700"
-          )}>
+          )}
+          title={hasChildren ? `Click to ${isExpanded ? 'collapse' : 'expand'} folder` : 'Select this folder'}
+          >
             {node.name}
           </span>
           
