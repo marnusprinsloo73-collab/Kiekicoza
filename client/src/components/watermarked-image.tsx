@@ -195,9 +195,10 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
           className="absolute inset-0 pointer-events-none"
           style={{
             background: `url("/kieki-watermark.png") repeat`,
-            backgroundSize: 'auto',
-            opacity: 0.5,
-            mixBlendMode: 'overlay'
+            backgroundSize: '200px 200px',
+            opacity: 0.3,
+            mixBlendMode: 'overlay',
+            zIndex: 5
           }}
         />
       )}

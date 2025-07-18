@@ -83,6 +83,27 @@ export function PhotoModal({
     }
   }, [isOpen, photo.id]);
 
+  // Keyboard navigation
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateToPhoto('prev');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateToPhoto('next');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, navigateToPhoto, onClose]);
+
   // Fetch photographer details when modal opens
   useEffect(() => {
     if (isOpen && photo.uploaderId) {
@@ -335,41 +356,43 @@ export function PhotoModal({
               />
             </div>
 
-            {/* Mobile Navigation Arrows */}
-            {isMobile && photos.length > 1 && showUI && (
+            {/* Navigation Arrows - Enhanced for better visibility */}
+            {photos.length > 1 && showUI && (
               <>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="lg"
                   onClick={() => navigateToPhoto('prev')}
-                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 z-10"
+                  className="absolute left-2 sm:left-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
+                  disabled={currentIndex === 0}
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="lg"
                   onClick={() => navigateToPhoto('next')}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 z-10"
+                  className="absolute right-2 sm:right-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
+                  disabled={currentIndex === photos.length - 1}
                 >
                   <ChevronRight className="w-6 h-6" />
                 </Button>
               </>
             )}
 
-            {/* Photo Counter */}
-            {isMobile && photos.length > 1 && showUI && (
-              <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+            {/* Photo Counter - Enhanced for all devices */}
+            {photos.length > 1 && showUI && (
+              <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium z-20 border border-white/20">
                 {currentIndex + 1} / {photos.length}
               </div>
             )}
 
-            {/* Close Button */}
+            {/* Close Button - Enhanced visibility */}
             <Button
               variant="ghost"
-              size="sm"
+              size="lg"
               onClick={onClose}
-              className={`absolute ${isMobile ? 'top-4 right-4' : 'top-4 right-4'} text-white hover:bg-white/20 z-10 ${showUI ? 'opacity-100' : 'opacity-0'} transition-opacity`}
+              className={`absolute top-4 right-4 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-10 h-10 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30 ${showUI ? 'opacity-100' : 'opacity-0'}`}
             >
               <X className="w-5 h-5" />
             </Button>
