@@ -192,6 +192,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Photo modal initialization error - resolved function declaration order to prevent "Cannot access before initialization" (July 18, 2025)
 - **ENHANCED**: Watermark system now uses inline SVG with "kieki.co" text pattern for reliable performance
 - **IMPROVED**: Enhanced watermark visibility with larger text, better opacity (60%), and subtle stroke outline for contrast (July 18, 2025)
+- **UPDATED**: Watermark text changed to "kieki.co.za" with denser coverage (60px x 30px tiles) for maximum protection (July 18, 2025)
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

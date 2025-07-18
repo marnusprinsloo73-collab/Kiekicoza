@@ -199,12 +199,12 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
                 <text x="50%" y="50%" font-family="Arial, sans-serif" font-size="16" fill="rgba(255,255,255,0.6)" 
                       text-anchor="middle" dominant-baseline="middle" transform="rotate(45 100 50)" 
                       stroke="rgba(0,0,0,0.2)" stroke-width="0.5">
-                  kieki.co
+                  kieki.co.za
                 </text>
               </svg>
             `)}")`,
             backgroundRepeat: 'repeat',
-            backgroundSize: '120px 60px',
+            backgroundSize: '60px 30px',
             opacity: 1,
             zIndex: 5
           }}
