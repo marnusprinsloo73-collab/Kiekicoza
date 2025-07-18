@@ -175,6 +175,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: API endpoints for moving photos between folders and fixing orphaned photos
 - **RESOLVED**: "Warm Ups Day 1" folder issue - successfully moved 24 photos from incorrect folder to proper location
 - **ENHANCED**: Folder management system now includes comprehensive photo migration for move operations
+- **REDESIGNED**: Upload folder selection replaced long dropdowns with hierarchical tree view selector (July 18, 2025)
+- **NEW**: HierarchicalFolderSelector component with collapsible tree navigation, search functionality, and intuitive folder management
+- **ENHANCED**: Prominent expand/collapse controls with visual feedback, auto-expand first level folders, and expand/collapse all buttons
+- **IMPROVED**: Both upload pages (event-specific /events/[id]/upload and standalone /upload) now use intuitive folder tree navigation
+- **ADDED**: Visual hierarchy with folder icons, children count badges, and smooth animations for better user experience
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

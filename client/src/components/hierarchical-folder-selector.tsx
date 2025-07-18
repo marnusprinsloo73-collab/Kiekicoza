@@ -115,6 +115,10 @@ export function HierarchicalFolderSelector({
     if (searchTerm.trim()) {
       const allFolderIds = folders.map(f => f.id);
       setExpandedFolders(new Set(allFolderIds));
+    } else {
+      // Auto-expand first level folders for better UX
+      const firstLevelFolders = folders.filter(f => !f.parentFolderId).map(f => f.id);
+      setExpandedFolders(new Set(firstLevelFolders));
     }
   }, [folders, searchTerm]);
 
@@ -146,48 +150,80 @@ export function HierarchicalFolderSelector({
       <div key={node.id} className="select-none">
         <div 
           className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors",
-            "hover:bg-gray-100",
-            isSelected && "bg-[#F39C12] text-white hover:bg-[#F39C12]/90",
+            "flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all duration-200",
+            "hover:bg-gray-100 hover:shadow-sm",
+            isSelected && "bg-[#F39C12] text-white hover:bg-[#F39C12]/90 shadow-md",
             `ml-${node.level * 4}`
           )}
           onClick={() => onFolderSelect(node.id)}
         >
-          {/* Expansion toggle */}
+          {/* Expansion toggle - More prominent */}
           {hasChildren ? (
             <Button
               variant="ghost"
               size="sm"
-              className="w-4 h-4 p-0 hover:bg-transparent"
+              className={cn(
+                "w-6 h-6 p-0 rounded-full transition-all duration-200",
+                "hover:bg-gray-200 hover:scale-110",
+                isSelected && "hover:bg-white/20"
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleFolder(node.id);
               }}
             >
               {isExpanded ? 
-                <ChevronDown className="w-3 h-3" /> : 
-                <ChevronRight className="w-3 h-3" />
+                <ChevronDown className="w-4 h-4" /> : 
+                <ChevronRight className="w-4 h-4" />
               }
             </Button>
           ) : (
-            <div className="w-4 h-4" />
+            <div className="w-6 h-6" />
           )}
           
-          {/* Folder icon */}
+          {/* Folder icon with better visual states */}
           {hasChildren && isExpanded ? (
-            <FolderOpen className="w-4 h-4" />
+            <FolderOpen className={cn(
+              "w-5 h-5 transition-colors",
+              isSelected ? "text-white" : "text-[#F39C12]"
+            )} />
           ) : (
-            <Folder className="w-4 h-4" />
+            <Folder className={cn(
+              "w-5 h-5 transition-colors",
+              isSelected ? "text-white" : hasChildren ? "text-[#F39C12]" : "text-gray-500"
+            )} />
           )}
           
           {/* Folder name */}
-          <span className="flex-1 text-sm font-medium truncate">
+          <span className={cn(
+            "flex-1 text-sm font-medium truncate transition-colors",
+            isSelected ? "text-white" : "text-gray-700"
+          )}>
             {node.name}
           </span>
           
-          {/* Photo count badge */}
+          {/* Children count badge */}
+          {hasChildren && (
+            <Badge 
+              variant="secondary" 
+              className={cn(
+                "text-xs transition-colors",
+                isSelected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
+              )}
+            >
+              {node.children.length}
+            </Badge>
+          )}
+          
+          {/* Gallery badge */}
           {node.type === 'gallery' && (
-            <Badge variant="secondary" className="text-xs">
+            <Badge 
+              variant="outline" 
+              className={cn(
+                "text-xs transition-colors",
+                isSelected ? "border-white/40 text-white" : "border-blue-300 text-blue-600"
+              )}
+            >
               Gallery
             </Badge>
           )}
@@ -197,7 +233,12 @@ export function HierarchicalFolderSelector({
             <Button
               variant="ghost"
               size="sm"
-              className="w-6 h-6 p-0 opacity-0 group-hover:opacity-100"
+              className={cn(
+                "w-6 h-6 p-0 rounded-full transition-all duration-200",
+                "opacity-0 group-hover:opacity-100",
+                "hover:bg-gray-200 hover:scale-110",
+                isSelected && "hover:bg-white/20"
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 setNewFolderParentId(node.id);
@@ -209,9 +250,9 @@ export function HierarchicalFolderSelector({
           )}
         </div>
         
-        {/* Children folders */}
+        {/* Children folders with smooth animation */}
         {hasChildren && isExpanded && (
-          <div className="ml-4 border-l border-gray-200 pl-2">
+          <div className="ml-6 border-l-2 border-gray-200 pl-4 animate-in slide-in-from-left-2 duration-200">
             {node.children.map(renderFolderNode)}
           </div>
         )}
@@ -269,7 +310,36 @@ export function HierarchicalFolderSelector({
               {searchTerm ? "No folders match your search" : "No folders available"}
             </div>
           ) : (
-            filteredFolders.map(renderFolderNode)
+            <>
+              {/* Expand/Collapse all controls */}
+              <div className="flex justify-between items-center px-2 py-1 text-xs text-gray-500 border-b border-gray-100 mb-2">
+                <span>{filteredFolders.length} folder{filteredFolders.length !== 1 ? 's' : ''}</span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => {
+                      const allFolderIds = folders.map(f => f.id);
+                      setExpandedFolders(new Set(allFolderIds));
+                    }}
+                  >
+                    Expand All
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => setExpandedFolders(new Set())}
+                  >
+                    Collapse All
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Folder tree */}
+              {filteredFolders.map(renderFolderNode)}
+            </>
           )}
         </div>
         
