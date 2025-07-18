@@ -1255,6 +1255,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // API endpoint to fix orphaned photos
+  app.post("/api/events/:eventId/fix-orphaned-photos", requireAuth, async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const userId = req.session.userId!;
+      
+      if (isNaN(eventId)) {
+        return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      // Check if user is event organizer or admin
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      if (event.organizerId !== userId && req.session.role !== 'admin') {
+        return res.status(403).json({ error: "Access denied - only event organizers can fix orphaned photos" });
+      }
+
+      // Fix orphaned photos
+      const result = await storage.fixOrphanedPhotos(eventId);
+      
+      res.json({ 
+        message: "Successfully fixed orphaned photos", 
+        moved: result.moved, 
+        fixed: result.fixed 
+      });
+    } catch (error) {
+      console.error("Fix orphaned photos error:", error);
+      res.status(500).json({ error: "Failed to fix orphaned photos" });
+    }
+  });
+
+  // API endpoint to move photos between folders
+  app.post("/api/folders/:fromFolderId/move-photos/:toFolderId", requireAuth, async (req, res) => {
+    try {
+      const fromFolderId = parseInt(req.params.fromFolderId);
+      const toFolderId = parseInt(req.params.toFolderId);
+      const userId = req.session.userId!;
+      
+      if (isNaN(fromFolderId) || isNaN(toFolderId)) {
+        return res.status(400).json({ error: "Invalid folder IDs" });
+      }
+
+      // Check if user has permission to move photos
+      const fromFolder = await storage.getFolder(fromFolderId);
+      const toFolder = await storage.getFolder(toFolderId);
+      
+      if (!fromFolder || !toFolder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (fromFolder.eventId !== toFolder.eventId) {
+        return res.status(400).json({ error: "Cannot move photos between different events" });
+      }
+
+      // Check if user is event organizer or admin
+      const event = await storage.getEvent(fromFolder.eventId);
+      if (!event || (event.organizerId !== userId && req.session.role !== 'admin')) {
+        return res.status(403).json({ error: "Access denied - only event organizers can move photos" });
+      }
+
+      // Move photos
+      const movedCount = await storage.movePhotosToFolder(fromFolderId, toFolderId);
+      
+      res.json({ 
+        message: `Successfully moved ${movedCount} photos`, 
+        movedCount 
+      });
+    } catch (error) {
+      console.error("Move photos error:", error);
+      res.status(500).json({ error: "Failed to move photos" });
+    }
+  });
+
   // Folder delete endpoint - only folder owner can delete
   app.delete("/api/folders/:folderId", requireAuth, async (req, res) => {
     try {

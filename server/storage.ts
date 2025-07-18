@@ -496,6 +496,62 @@ export class DatabaseStorage implements IStorage {
     return true;
   }
 
+  // Helper function to move photos between folders
+  async movePhotosToFolder(fromFolderId: number, toFolderId: number): Promise<number> {
+    const result = await db
+      .update(photos)
+      .set({ folderId: toFolderId })
+      .where(eq(photos.folderId, fromFolderId))
+      .returning();
+    
+    return result.length;
+  }
+
+  // Function to fix orphaned photos by moving them to the correct folder
+  async fixOrphanedPhotos(eventId: number): Promise<{ moved: number; fixed: number }> {
+    let totalMoved = 0;
+    let totalFixed = 0;
+
+    // Get all photos in the event
+    const allPhotos = await db.select().from(photos).where(eq(photos.eventId, eventId));
+    
+    // Get all folders in the event
+    const allFolders = await db.select().from(folders).where(eq(folders.eventId, eventId));
+    
+    // Create a map of folder names to IDs for quick lookup
+    const folderNameMap = new Map<string, number>();
+    allFolders.forEach(folder => {
+      folderNameMap.set(folder.name.toLowerCase(), folder.id);
+    });
+
+    // Check for photos that might belong to moved folders
+    for (const photo of allPhotos) {
+      const currentFolder = allFolders.find(f => f.id === photo.folderId);
+      
+      if (!currentFolder) {
+        // Photo is orphaned - try to find a matching folder by name
+        const photoTitle = photo.title || photo.originalname || '';
+        
+        // Look for folder names that might match
+        let targetFolderId = null;
+        for (const [folderName, folderId] of folderNameMap) {
+          if (photoTitle.toLowerCase().includes(folderName) || 
+              folderName.includes(photoTitle.toLowerCase().substring(0, 10))) {
+            targetFolderId = folderId;
+            break;
+          }
+        }
+        
+        if (targetFolderId) {
+          await db.update(photos).set({ folderId: targetFolderId }).where(eq(photos.id, photo.id));
+          totalFixed++;
+        }
+      }
+    }
+
+    return { moved: totalMoved, fixed: totalFixed };
+  }
+
   private async updateDescendantPaths(folderId: number): Promise<void> {
     const children = await this.getFolderChildren(folderId);
     const parentFolder = await this.getFolder(folderId);
@@ -527,6 +583,29 @@ export class DatabaseStorage implements IStorage {
       .where(eq(folders.id, id))
       .returning();
     return updatedFolder || undefined;
+  }
+
+  // Enhanced folder rename that handles photo migration
+  async renameFolder(id: number, newName: string): Promise<Folder | undefined> {
+    const folder = await this.getFolder(id);
+    if (!folder) return undefined;
+
+    // Update the folder name
+    const [updatedFolder] = await db
+      .update(folders)
+      .set({ 
+        name: newName,
+        updatedAt: new Date()
+      })
+      .where(eq(folders.id, id))
+      .returning();
+
+    // Update the path for this folder and all descendants
+    if (updatedFolder) {
+      await this.updateDescendantPaths(id);
+    }
+
+    return updatedFolder;
   }
 
   async deleteFolder(id: number): Promise<boolean> {

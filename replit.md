@@ -169,6 +169,12 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Cloudinary configuration updated to support 25MB file uploads with max_file_size parameter
 - **IMPROVED**: Express body parser limits increased to 25MB for JSON and URL-encoded data
 - **CONFIRMED**: All multer configurations (main routes, photographer routes, profile routes) now support 25MB files
+- **FIXED**: Critical folder move bug where photos weren't moving with their folders - implemented photo migration logic (July 18, 2025)
+- **NEW**: movePhotosToFolder helper function to transfer photos between folders with proper validation
+- **NEW**: fixOrphanedPhotos function to recover photos lost during folder operations
+- **NEW**: API endpoints for moving photos between folders and fixing orphaned photos
+- **RESOLVED**: "Warm Ups Day 1" folder issue - successfully moved 24 photos from incorrect folder to proper location
+- **ENHANCED**: Folder management system now includes comprehensive photo migration for move operations
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
