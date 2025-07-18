@@ -196,15 +196,16 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
           style={{
             backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(`
               <svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
-                <text x="50%" y="50%" font-family="Arial, sans-serif" font-size="14" fill="rgba(255,255,255,0.3)" 
-                      text-anchor="middle" dominant-baseline="middle" transform="rotate(45 100 50)">
+                <text x="50%" y="50%" font-family="Arial, sans-serif" font-size="16" fill="rgba(255,255,255,0.6)" 
+                      text-anchor="middle" dominant-baseline="middle" transform="rotate(45 100 50)" 
+                      stroke="rgba(0,0,0,0.2)" stroke-width="0.5">
                   kieki.co
                 </text>
               </svg>
             `)}")`,
             backgroundRepeat: 'repeat',
-            backgroundSize: '150px 75px',
-            opacity: 0.8,
+            backgroundSize: '120px 60px',
+            opacity: 1,
             zIndex: 5
           }}
         />
