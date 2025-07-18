@@ -1,0 +1,40 @@
+26:1 Error while trying to use the following icon from the Manifest: https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/icons/icon-144x144.svg (Download error or resource isn't a valid image)
+
+/api/events/26/collaborators:1 
+ Failed to load resource: the server responded with a status of 401 (Unauthorized)
+/api/users:1 
+ Failed to load resource: the server responded with a status of 401 (Unauthorized)
+/api/auth/me:1 
+ Failed to load resource: the server responded with a status of 401 (Unauthorized)
+/api/events/26/collaborators:1 
+ Failed to load resource: the server responded with a status of 401 (Unauthorized)
+2
+photo-modal.tsx:105 Uncaught ReferenceError: Cannot access 'navigateToPhoto' before initialization
+    at PhotoModal (photo-modal.tsx:105:15)
+chunk-RPCDYKBN.js?v=3c73d7d4:14032 The above error occurred in the <PhotoModal> component:
+
+    at PhotoModal (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/components/photo-modal.tsx:29:3)
+    at PhotoGallery (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/components/photo-gallery.tsx:28:32)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at EventDetail (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/pages/event-detail.tsx:39:18)
+    at Route (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=3c73d7d4:323:16)
+    at Switch (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=3c73d7d4:379:17)
+    at main
+    at div
+    at Router (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/App.tsx?v=SnvWH4CznSfsViKJ6gO0G:67:35)
+    at Provider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…unner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=3c73d7d4:38:15)
+    at TooltipProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…rkspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=3c73d7d4:64:5)
+    at CartProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-cart.tsx:21:32)
+    at CurrencyProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-currency.tsx:57:36)
+    at AuthProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-auth.tsx:20:32)
+    at QueryClientProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…rkspace/node_modules/.vite/deps/@tanstack_react-query.js?v=3c73d7d4:2805:3)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+chunk-RPCDYKBN.js?v=3c73d7d4:9129 Uncaught ReferenceError: Cannot access 'navigateToPhoto' before initialization
+    at PhotoModal (photo-modal.tsx:105:15)

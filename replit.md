@@ -189,6 +189,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ADDED**: Keyboard navigation support - left/right arrow keys navigate photos, Escape key closes modal
 - **IMPROVED**: Photo counter now visible on all devices with enhanced styling and backdrop blur
 - **SECURED**: All images protected with 30% opacity Kieki watermark overlay and comprehensive screenshot protection
+- **FIXED**: Photo modal initialization error - resolved function declaration order to prevent "Cannot access before initialization" (July 18, 2025)
+- **ENHANCED**: Watermark system now uses inline SVG with "kieki.co" text pattern for reliable performance
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

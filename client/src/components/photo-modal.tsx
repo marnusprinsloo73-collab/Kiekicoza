@@ -72,6 +72,17 @@ export function PhotoModal({
     lastY: number; 
   } | null>(null);
 
+  // Navigation functions - declared first to avoid initialization errors
+  const navigateToPhoto = useCallback((direction: 'next' | 'prev') => {
+    if (!photos.length || !onNavigate) return;
+    
+    const newIndex = direction === 'next' 
+      ? (currentIndex + 1) % photos.length
+      : (currentIndex - 1 + photos.length) % photos.length;
+    
+    onNavigate(newIndex);
+  }, [photos.length, currentIndex, onNavigate]);
+
   // Reset states when modal opens/closes or photo changes
   useEffect(() => {
     if (isOpen) {
@@ -82,17 +93,6 @@ export function PhotoModal({
       setIsDragging(false);
     }
   }, [isOpen, photo.id]);
-
-  // Navigation functions
-  const navigateToPhoto = useCallback((direction: 'next' | 'prev') => {
-    if (!photos.length || !onNavigate) return;
-    
-    const newIndex = direction === 'next' 
-      ? (currentIndex + 1) % photos.length
-      : (currentIndex - 1 + photos.length) % photos.length;
-    
-    onNavigate(newIndex);
-  }, [photos.length, currentIndex, onNavigate]);
 
   // Keyboard navigation
   useEffect(() => {
