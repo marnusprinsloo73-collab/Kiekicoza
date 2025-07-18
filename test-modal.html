@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Photo Modal Test</title>
+    <script>
+    // Simulate clicking on a photo to trigger the modal
+    window.addEventListener('load', function() {
+        console.log('Testing photo modal functionality...');
+        
+        // Try to find and click a photo element
+        setTimeout(() => {
+            const photoElements = document.querySelectorAll('[data-testid="photo-item"], .group.cursor-pointer, [class*="photo"]');
+            console.log('Found photo elements:', photoElements.length);
+            
+            if (photoElements.length > 0) {
+                console.log('Attempting to click first photo...');
+                photoElements[0].click();
+                
+                // Check for modal after click
+                setTimeout(() => {
+                    const modal = document.querySelector('[role="dialog"], .modal, [class*="modal"]');
+                    console.log('Modal found after click:', !!modal);
+                    
+                    if (modal) {
+                        console.log('Modal classes:', modal.className);
+                    }
+                }, 500);
+            } else {
+                console.log('No photo elements found to click');
+            }
+        }, 2000);
+    });
+    
+    // Listen for errors
+    window.addEventListener('error', function(e) {
+        console.error('JavaScript Error:', e.message, 'at', e.filename + ':' + e.lineno);
+    });
+    
+    // Listen for unhandled promise rejections
+    window.addEventListener('unhandledrejection', function(e) {
+        console.error('Unhandled Promise Rejection:', e.reason);
+    });
+    </script>
+</head>
+<body>
+    <div id="test-container">
+        <h1>Loading photo gallery...</h1>
+        <iframe src="http://localhost:5000/events/26" width="100%" height="800px"></iframe>
+    </div>
+</body>
+</html>
