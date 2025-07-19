@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { PhotoModal } from "@/components/photo-modal";
-import { EnhancedMobilePhotoModal } from "@/components/enhanced-mobile-photo-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -9,7 +8,6 @@ import { SocialShare } from "@/components/social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useCurrency } from "@/hooks/use-currency";
-import { useIsMobile } from "@/hooks/use-mobile";
 import type { Photo } from "@shared/schema";
 
 interface PhotoGalleryProps {
@@ -27,19 +25,12 @@ interface PhotoGalleryProps {
     coverImageUrl?: string | null;
     tags?: string[] | null;
   };
-  photographer?: {
-    id: number;
-    firstName?: string | null;
-    lastName?: string | null;
-    email: string;
-  } | null;
 }
 
-export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, cart, isPhotographerView, onDeletePhoto, eventData, photographer }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const { formatPrice } = useCurrency();
-  const isMobile = useIsMobile();
   
   // Enable screenshot protection
   useScreenshotProtection(true);
@@ -109,14 +100,14 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
 
   return (
     <>
-      <div className="photo-grid momentum-scroll">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
         {photos.map((photo) => (
           <div
             key={photo.id}
-            className="group cursor-pointer touch-manipulation touch-target"
+            className="group cursor-pointer touch-manipulation"
             onClick={() => handlePhotoClick(photo)}
           >
-            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-all duration-200 aspect-square hover:scale-[1.02]">
+            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow aspect-square">
               <WatermarkedImage
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
@@ -224,38 +215,20 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
         </div>
       )}
 
-      {/* Photo Modal - Enhanced for Mobile */}
+      {/* Photo Modal */}
       {selectedPhoto && (
-        <>
-          {isMobile ? (
-            <EnhancedMobilePhotoModal
-              photo={selectedPhoto}
-              photos={photos}
-              currentIndex={currentPhotoIndex}
-              isOpen={!!selectedPhoto}
-              onClose={() => setSelectedPhoto(null)}
-              onNavigate={handleNavigatePhoto}
-              onAddToCart={onAddToCart}
-              onRemoveFromCart={onRemoveFromCart}
-              onBuyNow={onBuyNow}
-              cart={cart}
-              photographer={photographer}
-            />
-          ) : (
-            <PhotoModal
-              photo={selectedPhoto}
-              isOpen={!!selectedPhoto}
-              onClose={() => setSelectedPhoto(null)}
-              onAddToCart={onAddToCart}
-              onRemoveFromCart={onRemoveFromCart}
-              onBuyNow={onBuyNow}
-              isInCart={isInCart(selectedPhoto.id)}
-              photos={photos}
-              currentIndex={currentPhotoIndex}
-              onNavigate={handleNavigatePhoto}
-            />
-          )}
-        </>
+        <PhotoModal
+          photo={selectedPhoto}
+          isOpen={!!selectedPhoto}
+          onClose={() => setSelectedPhoto(null)}
+          onAddToCart={onAddToCart}
+          onRemoveFromCart={onRemoveFromCart}
+          onBuyNow={onBuyNow}
+          isInCart={isInCart(selectedPhoto.id)}
+          photos={photos}
+          currentIndex={currentPhotoIndex}
+          onNavigate={handleNavigatePhoto}
+        />
       )}
     </>
   );
