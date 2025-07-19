@@ -13,6 +13,7 @@ export class MobileOptimizationManager {
     this.setupOrientationHandling();
     this.setupPerformanceOptimizations();
     this.setupAccessibilityEnhancements();
+    this.setupEnhancedGestureSupport();
     
     this.isInitialized = true;
   }
@@ -307,6 +308,105 @@ export class MobileOptimizationManager {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   }
 
+  // Enhanced gesture support setup
+  private static setupEnhancedGestureSupport(): void {
+    // Add global gesture optimization styles
+    const gestureStyle = document.createElement('style');
+    gestureStyle.textContent = `
+      /* Enhanced gesture responsiveness */
+      * {
+        -webkit-tap-highlight-color: transparent;
+        tap-highlight-color: transparent;
+      }
+      
+      /* Improved touch target sizes */
+      button, [role="button"], .clickable, .touch-target {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 12px;
+        touch-action: manipulation;
+      }
+      
+      /* Gesture feedback */
+      .gesture-active {
+        transform: scale(0.98);
+        transition: transform 0.1s ease-out;
+      }
+      
+      /* Photo gallery touch improvements */
+      .photo-grid {
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+      }
+      
+      .photo-grid > * {
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      
+      /* Mobile modal optimizations */
+      .mobile-modal {
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior: contain;
+      }
+    `;
+    document.head.appendChild(gestureStyle);
+    
+    // Auto-enhance touch targets on page
+    this.enhanceAllTouchTargets();
+    
+    // Setup mutation observer for dynamic content
+    this.setupDynamicTouchTargetEnhancement();
+  }
+  
+  // Enhance all existing touch targets
+  private static enhanceAllTouchTargets(): void {
+    const targets = document.querySelectorAll('button, a, [role="button"], .clickable, input[type="button"], input[type="submit"]');
+    targets.forEach(target => {
+      if (!target.classList.contains('touch-feedback')) {
+        target.classList.add('touch-feedback');
+      }
+    });
+  }
+  
+  // Setup observer for dynamically added elements
+  private static setupDynamicTouchTargetEnhancement(): void {
+    const observer = new MutationObserver(mutations => {
+      mutations.forEach(mutation => {
+        mutation.addedNodes.forEach(node => {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            const element = node as Element;
+            
+            // Check if the element itself is a touch target
+            if (this.isTouchTarget(element)) {
+              element.classList.add('touch-feedback');
+            }
+            
+            // Check children
+            const touchTargets = element.querySelectorAll?.('button, a, [role="button"], .clickable, input[type="button"], input[type="submit"]');
+            touchTargets?.forEach(target => {
+              if (!target.classList.contains('touch-feedback')) {
+                target.classList.add('touch-feedback');
+              }
+            });
+          }
+        });
+      });
+    });
+    
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+  
+  // Check if element is a touch target
+  private static isTouchTarget(element: Element): boolean {
+    const touchTargetSelectors = ['button', 'a', '[role="button"]', '.clickable', 'input[type="button"]', 'input[type="submit"]'];
+    return touchTargetSelectors.some(selector => element.matches(selector));
+  }
+
   // Get safe area insets for notched devices
   static getSafeAreaInsets(): { top: number; bottom: number; left: number; right: number } {
     const style = getComputedStyle(document.documentElement);
@@ -316,5 +416,20 @@ export class MobileOptimizationManager {
       left: parseInt(style.getPropertyValue('--safe-area-inset-left') || '0'),
       right: parseInt(style.getPropertyValue('--safe-area-inset-right') || '0')
     };
+  }
+  
+  // Global gesture feedback utility
+  static addGestureFeedback(element: HTMLElement): void {
+    element.addEventListener('touchstart', () => {
+      element.classList.add('gesture-active');
+    }, { passive: true });
+    
+    element.addEventListener('touchend', () => {
+      element.classList.remove('gesture-active');
+    }, { passive: true });
+    
+    element.addEventListener('touchcancel', () => {
+      element.classList.remove('gesture-active');
+    }, { passive: true });
   }
 }

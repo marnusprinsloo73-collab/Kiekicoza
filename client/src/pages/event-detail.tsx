@@ -74,6 +74,35 @@ export default function EventDetail() {
   // Extract collaborators array from the response
   const collaborators = collaboratorsData?.collaborators || [];
 
+  // Get photographer data for the first photo (assuming same photographer for event photos)
+  const getPhotographerForPhoto = (photo: Photo) => {
+    // Try to find photographer from collaborators first
+    const collaborator = collaborators.find(c => c.userId === photo.uploaderId);
+    if (collaborator) {
+      return {
+        id: collaborator.userId,
+        firstName: collaborator.user?.firstName,
+        lastName: collaborator.user?.lastName,
+        email: collaborator.user?.email || ''
+      };
+    }
+    
+    // Fallback to event organizer if photo was uploaded by them
+    if (event && photo.uploaderId === event.organizerId) {
+      return {
+        id: event.organizerId,
+        firstName: null,
+        lastName: null,
+        email: 'Event Organizer'
+      };
+    }
+    
+    return null;
+  };
+
+  // Get the main photographer for the event (first photo's uploader or event organizer)
+  const mainPhotographer = photos.length > 0 ? getPhotographerForPhoto(photos[0]) : null;
+
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
     mutationFn: async (photoId: number) => {
@@ -444,6 +473,7 @@ export default function EventDetail() {
                     coverImageUrl: event.coverImageUrl,
                     tags: event.tags
                   }}
+                  photographer={mainPhotographer}
                 />
               )}
             </div>
