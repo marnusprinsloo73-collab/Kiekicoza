@@ -197,6 +197,7 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Moved price badges and add-to-cart buttons from top to bottom of photo gallery images for better visual design (July 18, 2025)
 - **ENHANCED**: Modified screenshot protection to allow browser zoom while maintaining right-click restrictions and copyright protection (July 19, 2025)
 - **IMPROVED**: Removed drag and drop restrictions to allow natural image interactions while keeping essential copyright protections (July 19, 2025)
+- **FIXED**: Standalone upload page now displays actual photo thumbnails instead of temporary folder icons in the HierarchicalFolderSelector component (July 19, 2025)
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

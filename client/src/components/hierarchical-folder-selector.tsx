@@ -29,6 +29,12 @@ interface HierarchicalFolderSelectorProps {
 interface FolderNode extends FolderType {
   children: FolderNode[];
   level: number;
+  previewPhotos?: Array<{
+    id: number;
+    thumbnailUrl?: string | null;
+    url: string;
+    title?: string | null;
+  }>;
 }
 
 export function HierarchicalFolderSelector({
@@ -184,8 +190,41 @@ export function HierarchicalFolderSelector({
             </div>
           )}
           
-          {/* Folder icon with better visual states */}
-          {hasChildren && isExpanded ? (
+          {/* Folder preview thumbnails or icon */}
+          {node.previewPhotos && node.previewPhotos.length > 0 ? (
+            <div className="w-14 h-14 flex-shrink-0 rounded overflow-hidden relative">
+              <div className="grid grid-cols-2 gap-0.5 w-full h-full bg-gray-100">
+                {node.previewPhotos.slice(0, 4).map((photo, index) => (
+                  <div key={photo.id} className={`relative overflow-hidden ${
+                    node.previewPhotos!.length === 1 ? 'col-span-2 row-span-2' :
+                    node.previewPhotos!.length === 2 ? 'col-span-2' :
+                    node.previewPhotos!.length === 3 && index === 0 ? 'col-span-2' : ''
+                  }`}>
+                    <img
+                      src={photo.thumbnailUrl || photo.url}
+                      alt={photo.title || `Preview ${index + 1}`}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                ))}
+                {/* Fill empty spaces if less than 4 photos */}
+                {node.previewPhotos.length < 4 && (
+                  <>
+                    {Array(4 - node.previewPhotos.length).fill(null).map((_, index) => (
+                      <div key={`empty-${index}`} className="bg-gray-200" />
+                    ))}
+                  </>
+                )}
+              </div>
+              {/* Photo count badge */}
+              {node.previewPhotos && node.previewPhotos.length > 0 && (
+                <div className="absolute bottom-0.5 right-0.5 bg-black/70 text-white px-1 py-0.5 rounded text-[10px] font-medium">
+                  {node.previewPhotos.length}
+                </div>
+              )}
+            </div>
+          ) : hasChildren && isExpanded ? (
             <FolderOpen className={cn(
               "w-5 h-5 transition-colors flex-shrink-0",
               isSelected ? "text-white" : "text-[#F39C12]"
