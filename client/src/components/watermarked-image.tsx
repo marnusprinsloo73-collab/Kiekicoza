@@ -148,8 +148,8 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
     WebkitUserSelect: 'none' as const,
     msUserSelect: 'none' as const,
     WebkitTouchCallout: 'none' as const,
-    WebkitUserDrag: 'none' as const,
     KhtmlUserSelect: 'none' as const
+    // Removed WebkitUserDrag to allow drag interactions
   };
 
   return (
@@ -169,8 +169,7 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
         onLoad={handleImageLoad}
         onError={handleImageError}
         onContextMenu={(e) => e.preventDefault()}
-        onDragStart={(e) => e.preventDefault()}
-        draggable={false}
+        // Removed drag prevention to allow natural drag interactions
         style={{
           ...preventSelection,
           pointerEvents: 'none',
