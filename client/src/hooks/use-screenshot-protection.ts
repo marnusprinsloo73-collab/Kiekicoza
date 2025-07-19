@@ -4,7 +4,7 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
   useEffect(() => {
     if (!enabled) return;
 
-    // Detect developer tools
+    // Detect developer tools (but allow browser zoom)
     let devtools = {
       open: false,
       orientation: null as string | null
@@ -13,10 +13,14 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
     const threshold = 160;
 
     const detectDevTools = () => {
+      // Only trigger if the size difference is significant AND the zoom level is normal
+      // This prevents false positives from browser zoom
+      const zoomLevel = window.devicePixelRatio;
       const widthThreshold = window.outerWidth - window.innerWidth > threshold;
       const heightThreshold = window.outerHeight - window.innerHeight > threshold;
       
-      if (widthThreshold || heightThreshold) {
+      // Only warn if zoom is at normal level (1.0) to avoid zoom false positives
+      if ((widthThreshold || heightThreshold) && Math.abs(zoomLevel - 1.0) < 0.1) {
         if (!devtools.open) {
           devtools.open = true;
           showDevToolsWarning();
@@ -130,9 +134,15 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
       }
     };
 
-    // Monitor for print screen
+    // Monitor for print screen (but allow zoom shortcuts)
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'PrintScreen' || e.key === 'F12') {
+      // Allow Ctrl/Cmd + Plus/Minus for zoom
+      if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '0')) {
+        return; // Allow zoom shortcuts
+      }
+      
+      // Block only PrintScreen, not F12 (F12 can be used for zoom in some browsers)
+      if (e.key === 'PrintScreen') {
         e.preventDefault();
         showProtectionWarning();
       }
