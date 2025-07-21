@@ -16,6 +16,8 @@ export function EventCard({ event }: EventCardProps) {
         return 'bg-green-100 text-green-800';
       case 'upcoming':
         return 'bg-blue-100 text-blue-800';
+      case 'past':
+        return 'bg-gray-100 text-gray-800';
       case 'passed':
         return 'bg-gray-100 text-gray-800';
       // Legacy status mapping for backward compatibility
@@ -65,9 +67,10 @@ export function EventCard({ event }: EventCardProps) {
           <Badge className={getStatusColor(event.status)}>
             {event.status === 'in progress' ? 'In Progress' : 
              event.status === 'upcoming' ? 'Upcoming' :
-             event.status === 'passed' ? 'Passed' :
+             event.status === 'past' ? 'Past' :
+             event.status === 'passed' ? 'Past' :
              event.status === 'active' ? 'In Progress' :
-             event.status === 'archived' ? 'Passed' :
+             event.status === 'archived' ? 'Past' :
              event.status.charAt(0).toUpperCase() + event.status.slice(1)}
           </Badge>
           <span className="text-[#6C757D] text-sm">
