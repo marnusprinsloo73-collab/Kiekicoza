@@ -34,6 +34,7 @@ import { abandonedCartService } from "./abandoned-cart-service";
 import { registerAdminRoutes } from "./admin-routes";
 import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
+import { updateEventsStatus } from "./event-status-utils";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -438,7 +439,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
-      res.json(eventsWithCounts);
+      // Dynamically update event statuses based on current date
+      const eventsWithCurrentStatus = updateEventsStatus(eventsWithCounts);
+      
+      res.json(eventsWithCurrentStatus);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch events" });
     }
@@ -490,7 +494,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
-      res.json(eventsWithCounts);
+      // Dynamically update event statuses based on current date
+      const eventsWithCurrentStatus = updateEventsStatus(eventsWithCounts);
+      
+      res.json(eventsWithCurrentStatus);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch user events" });
     }
@@ -597,7 +604,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
-      res.json(eventsWithCounts);
+      // Dynamically update event statuses based on current date
+      const eventsWithCurrentStatus = updateEventsStatus(eventsWithCounts);
+      
+      res.json(eventsWithCurrentStatus);
     } catch (error) {
       console.error("Failed to fetch collaboration events:", error);
       res.status(500).json({ error: "Failed to fetch collaboration events" });
@@ -725,7 +735,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      res.json(event);
+      // Update event status dynamically based on current date
+      const { updateEventStatus } = await import("./event-status-utils");
+      const eventWithCurrentStatus = updateEventStatus(event);
+
+      res.json(eventWithCurrentStatus);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch event" });
     }

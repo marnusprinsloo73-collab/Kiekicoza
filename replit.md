@@ -202,6 +202,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Service worker and PWA manifest issues identified and resolved for production deployment
 - **ENHANCED**: Service worker registration system redesigned with proper error handling and secure context checks
 - **PRODUCTION READY**: Complete PWA setup with offline support, background sync, and push notification framework ready for HTTPS deployment
+- **FIXED**: Dynamic event status calculation system implemented - events now show accurate "upcoming", "active", or "archived" labels based on current date vs event dates (July 21, 2025)
+- **ENHANCED**: Event status utility functions created for server-side status calculation ensuring accuracy across all API endpoints
+- **UPDATED**: All event API endpoints now calculate status dynamically including /api/events, /api/users/:id/events, and /api/events/:id
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
