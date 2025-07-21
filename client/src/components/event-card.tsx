@@ -12,10 +12,15 @@ interface EventCardProps {
 export function EventCard({ event }: EventCardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active':
+      case 'in progress':
         return 'bg-green-100 text-green-800';
       case 'upcoming':
         return 'bg-blue-100 text-blue-800';
+      case 'passed':
+        return 'bg-gray-100 text-gray-800';
+      // Legacy status mapping for backward compatibility
+      case 'active':
+        return 'bg-green-100 text-green-800';
       case 'archived':
         return 'bg-gray-100 text-gray-800';
       default:
@@ -58,7 +63,12 @@ export function EventCard({ event }: EventCardProps) {
       <div className="p-6">
         <div className="flex items-center justify-between mb-2">
           <Badge className={getStatusColor(event.status)}>
-            {event.status}
+            {event.status === 'in progress' ? 'In Progress' : 
+             event.status === 'upcoming' ? 'Upcoming' :
+             event.status === 'passed' ? 'Passed' :
+             event.status === 'active' ? 'In Progress' :
+             event.status === 'archived' ? 'Passed' :
+             event.status.charAt(0).toUpperCase() + event.status.slice(1)}
           </Badge>
           <span className="text-[#6C757D] text-sm">
             {event.photoCount || 0} photos
@@ -94,14 +104,9 @@ export function EventCard({ event }: EventCardProps) {
               View Event
             </Link>
           </Button>
-          <SocialShare
-            {...getShareData()}
-            trigger={
-              <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5">
-                <Share2 className="w-4 h-4" />
-              </Button>
-            }
-          />
+          <Button variant="outline" size="icon" className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5">
+            <Share2 className="w-4 h-4" />
+          </Button>
         </div>
       </div>
     </div>

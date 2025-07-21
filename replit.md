@@ -205,6 +205,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Dynamic event status calculation system implemented - events now show accurate "upcoming", "active", or "archived" labels based on current date vs event dates (July 21, 2025)
 - **ENHANCED**: Event status utility functions created for server-side status calculation ensuring accuracy across all API endpoints
 - **UPDATED**: All event API endpoints now calculate status dynamically including /api/events, /api/users/:id/events, and /api/events/:id
+- **IMPROVED**: Event status labels changed to user-friendly terms: "Upcoming", "In Progress", "Passed" instead of "upcoming", "active", "archived" (July 21, 2025)
+- **ENHANCED**: Frontend EventCard component updated to display proper status labels with backward compatibility for legacy status values
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

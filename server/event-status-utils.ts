@@ -7,9 +7,9 @@ export function calculateEventStatus(startDate: string | Date, endDate: string |
   if (now < start) {
     return "upcoming";
   } else if (now >= start && now <= end) {
-    return "active";
+    return "in progress";
   } else {
-    return "archived";
+    return "passed";
   }
 }
 
