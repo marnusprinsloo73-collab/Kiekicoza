@@ -169,7 +169,7 @@ export function FolderUploadModal({
             onFilesSelected={setFiles}
             selectedFiles={files}
             uploadProgress={uploadProgress}
-            maxFiles={50}
+            maxFiles={300}
           />
 
           {/* Upload Settings */}

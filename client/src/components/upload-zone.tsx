@@ -17,7 +17,7 @@ export function UploadZone({
   onFilesSelected,
   selectedFiles,
   uploadProgress,
-  maxFiles = 50,
+  maxFiles = 300,
   maxSizePerFile = 25 * 1024 * 1024, // 25MB
   acceptedFileTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'],
 }: UploadZoneProps) {
