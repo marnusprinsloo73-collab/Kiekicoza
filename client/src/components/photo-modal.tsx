@@ -369,35 +369,63 @@ export function PhotoModal({
               />
             </div>
 
-            {/* Navigation Arrows - Enhanced for better visibility */}
+            {/* Navigation Arrows - Positioned above image with high z-index */}
             {photos.length > 1 && showUI && (
               <>
-                <Button
-                  variant="ghost"
-                  size="lg"
+                <div
+                  className="absolute left-2 sm:left-4 top-1/2 transform -translate-y-1/2 z-50"
+                  style={{ pointerEvents: 'auto' }}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
                     navigateToPhoto('prev');
                   }}
-                  className="absolute left-2 sm:left-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
-                  disabled={currentIndex === 0}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onTouchStart={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
                 >
-                  <ChevronLeft className="w-6 h-6" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="lg"
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30 pointer-events-none"
+                    disabled={currentIndex === 0}
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </Button>
+                </div>
+                <div
+                  className="absolute right-2 sm:right-4 top-1/2 transform -translate-y-1/2 z-50"
+                  style={{ pointerEvents: 'auto' }}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
                     navigateToPhoto('next');
                   }}
-                  className="absolute right-2 sm:right-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
-                  disabled={currentIndex === photos.length - 1}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onTouchStart={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
                 >
-                  <ChevronRight className="w-6 h-6" />
-                </Button>
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30 pointer-events-none"
+                    disabled={currentIndex === photos.length - 1}
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </Button>
+                </div>
               </>
             )}
 
