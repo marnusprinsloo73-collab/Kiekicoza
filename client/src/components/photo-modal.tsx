@@ -239,15 +239,20 @@ export function PhotoModal({
     if (e.touches.length === 0) {
       // All fingers lifted
       const touchEnd = touchStartRef.current;
-      if (touchEnd && !isDragging && !isZoomed) {
+      if (touchEnd && !isDragging) {
         const timeDiff = Date.now() - touchEnd.time;
+        const touch = e.changedTouches[0];
+        const deltaX = Math.abs(touch.clientX - touchEnd.x);
+        const deltaY = Math.abs(touch.clientY - touchEnd.y);
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
         
-        if (timeDiff < 300) {
-          // Quick tap - toggle UI
+        // Only consider as tap if movement is minimal
+        if (timeDiff < 300 && distance < 10) {
+          // Quick tap with minimal movement - toggle UI
           setShowUI(!showUI);
           
-          // Double tap check
-          if (timeDiff < 200) {
+          // Double tap check for zoom (only when not already handling swipe)
+          if (timeDiff < 200 && !isZoomed && distance < 5) {
             handleDoubleClick();
           }
         }
@@ -261,9 +266,9 @@ export function PhotoModal({
     }
   };
 
-  // Swipe navigation
+  // Enhanced swipe navigation for mobile
   const handleSwipeNavigation = (e: React.TouchEvent) => {
-    if (isZoomed || isDragging) return;
+    if (isZoomed || isDragging || e.touches.length > 1) return;
     
     const touch = e.changedTouches[0];
     const touchStart = touchStartRef.current;
@@ -272,17 +277,25 @@ export function PhotoModal({
       const deltaX = touch.clientX - touchStart.x;
       const deltaY = touch.clientY - touchStart.y;
       const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      const timeDiff = Date.now() - touchStart.time;
       
-      if (distance > 50) {
-        if (Math.abs(deltaX) > Math.abs(deltaY)) {
-          // Horizontal swipe
-          if (deltaX > 0) {
+      // Enhanced swipe detection with better thresholds
+      if (distance > 30 && timeDiff < 500) { // Reduced distance threshold and added time limit
+        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 30) {
+          // Horizontal swipe for navigation
+          e.preventDefault();
+          e.stopPropagation();
+          
+          if (deltaX > 0 && photos.length > 1) {
+            // Swipe right - go to previous photo
             navigateToPhoto('prev');
-          } else {
+          } else if (deltaX < 0 && photos.length > 1) {
+            // Swipe left - go to next photo
             navigateToPhoto('next');
           }
-        } else if (deltaY > 50) {
+        } else if (deltaY > 50 && Math.abs(deltaY) > Math.abs(deltaX)) {
           // Swipe down to close
+          e.preventDefault();
           onClose();
         }
       }
