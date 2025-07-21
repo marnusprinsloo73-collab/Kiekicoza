@@ -362,7 +362,11 @@ export function PhotoModal({
                 <Button
                   variant="ghost"
                   size="lg"
-                  onClick={() => navigateToPhoto('prev')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigateToPhoto('prev');
+                  }}
                   className="absolute left-2 sm:left-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
                   disabled={currentIndex === 0}
                 >
@@ -371,7 +375,11 @@ export function PhotoModal({
                 <Button
                   variant="ghost"
                   size="lg"
-                  onClick={() => navigateToPhoto('next')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigateToPhoto('next');
+                  }}
                   className="absolute right-2 sm:right-4 top-1/2 transform -translate-y-1/2 text-white hover:bg-white/20 bg-black/30 backdrop-blur-sm z-20 w-12 h-12 rounded-full transition-all duration-200 hover:scale-110 hover:bg-white/30"
                   disabled={currentIndex === photos.length - 1}
                 >
