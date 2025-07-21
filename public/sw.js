@@ -1,7 +1,7 @@
-const CACHE_NAME = 'kieki-pwa-v2';
-const STATIC_CACHE = 'kieki-static-v2';
-const DYNAMIC_CACHE = 'kieki-dynamic-v2';
-const IMAGE_CACHE = 'kieki-images-v2';
+const CACHE_NAME = 'kieki-pwa-v3';
+const STATIC_CACHE = 'kieki-static-v3';
+const DYNAMIC_CACHE = 'kieki-dynamic-v3';
+const IMAGE_CACHE = 'kieki-images-v3';
 
 // Essential files to cache for offline functionality
 const STATIC_ASSETS = [
@@ -11,6 +11,7 @@ const STATIC_ASSETS = [
   '/icons/icon-192x192.svg',
   '/icons/icon-512x512.svg',
   '/icons/icon-152x152.svg',
+  '/icons/icon-144x144.svg',
   '/kieki-logo.png'
 ];
 

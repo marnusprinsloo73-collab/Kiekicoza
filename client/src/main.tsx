@@ -2,8 +2,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import "./lib/simple-compat";
-import "./lib/pwa";
-import "./lib/pwa-utils";
+// Import Service Worker manager
+import "./lib/service-worker";
 import { DataPersistenceManager } from "./lib/data-persistence";
 import { MobileOptimizationManager } from "./lib/mobile-optimizations";
 
@@ -11,13 +11,6 @@ import { MobileOptimizationManager } from "./lib/mobile-optimizations";
 MobileOptimizationManager.init();
 DataPersistenceManager.init();
 
-// Enable service worker with proper handling
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    DataPersistenceManager.backupToIndexedDB();
-    // Don't auto-reload, just show update notification
-    window.dispatchEvent(new CustomEvent('sw-updated'));
-  });
-}
+// Service worker is handled by imported module above
 
 createRoot(document.getElementById("root")!).render(<App />);

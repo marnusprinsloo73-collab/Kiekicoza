@@ -67,22 +67,7 @@
       "purpose": "maskable any"
     }
   ],
-  "screenshots": [
-    {
-      "src": "/screenshots/desktop-home.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Home page showing event galleries"
-    },
-    {
-      "src": "/screenshots/mobile-gallery.png",
-      "sizes": "375x812",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Mobile photo gallery view"
-    }
-  ],
+
   "shortcuts": [
     {
       "name": "Quick Capture",
@@ -91,8 +76,8 @@
       "url": "/camera",
       "icons": [
         {
-          "src": "/icons/camera-icon.svg",
-          "sizes": "96x96",
+          "src": "/icons/icon-32x32.svg",
+          "sizes": "32x32",
           "type": "image/svg+xml"
         }
       ]
@@ -117,7 +102,7 @@
       "url": "/dashboard",
       "icons": [
         {
-          "src": "/icons/dashboard-icon.svg",
+          "src": "/icons/events-icon.svg",
           "sizes": "96x96",
           "type": "image/svg+xml"
         }
@@ -130,8 +115,8 @@
       "url": "/profile",
       "icons": [
         {
-          "src": "/icons/profile-icon.svg",
-          "sizes": "96x96",
+          "src": "/icons/icon-32x32.svg",
+          "sizes": "32x32",
           "type": "image/svg+xml"
         }
       ]
