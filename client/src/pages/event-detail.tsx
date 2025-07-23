@@ -22,6 +22,7 @@ import { PhotographerSalesDashboard } from "@/components/photographer-sales-dash
 import { FolderUploadModal } from "@/components/folder-upload-modal";
 import { EventSubscribeButton } from "@/components/event-subscribe-button";
 import { ExitIntentPopup } from "@/components/exit-intent-popup";
+import { EmptyGalleryDialog } from "@/components/empty-gallery-dialog";
 import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
@@ -32,6 +33,8 @@ export default function EventDetail() {
   const [selectedUploadFolder, setSelectedUploadFolder] = useState<{id: number, name: string} | null>(null);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [emptyGalleryModalOpen, setEmptyGalleryModalOpen] = useState(false);
+  const [selectedEmptyFolder, setSelectedEmptyFolder] = useState<Folder | null>(null);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -74,6 +77,9 @@ export default function EventDetail() {
     queryKey: [`/api/events/${id}/folders`],
     enabled: !!id,
   });
+
+  // Get selected folder data for empty gallery dialog
+  const selectedFolder = folders.find(folder => folder.id === selectedFolderId);
 
   // Check subscription status
   const { data: subscriptionStatus } = useQuery({
@@ -259,6 +265,18 @@ export default function EventDetail() {
     // Trigger the subscription modal from EventSubscribeButton
     setSubscriptionModalOpen(true);
     dismissExitIntent();
+  };
+
+  const handleEmptyGalleryAction = () => {
+    if (selectedFolder) {
+      setSelectedEmptyFolder(selectedFolder);
+      setEmptyGalleryModalOpen(true);
+    }
+  };
+
+  const handleEmptyGallerySubscribe = () => {
+    setEmptyGalleryModalOpen(false);
+    setSubscriptionModalOpen(true);
   };
 
   return (
@@ -467,12 +485,24 @@ export default function EventDetail() {
                   <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
                     {selectedFolderId ? "No photos in this gallery" : "No photos available"}
                   </h3>
-                  <p className="text-[#6C757D]">
+                  <p className="text-[#6C757D] mb-6">
                     {selectedFolderId 
                       ? "This gallery is empty. Photos will appear here once uploaded."
                       : "Photos will be available once they are uploaded by the photographer."
                     }
                   </p>
+                  {selectedFolderId && selectedFolder && (
+                    <Button 
+                      onClick={handleEmptyGalleryAction}
+                      className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                    >
+                      {user && user.role === 'photographer' && 
+                       (selectedFolder.photographerId === user.id || event.organizerId === user.id) 
+                        ? "Upload Photos" 
+                        : "Get Notified"
+                      }
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <PhotoGallery
@@ -530,6 +560,20 @@ export default function EventDetail() {
           folderId={selectedUploadFolder.id}
           folderName={selectedUploadFolder.name}
           eventData={event}
+        />
+      )}
+
+      {/* Empty Gallery Dialog */}
+      {selectedEmptyFolder && event && (
+        <EmptyGalleryDialog
+          isOpen={emptyGalleryModalOpen}
+          onClose={() => {
+            setEmptyGalleryModalOpen(false);
+            setSelectedEmptyFolder(null);
+          }}
+          folder={selectedEmptyFolder}
+          event={event}
+          onSubscribe={handleEmptyGallerySubscribe}
         />
       )}
 
