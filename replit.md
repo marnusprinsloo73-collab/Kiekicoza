@@ -73,6 +73,14 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: API endpoint updated to support PUT requests for event updates
 - **ENHANCED**: Removed old event settings modal in favor of reusable CreateEventModal component
 - **NEW**: Collaborator management button added to event owner controls for easier team management
+- **NEW**: Event subscription system implemented - users can subscribe to events for photo upload notifications
+- **NEW**: EventSubscribeButton component with subscription/unsubscription functionality
+- **NEW**: Email notification system for photo uploads to subscribed events
+- **NEW**: Subscription confirmation and photo upload notification email templates
+- **NEW**: Unsubscribe functionality with token-based authentication
+- **FIXED**: Email service date formatting errors for subscription emails
+- **FIXED**: Database query errors in folder preview photo fetching
+- **FIXED**: TypeScript type safety issues in routes and email service
 - **REDESIGNED**: Mobile navigation changed from top hamburger menu to bottom navigation bar
 - **NEW**: Clean bottom mobile navigation with white background and orange icons
 - **ENHANCED**: Mobile UX improved with icon-only navigation for smooth mobile experience

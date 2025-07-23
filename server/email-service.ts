@@ -333,11 +333,11 @@ export class EmailService {
     } catch (error) {
       console.error("Failed to send collaboration invite email:", error);
       console.error("Error details:", {
-        message: error.message,
-        code: error.code,
-        command: error.command,
-        response: error.response,
-        responseCode: error.responseCode
+        message: (error as any)?.message,
+        code: (error as any)?.code,
+        command: (error as any)?.command,
+        response: (error as any)?.response,
+        responseCode: (error as any)?.responseCode
       });
       return false;
     }
@@ -1104,7 +1104,7 @@ export class EmailService {
             <div class="event-info">
                 <h3>📅 Event Details</h3>
                 <p><strong>Event:</strong> ${data.eventName}</p>
-                <p><strong>Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+                <p><strong>Date:</strong> ${new Date(data.eventDate).toLocaleDateString()}</p>
                 ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
                 ${data.eventDescription ? `<p><strong>Description:</strong> ${data.eventDescription}</p>` : ''}
             </div>
@@ -1199,7 +1199,7 @@ export class EmailService {
             <div class="event-info">
                 <h3>📅 Event Details</h3>
                 <p><strong>Event:</strong> ${data.eventName}</p>
-                <p><strong>Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+                <p><strong>Date:</strong> ${new Date(data.eventDate).toLocaleDateString()}</p>
                 ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
             </div>
 
