@@ -36,7 +36,7 @@ export function NotificationBell() {
 
   const markAsReadMutation = useMutation({
     mutationFn: (notificationId: number) =>
-      apiRequest(`/api/notifications/${notificationId}/read`, "PATCH", {}),
+      apiRequest("PATCH", `/api/notifications/${notificationId}/read`, {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     },
@@ -44,7 +44,7 @@ export function NotificationBell() {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: () =>
-      apiRequest("/api/notifications/read-all", "PATCH", {}),
+      apiRequest("PATCH", "/api/notifications/read-all", {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     },

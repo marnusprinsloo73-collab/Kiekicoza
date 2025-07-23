@@ -32,7 +32,7 @@ export function PhotographerFolderModal({
 
   const createFolderMutation = useMutation({
     mutationFn: async (folderData: { name: string; description: string; isPrivate: boolean }) => {
-      return await apiRequest(`/api/events/${eventId}/folders/create`, {
+      return await apiRequest("POST", `/api/events/${eventId}/folders/create`, {
         method: "POST",
         body: folderData
       });

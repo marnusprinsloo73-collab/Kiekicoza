@@ -84,7 +84,7 @@ export function SocialShare({
 
   const trackShareMutation = useMutation({
     mutationFn: async (platform: string) => {
-      return apiRequest(`/api/photos/${photoId}/share`, 'POST', {
+      return apiRequest('POST', `/api/photos/${photoId}/share`, {
         platform,
         eventId,
         shareUrl: shareUrl,

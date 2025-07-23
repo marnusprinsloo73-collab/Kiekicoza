@@ -52,7 +52,8 @@ export function EventSubscribeButton({ event, className, externalOpen, onExterna
 
   const subscribeMutation = useMutation({
     mutationFn: async (data: SubscribeFormData) => {
-      return apiRequest(`/api/events/${event.id}/subscribe`, "POST", data);
+      const response = await apiRequest("POST", `/api/events/${event.id}/subscribe`, data);
+      return response.json();
     },
     onSuccess: () => {
       setIsSubscribed(true);
