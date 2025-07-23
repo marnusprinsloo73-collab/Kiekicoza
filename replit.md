@@ -215,6 +215,12 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **UPDATED**: All event API endpoints now calculate status dynamically including /api/events, /api/users/:id/events, and /api/events/:id
 - **IMPROVED**: Event status labels changed to user-friendly terms: "Upcoming", "In Progress", "Past" instead of "upcoming", "active", "archived" (July 21, 2025)
 - **ENHANCED**: Frontend EventCard component updated to display proper status labels with backward compatibility for legacy status values
+- **REDESIGNED**: Email templates updated with new Kieki branding - navy blue (#1e3a8a) and orange (#f97316) color scheme (July 23, 2025)
+- **NEW**: Modern email designs with authentic Kieki logo (text + camera icon), professional gradients, and enhanced visual hierarchy
+- **ENHANCED**: Event cover images now included in both subscription confirmation and photo upload notification emails
+- **IMPROVED**: Photo upload notifications display recent photos in branded cards with enhanced styling and better mobile compatibility
+- **UPDATED**: Email templates now use professional fonts (Segoe UI family), improved spacing, and consistent brand colors throughout
+- **ENHANCED**: Email notification system updated to include recent photo thumbnails and event cover images for better engagement
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

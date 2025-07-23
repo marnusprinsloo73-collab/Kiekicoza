@@ -1074,23 +1074,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
         
         if (activeSubscriptions.length > 0) {
+          // Fetch recent photos for the email (up to 4 recent photos)
+          const recentPhotos = await storage.getEventPhotos(event.id);
+          const recentPhotoData = recentPhotos.slice(-4).map(photo => ({
+            id: photo.id,
+            title: photo.title,
+            thumbnailUrl: photo.thumbnailUrl,
+            price: photo.price ? parseFloat(photo.price) : 0
+          }));
+
           // Create notification jobs for all active subscribers
           for (const subscription of activeSubscriptions) {
             await storage.createJobQueueItem({
               jobType: "email_send",
               jobData: {
-                type: "photo_uploaded",
+                type: "photo_upload_notification",
                 data: {
                   subscriberName: subscription.subscriberName,
                   subscriberEmail: subscription.subscriberEmail,
                   eventName: event.name,
                   eventDate: event.startDate,
                   eventLocation: event.location,
+                  eventCoverImageUrl: event.coverImageUrl,
+                  newPhotosCount: 1,
+                  totalPhotosCount: await storage.getEventPhotoCount(event.id),
                   eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${event.id}`,
-                  photoCount: 1, // Single photo uploaded
-                  folderName: targetFolder?.name || 'Main Event',
-                  photographerName: req.session?.userId ? (await storage.getUser(req.session.userId))?.firstName || 'Photographer' : 'Photographer',
-                  unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`
+                  unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`,
+                  recentPhotos: recentPhotoData
                 }
               }
             });
@@ -2886,6 +2896,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eventDate: event.startDate,
             eventLocation: event.location,
             eventDescription: event.description,
+            eventCoverImageUrl: event.coverImageUrl,
             eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${eventId}`,
             unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription?.unsubscribeToken || ''}`
           }

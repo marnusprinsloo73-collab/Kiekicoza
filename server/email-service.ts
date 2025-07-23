@@ -120,6 +120,7 @@ export interface EventSubscriptionConfirmationEmailData {
   eventDescription?: string;
   eventUrl: string;
   unsubscribeUrl: string;
+  eventCoverImageUrl?: string;
 }
 
 export interface PhotoUploadNotificationEmailData {
@@ -132,6 +133,7 @@ export interface PhotoUploadNotificationEmailData {
   totalPhotosCount: number;
   eventUrl: string;
   unsubscribeUrl: string;
+  eventCoverImageUrl?: string;
   recentPhotos?: Array<{
     id: number;
     title?: string;
@@ -1071,6 +1073,13 @@ export class EmailService {
       ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
       : 'http://localhost:5000';
 
+    const eventCoverSection = data.eventCoverImageUrl ? `
+      <div style="margin: 20px 0; text-align: center;">
+        <img src="${data.eventCoverImageUrl}" alt="${data.eventName}" 
+             style="width: 100%; max-width: 500px; height: 200px; object-fit: cover; border-radius: 12px; border: 3px solid #f97316;">
+      </div>
+    ` : '';
+
     return `
 <!DOCTYPE html>
 <html>
@@ -1079,30 +1088,48 @@ export class EmailService {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subscription Confirmed - Kieki</title>
     <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-        .container { max-width: 600px; margin: 0 auto; background: white; }
-        .header { background: #F39C12; color: white; padding: 20px; text-align: center; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8fafc; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 30px 20px; text-align: center; position: relative; }
+        .logo { margin-bottom: 15px; }
+        .logo-text { font-size: 28px; font-weight: bold; color: white; margin-right: 8px; }
+        .logo-icon { display: inline-block; width: 36px; height: 24px; background: #f97316; border-radius: 4px; position: relative; margin-left: 8px; vertical-align: middle; }
+        .logo-icon::before { content: ''; position: absolute; top: 6px; left: 6px; width: 12px; height: 12px; background: #1e3a8a; border-radius: 50%; border: 2px solid white; }
         .content { padding: 30px; }
-        .event-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
-        .cta-button { display: inline-block; background: #F39C12; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; margin: 10px 0; }
-        .footer { background: #2C3E50; color: white; padding: 20px; text-align: center; font-size: 14px; }
-        .important { background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; margin: 15px 0; }
-        .unsubscribe { text-align: center; margin: 20px 0; font-size: 12px; color: #6c757d; }
+        .event-info { background: linear-gradient(135deg, #fef3e2 0%, #fed7aa 100%); padding: 25px; border-radius: 12px; margin: 25px 0; border-left: 4px solid #f97316; }
+        .cta-button { display: inline-block; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; margin: 15px 0; font-weight: 600; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); transition: all 0.3s ease; }
+        .cta-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(249, 115, 22, 0.4); }
+        .footer { background: #1e3a8a; color: white; padding: 25px; text-align: center; font-size: 14px; }
+        .important { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); border: 1px solid #22c55e; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .unsubscribe { text-align: center; margin: 25px 0; font-size: 12px; color: #6b7280; }
+        .success-banner { background: linear-gradient(90deg, #f97316 0%, #fed7aa 100%); color: white; padding: 15px; text-align: center; font-weight: 600; margin-bottom: 0; }
     </style>
 </head>
 <body>
     <div class="container">
+        <div class="success-banner">
+            🎉 You're now following this event!
+        </div>
+        
         <div class="header">
-            <h1>🎉 You're now following this event!</h1>
-            <p>We'll notify you when new photos are added</p>
+            <div class="logo">
+                <span class="logo-text">kieki</span>
+                <span class="logo-icon"></span>
+            </div>
+            <h1 style="margin: 10px 0 5px 0; font-size: 24px;">Subscription Confirmed!</h1>
+            <p style="margin: 5px 0 0 0; opacity: 0.9;">We'll notify you when new photos are added</p>
         </div>
         
         <div class="content">
-            <h2>Hi ${data.subscriberName},</h2>
-            <p>Thank you for subscribing to photo updates for <strong>${data.eventName}</strong>! You'll be among the first to know when new photos are uploaded.</p>
+            <h2 style="color: #1e3a8a; margin-top: 0;">Hi ${data.subscriberName},</h2>
+            <p>Thank you for subscribing to photo updates for <strong style="color: #f97316;">${data.eventName}</strong>! You'll be among the first to know when new photos are uploaded.</p>
+            
+            ${eventCoverSection}
             
             <div class="event-info">
-                <h3>📅 Event Details</h3>
+                <h3 style="color: #1e3a8a; margin-top: 0; display: flex; align-items: center;">
+                    📅 Event Details
+                </h3>
                 <p><strong>Event:</strong> ${data.eventName}</p>
                 <p><strong>Date:</strong> ${new Date(data.eventDate).toLocaleDateString()}</p>
                 ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
@@ -1110,8 +1137,8 @@ export class EmailService {
             </div>
 
             <div class="important">
-                <h4>📸 What happens next?</h4>
-                <ul>
+                <h4 style="color: #1e3a8a; margin-top: 0;">📸 What happens next?</h4>
+                <ul style="margin: 10px 0; padding-left: 20px;">
                     <li>We'll email you when new photos are uploaded</li>
                     <li>Get early access to view and purchase event photos</li>
                     <li>Receive updates on photo availability</li>
@@ -1124,16 +1151,20 @@ export class EmailService {
                 </a>
             </div>
             
-            <p>Thank you for choosing Kieki to capture your special moments!</p>
+            <p style="color: #6b7280;">Thank you for choosing <strong style="color: #f97316;">Kieki</strong> to capture your special moments!</p>
         </div>
         
         <div class="unsubscribe">
-            <p>You can <a href="${data.unsubscribeUrl}">unsubscribe</a> from these notifications at any time.</p>
+            <p>You can <a href="${data.unsubscribeUrl}" style="color: #f97316; text-decoration: none;">unsubscribe</a> from these notifications at any time.</p>
         </div>
         
         <div class="footer">
-            <p><strong>Kieki Photo Marketplace</strong></p>
-            <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
+            <div style="margin-bottom: 10px;">
+                <span class="logo-text" style="font-size: 20px;">kieki</span>
+                <span class="logo-icon" style="width: 28px; height: 18px;"></span>
+            </div>
+            <p style="margin: 5px 0; font-weight: 600;">Professional Photo Marketplace</p>
+            <p style="margin: 5px 0; opacity: 0.8;">📧 info@kieki.co.za | 🌐 kieki.co.za</p>
         </div>
     </div>
 </body>
@@ -1145,14 +1176,21 @@ export class EmailService {
       ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
       : 'http://localhost:5000';
 
+    const eventCoverSection = data.eventCoverImageUrl ? `
+      <div style="margin: 20px 0; text-align: center;">
+        <img src="${data.eventCoverImageUrl}" alt="${data.eventName}" 
+             style="width: 100%; max-width: 500px; height: 200px; object-fit: cover; border-radius: 12px; border: 3px solid #f97316;">
+      </div>
+    ` : '';
+
     const recentPhotosSection = data.recentPhotos && data.recentPhotos.length > 0 ? `
-      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 20px 0;">
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 25px 0;">
         ${data.recentPhotos.slice(0, 4).map(photo => `
-          <div style="text-align: center; flex: 1; min-width: 120px; max-width: 150px;">
+          <div style="text-align: center; flex: 1; min-width: 130px; max-width: 160px; background: linear-gradient(135deg, #fef3e2 0%, #fed7aa 100%); padding: 12px; border-radius: 12px; border: 2px solid #f97316;">
             <img src="${photo.thumbnailUrl}" alt="${photo.title || 'Event Photo'}" 
-                 style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; border: 2px solid #F39C12;">
-            <p style="font-size: 12px; margin: 5px 0; color: #6c757d;">${photo.title || 'Untitled'}</p>
-            <p style="font-size: 14px; font-weight: bold; color: #F39C12; margin: 0;">R${photo.price}</p>
+                 style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <p style="font-size: 12px; margin: 8px 0 4px 0; color: #1e3a8a; font-weight: 500;">${photo.title || 'Untitled'}</p>
+            <p style="font-size: 16px; font-weight: bold; color: #f97316; margin: 0;">R${photo.price}</p>
           </div>
         `).join('')}
       </div>
@@ -1166,38 +1204,54 @@ export class EmailService {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New Photos Added - Kieki</title>
     <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-        .container { max-width: 600px; margin: 0 auto; background: white; }
-        .header { background: #F39C12; color: white; padding: 20px; text-align: center; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8fafc; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 30px 20px; text-align: center; position: relative; }
+        .logo { margin-bottom: 15px; }
+        .logo-text { font-size: 28px; font-weight: bold; color: white; margin-right: 8px; }
+        .logo-icon { display: inline-block; width: 36px; height: 24px; background: #f97316; border-radius: 4px; position: relative; margin-left: 8px; vertical-align: middle; }
+        .logo-icon::before { content: ''; position: absolute; top: 6px; left: 6px; width: 12px; height: 12px; background: #1e3a8a; border-radius: 50%; border: 2px solid white; }
         .content { padding: 30px; }
-        .event-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
-        .photo-count { background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; margin: 15px 0; text-align: center; }
-        .cta-button { display: inline-block; background: #F39C12; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; margin: 10px 0; }
-        .footer { background: #2C3E50; color: white; padding: 20px; text-align: center; font-size: 14px; }
-        .unsubscribe { text-align: center; margin: 20px 0; font-size: 12px; color: #6c757d; }
+        .event-info { background: linear-gradient(135deg, #fef3e2 0%, #fed7aa 100%); padding: 25px; border-radius: 12px; margin: 25px 0; border-left: 4px solid #f97316; }
+        .photo-count { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); border: 1px solid #22c55e; padding: 20px; border-radius: 12px; margin: 20px 0; text-align: center; }
+        .cta-button { display: inline-block; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; margin: 15px 0; font-weight: 600; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); transition: all 0.3s ease; }
+        .cta-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(249, 115, 22, 0.4); }
+        .footer { background: #1e3a8a; color: white; padding: 25px; text-align: center; font-size: 14px; }
+        .unsubscribe { text-align: center; margin: 25px 0; font-size: 12px; color: #6b7280; }
+        .notification-banner { background: linear-gradient(90deg, #22c55e 0%, #bbf7d0 100%); color: white; padding: 15px; text-align: center; font-weight: 600; margin-bottom: 0; }
     </style>
 </head>
 <body>
     <div class="container">
+        <div class="notification-banner">
+            📸 New Photos Added!
+        </div>
+        
         <div class="header">
-            <h1>📸 New Photos Added!</h1>
-            <p>Fresh photos from ${data.eventName} are now available</p>
+            <div class="logo">
+                <span class="logo-text">kieki</span>
+                <span class="logo-icon"></span>
+            </div>
+            <h1 style="margin: 10px 0 5px 0; font-size: 24px;">Fresh Photos Available!</h1>
+            <p style="margin: 5px 0 0 0; opacity: 0.9;">New memories from ${data.eventName} are ready to view</p>
         </div>
         
         <div class="content">
-            <h2>Hi ${data.subscriberName},</h2>
-            <p>Great news! <strong>${data.newPhotosCount} new photo${data.newPhotosCount > 1 ? 's have' : ' has'}</strong> been added to <strong>${data.eventName}</strong>.</p>
+            <h2 style="color: #1e3a8a; margin-top: 0;">Hi ${data.subscriberName},</h2>
+            <p>Great news! <strong style="color: #f97316;">${data.newPhotosCount} new photo${data.newPhotosCount > 1 ? 's have' : ' has'}</strong> been added to <strong style="color: #1e3a8a;">${data.eventName}</strong>.</p>
             
             <div class="photo-count">
-                <h3>📊 Photo Update</h3>
-                <p><strong>New Photos:</strong> ${data.newPhotosCount}</p>
-                <p><strong>Total Available:</strong> ${data.totalPhotosCount} photos</p>
+                <h3 style="color: #1e3a8a; margin-top: 0;">📊 Photo Update</h3>
+                <p style="margin: 5px 0;"><strong>New Photos:</strong> <span style="color: #f97316; font-size: 18px;">${data.newPhotosCount}</span></p>
+                <p style="margin: 5px 0;"><strong>Total Available:</strong> <span style="color: #1e3a8a; font-size: 18px;">${data.totalPhotosCount} photos</span></p>
             </div>
+            
+            ${eventCoverSection}
             
             ${recentPhotosSection}
             
             <div class="event-info">
-                <h3>📅 Event Details</h3>
+                <h3 style="color: #1e3a8a; margin-top: 0;">📅 Event Details</h3>
                 <p><strong>Event:</strong> ${data.eventName}</p>
                 <p><strong>Date:</strong> ${new Date(data.eventDate).toLocaleDateString()}</p>
                 ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
@@ -1209,16 +1263,20 @@ export class EmailService {
                 </a>
             </div>
             
-            <p>Don't miss out on capturing your memories! View and purchase your favorite photos today.</p>
+            <p style="color: #6b7280;">Don't miss out on capturing your memories! View and purchase your favorite photos today with <strong style="color: #f97316;">Kieki</strong>.</p>
         </div>
         
         <div class="unsubscribe">
-            <p>You can <a href="${data.unsubscribeUrl}">unsubscribe</a> from these notifications at any time.</p>
+            <p>You can <a href="${data.unsubscribeUrl}" style="color: #f97316; text-decoration: none;">unsubscribe</a> from these notifications at any time.</p>
         </div>
         
         <div class="footer">
-            <p><strong>Kieki Photo Marketplace</strong></p>
-            <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
+            <div style="margin-bottom: 10px;">
+                <span class="logo-text" style="font-size: 20px;">kieki</span>
+                <span class="logo-icon" style="width: 28px; height: 18px;"></span>
+            </div>
+            <p style="margin: 5px 0; font-weight: 600;">Professional Photo Marketplace</p>
+            <p style="margin: 5px 0; opacity: 0.8;">📧 info@kieki.co.za | 🌐 kieki.co.za</p>
         </div>
     </div>
 </body>

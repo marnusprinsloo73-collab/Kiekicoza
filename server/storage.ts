@@ -63,6 +63,7 @@ export interface IStorage {
   getPhoto(id: number): Promise<Photo | undefined>;
   getPhotosByIds(ids: number[]): Promise<Photo[]>;
   getEventPhotos(eventId: number, folderId?: number): Promise<Photo[]>;
+  getEventPhotoCount(eventId: number): Promise<number>;
   getFolderPhotos(folderId: number): Promise<Photo[]>;
   getUserPhotos(userId: number): Promise<Photo[]>;
   createPhoto(photo: InsertPhoto): Promise<Photo>;
@@ -644,6 +645,14 @@ export class DatabaseStorage implements IStorage {
       );
     }
     return await db.select().from(photos).where(eq(photos.eventId, eventId));
+  }
+
+  async getEventPhotoCount(eventId: number): Promise<number> {
+    const [result] = await db
+      .select({ count: count() })
+      .from(photos)
+      .where(eq(photos.eventId, eventId));
+    return result?.count || 0;
   }
 
   async getFolderPhotos(folderId: number): Promise<Photo[]> {
