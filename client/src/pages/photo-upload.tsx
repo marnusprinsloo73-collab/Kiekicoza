@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Upload, X, Plus, Loader2, ImageIcon } from "lucide-react";
 import { Link } from "wouter";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth-new";
 import { useToast } from "@/hooks/use-toast";
 import { formatFileSize } from "@/lib/utils";
 import { HierarchicalFolderSelector } from "@/components/hierarchical-folder-selector";

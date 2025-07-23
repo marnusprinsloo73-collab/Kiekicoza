@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Settings, BarChart3, Archive, FolderTree } from "lucide-react";
 import { Link } from "wouter";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth-new";
 import { EnhancedFolderTreeDnd } from "@/components/enhanced-folder-tree-dnd";
 import type { Event, Folder as FolderType } from "@shared/schema";
 
