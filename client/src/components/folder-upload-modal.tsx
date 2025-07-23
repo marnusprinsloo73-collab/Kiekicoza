@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UploadZone } from "@/components/upload-zone";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth-new";
+import { useAuth } from "@/hooks/use-auth";
 import type { Event } from "@shared/schema";
 
 interface FolderUploadModalProps {

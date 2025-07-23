@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/hooks/use-auth-new";
+import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -22,7 +22,6 @@ import { PhotographerSalesDashboard } from "@/components/photographer-sales-dash
 import { FolderUploadModal } from "@/components/folder-upload-modal";
 import { EventSubscribeButton } from "@/components/event-subscribe-button";
 import { ExitIntentPopup } from "@/components/exit-intent-popup";
-import { EmptyGalleryUpload } from "@/components/empty-gallery-upload";
 import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
@@ -463,41 +462,17 @@ export default function EventDetail() {
                   ))}
                 </div>
               ) : photos.length === 0 ? (
-                <div className="text-center py-8">
-                  {selectedFolderId && canManagePhotos ? (
-                    // Show upload area for photographers who can manage this folder
-                    <div>
-                      <h3 className="text-xl font-semibold text-[#2C3E50] mb-6">
-                        No photos uploaded yet
-                      </h3>
-                      <EmptyGalleryUpload
-                        eventId={parseInt(id!)}
-                        folderId={selectedFolderId}
-                        folderName={folders.find(f => f.id === selectedFolderId)?.name || "this gallery"}
-                        defaultPrice={Number(event.defaultPhotoPrice) || 25}
-                      />
-                    </div>
-                  ) : (
-                    // Show get notified button for buyers and non-authorized users
-                    <div className="py-4">
-                      <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
-                      <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
-                        {selectedFolderId ? "No photos uploaded yet" : "No photos available"}
-                      </h3>
-                      <p className="text-[#6C757D] mb-6">
-                        {selectedFolderId 
-                          ? "Be the first to know when photos are added to this gallery."
-                          : "Photos will be available once they are uploaded by the photographer."
-                        }
-                      </p>
-                      {!isSubscribed && (
-                        <EventSubscribeButton 
-                          event={event} 
-                          className="mx-auto"
-                        />
-                      )}
-                    </div>
-                  )}
+                <div className="text-center py-12">
+                  <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                    {selectedFolderId ? "No photos in this gallery" : "No photos available"}
+                  </h3>
+                  <p className="text-[#6C757D]">
+                    {selectedFolderId 
+                      ? "This gallery is empty. Photos will appear here once uploaded."
+                      : "Photos will be available once they are uploaded by the photographer."
+                    }
+                  </p>
                 </div>
               ) : (
                 <PhotoGallery
