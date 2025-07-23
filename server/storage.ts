@@ -19,7 +19,7 @@ import {
   type EventSubscription, type InsertEventSubscription
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";
+import { eq, and, or, like, desc, isNull, isNotNull, count, sql, gt, lt, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -216,8 +216,8 @@ export class DatabaseStorage implements IStorage {
     const deleted = await db
       .delete(passwordResetTokens)
       .where(or(
-        gt(new Date(), passwordResetTokens.expiresAt),
-        isNull(passwordResetTokens.usedAt)
+        lt(passwordResetTokens.expiresAt, new Date()),
+        isNotNull(passwordResetTokens.usedAt)
       ))
       .returning();
     return deleted.length;
@@ -543,11 +543,11 @@ export class DatabaseStorage implements IStorage {
       
       if (!currentFolder) {
         // Photo is orphaned - try to find a matching folder by name
-        const photoTitle = photo.title || photo.originalname || '';
+        const photoTitle = photo.title || '';
         
         // Look for folder names that might match
         let targetFolderId = null;
-        for (const [folderName, folderId] of folderNameMap) {
+        for (const [folderName, folderId] of Array.from(folderNameMap.entries())) {
           if (photoTitle.toLowerCase().includes(folderName) || 
               folderName.includes(photoTitle.toLowerCase().substring(0, 10))) {
             targetFolderId = folderId;
