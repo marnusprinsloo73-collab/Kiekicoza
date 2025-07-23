@@ -1,6 +1,7 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
   photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators, passwordResetTokens,
+  eventSubscriptions, jobQueue,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -14,7 +15,8 @@ import {
   type CollaboratorInvite, type InsertCollaboratorInvite,
   type AbandonedCart, type InsertAbandonedCart,
   type AdminLog, type InsertAdminLog,
-  type PasswordResetToken, type InsertPasswordResetToken
+  type PasswordResetToken, type InsertPasswordResetToken,
+  type EventSubscription, type InsertEventSubscription
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc, isNull, count, sql, gt, inArray } from "drizzle-orm";
@@ -121,6 +123,17 @@ export interface IStorage {
   updateAbandonedCart(id: number, updates: any): Promise<any>;
   getAbandonedCartsForReminders(): Promise<any[]>;
   getAbandonedCartStats(): Promise<{ totalAbandoned: number; converted: number; conversionRate: number; remindersSent: number }>;
+  
+  // Event subscription operations
+  createEventSubscription(subscription: InsertEventSubscription): Promise<EventSubscription>;
+  getEventSubscription(eventId: number, email: string): Promise<EventSubscription | undefined>;
+  getEventSubscriptions(eventId: number): Promise<EventSubscription[]>;
+  getUserSubscriptions(userId: number): Promise<EventSubscription[]>;
+  unsubscribeFromEvent(token: string): Promise<boolean>;
+  updateSubscriptionStatus(id: number, isActive: boolean): Promise<EventSubscription | undefined>;
+  
+  // Job queue operations
+  createJobQueueItem(jobData: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1109,6 +1122,73 @@ export class DatabaseStorage implements IStorage {
       conversionRate: Math.round(conversionRate * 100) / 100,
       remindersSent
     };
+  }
+
+  // Event subscription operations
+  async createEventSubscription(subscription: InsertEventSubscription): Promise<EventSubscription> {
+    const [newSubscription] = await db
+      .insert(eventSubscriptions)
+      .values(subscription)
+      .returning();
+    return newSubscription;
+  }
+
+  async getEventSubscription(eventId: number, email: string): Promise<EventSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(eventSubscriptions)
+      .where(and(
+        eq(eventSubscriptions.eventId, eventId),
+        eq(eventSubscriptions.subscriberEmail, email)
+      ));
+    return subscription || undefined;
+  }
+
+  async getEventSubscriptions(eventId: number): Promise<EventSubscription[]> {
+    return await db
+      .select()
+      .from(eventSubscriptions)
+      .where(and(
+        eq(eventSubscriptions.eventId, eventId),
+        eq(eventSubscriptions.isActive, true)
+      ));
+  }
+
+  async getUserSubscriptions(userId: number): Promise<EventSubscription[]> {
+    return await db
+      .select()
+      .from(eventSubscriptions)
+      .where(and(
+        eq(eventSubscriptions.userId, userId),
+        eq(eventSubscriptions.isActive, true)
+      ));
+  }
+
+  async unsubscribeFromEvent(token: string): Promise<boolean> {
+    const [updated] = await db
+      .update(eventSubscriptions)
+      .set({ isActive: false })
+      .where(eq(eventSubscriptions.unsubscribeToken, token))
+      .returning();
+    return !!updated;
+  }
+
+  async updateSubscriptionStatus(id: number, isActive: boolean): Promise<EventSubscription | undefined> {
+    const [updated] = await db
+      .update(eventSubscriptions)
+      .set({ isActive, updatedAt: new Date() })
+      .where(eq(eventSubscriptions.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Job queue operations
+  async createJobQueueItem(jobData: any): Promise<any> {
+    const [job] = await db
+      .insert(jobQueue)
+      .values(jobData)
+      .returning();
+    return job;
   }
 }
 

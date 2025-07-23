@@ -357,6 +357,25 @@ export const adminLogs = pgTable("admin_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Event subscriptions for photo upload notifications
+export const eventSubscriptions = pgTable("event_subscriptions", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").notNull(),
+  subscriberEmail: text("subscriber_email").notNull(),
+  subscriberName: text("subscriber_name"),
+  isActive: boolean("is_active").default(true),
+  userId: integer("user_id"), // Optional - for registered users
+  subscriptionSource: text("subscription_source").default("button"), // "button", "exit_intent", "mobile_prompt"
+  unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+  notificationsSent: integer("notifications_sent").default(0),
+  lastNotificationSent: timestamp("last_notification_sent"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  // Unique constraint to prevent duplicate subscriptions
+  uniqueSubscription: index('unique_event_subscriber').on(table.eventId, table.subscriberEmail),
+}));
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -471,6 +490,15 @@ export const insertPasswordResetTokenSchema = createInsertSchema(passwordResetTo
   createdAt: true,
 });
 
+export const insertEventSubscriptionSchema = createInsertSchema(eventSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  subscriberEmail: z.string().email(),
+  subscriberName: z.string().min(1, "Name is required"),
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -500,6 +528,8 @@ export type AdminLog = typeof adminLogs.$inferSelect;
 export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
+export type EventSubscription = typeof eventSubscriptions.$inferSelect;
+export type InsertEventSubscription = z.infer<typeof insertEventSubscriptionSchema>;
 
 // New types for enhanced features
 export type PhotographerProfile = typeof photographerProfiles.$inferSelect;

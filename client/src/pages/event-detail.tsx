@@ -20,6 +20,7 @@ import { EventCollaborators } from "@/components/event-collaborators";
 import { PhotographerFolderModal } from "@/components/photographer-folder-modal";
 import { PhotographerSalesDashboard } from "@/components/photographer-sales-dashboard";
 import { FolderUploadModal } from "@/components/folder-upload-modal";
+import { EventSubscribeButton } from "@/components/event-subscribe-button";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
@@ -303,6 +304,7 @@ export default function EventDetail() {
                   )}
                 </>
               )}
+              <EventSubscribeButton event={event} className="mb-2 sm:mb-0" />
               <SocialShare
                 title={`${event.name} - Event Photos`}
                 description={event.description || `Discover amazing photos from ${event.name} event on Kieki`}

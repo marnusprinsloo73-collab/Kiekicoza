@@ -111,6 +111,35 @@ export interface AbandonedCartEmailData {
   userTimezone?: string;
 }
 
+export interface EventSubscriptionConfirmationEmailData {
+  subscriberName: string;
+  subscriberEmail: string;
+  eventName: string;
+  eventDate: Date;
+  eventLocation?: string;
+  eventDescription?: string;
+  eventUrl: string;
+  unsubscribeUrl: string;
+}
+
+export interface PhotoUploadNotificationEmailData {
+  subscriberName: string;
+  subscriberEmail: string;
+  eventName: string;
+  eventDate: Date;
+  eventLocation?: string;
+  newPhotosCount: number;
+  totalPhotosCount: number;
+  eventUrl: string;
+  unsubscribeUrl: string;
+  recentPhotos?: Array<{
+    id: number;
+    title?: string;
+    thumbnailUrl: string;
+    price: number;
+  }>;
+}
+
 export class EmailService {
   private transporter: nodemailer.Transporter | null = null;
   private isConfigured = false;
@@ -400,6 +429,66 @@ export class EmailService {
       return true;
     } catch (error) {
       console.error('Failed to send password reset email:', error);
+      return false;
+    }
+  }
+
+  async sendEventSubscriptionConfirmation(data: EventSubscriptionConfirmationEmailData): Promise<boolean> {
+    if (!this.isConfigured || !this.transporter) {
+      console.warn('Email not configured, skipping subscription confirmation');
+      return false;
+    }
+
+    try {
+      const subject = `You're now following ${data.eventName} for photo updates!`;
+      const html = this.generateSubscriptionConfirmationHTML(data);
+
+      const mailOptions = {
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
+        to: data.subscriberEmail,
+        subject,
+        html,
+        headers: {
+          'List-Unsubscribe': `<${data.unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+        }
+      };
+
+      await this.transporter.sendMail(mailOptions);
+      console.log(`Subscription confirmation sent to ${data.subscriberEmail} for event: ${data.eventName}`);
+      return true;
+    } catch (error) {
+      console.error('Failed to send subscription confirmation:', error);
+      return false;
+    }
+  }
+
+  async sendPhotoUploadNotification(data: PhotoUploadNotificationEmailData): Promise<boolean> {
+    if (!this.isConfigured || !this.transporter) {
+      console.warn('Email not configured, skipping photo upload notification');
+      return false;
+    }
+
+    try {
+      const subject = `New photos added to ${data.eventName}! 📸`;
+      const html = this.generatePhotoUploadNotificationHTML(data);
+
+      const mailOptions = {
+        from: `"Kieki Photo Marketplace" <info@kieki.co.za>`,
+        to: data.subscriberEmail,
+        subject,
+        html,
+        headers: {
+          'List-Unsubscribe': `<${data.unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+        }
+      };
+
+      await this.transporter.sendMail(mailOptions);
+      console.log(`Photo upload notification sent to ${data.subscriberEmail} for event: ${data.eventName}`);
+      return true;
+    } catch (error) {
+      console.error('Failed to send photo upload notification:', error);
       return false;
     }
   }
@@ -970,6 +1059,165 @@ export class EmailService {
         <div class="footer">
             <p><strong>Kieki Photo Marketplace</strong></p>
             <p>Secure • Professional • Trusted</p>
+            <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
+        </div>
+    </div>
+</body>
+</html>`;
+  }
+
+  private generateSubscriptionConfirmationHTML(data: EventSubscriptionConfirmationEmailData): string {
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : 'http://localhost:5000';
+
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Confirmed - Kieki</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; }
+        .header { background: #F39C12; color: white; padding: 20px; text-align: center; }
+        .content { padding: 30px; }
+        .event-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .cta-button { display: inline-block; background: #F39C12; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; margin: 10px 0; }
+        .footer { background: #2C3E50; color: white; padding: 20px; text-align: center; font-size: 14px; }
+        .important { background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; margin: 15px 0; }
+        .unsubscribe { text-align: center; margin: 20px 0; font-size: 12px; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 You're now following this event!</h1>
+            <p>We'll notify you when new photos are added</p>
+        </div>
+        
+        <div class="content">
+            <h2>Hi ${data.subscriberName},</h2>
+            <p>Thank you for subscribing to photo updates for <strong>${data.eventName}</strong>! You'll be among the first to know when new photos are uploaded.</p>
+            
+            <div class="event-info">
+                <h3>📅 Event Details</h3>
+                <p><strong>Event:</strong> ${data.eventName}</p>
+                <p><strong>Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+                ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
+                ${data.eventDescription ? `<p><strong>Description:</strong> ${data.eventDescription}</p>` : ''}
+            </div>
+
+            <div class="important">
+                <h4>📸 What happens next?</h4>
+                <ul>
+                    <li>We'll email you when new photos are uploaded</li>
+                    <li>Get early access to view and purchase event photos</li>
+                    <li>Receive updates on photo availability</li>
+                </ul>
+            </div>
+
+            <div style="text-align: center;">
+                <a href="${data.eventUrl}" class="cta-button">
+                    View Event Photos
+                </a>
+            </div>
+            
+            <p>Thank you for choosing Kieki to capture your special moments!</p>
+        </div>
+        
+        <div class="unsubscribe">
+            <p>You can <a href="${data.unsubscribeUrl}">unsubscribe</a> from these notifications at any time.</p>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Kieki Photo Marketplace</strong></p>
+            <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
+        </div>
+    </div>
+</body>
+</html>`;
+  }
+
+  private generatePhotoUploadNotificationHTML(data: PhotoUploadNotificationEmailData): string {
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : 'http://localhost:5000';
+
+    const recentPhotosSection = data.recentPhotos && data.recentPhotos.length > 0 ? `
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 20px 0;">
+        ${data.recentPhotos.slice(0, 4).map(photo => `
+          <div style="text-align: center; flex: 1; min-width: 120px; max-width: 150px;">
+            <img src="${photo.thumbnailUrl}" alt="${photo.title || 'Event Photo'}" 
+                 style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; border: 2px solid #F39C12;">
+            <p style="font-size: 12px; margin: 5px 0; color: #6c757d;">${photo.title || 'Untitled'}</p>
+            <p style="font-size: 14px; font-weight: bold; color: #F39C12; margin: 0;">R${photo.price}</p>
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Photos Added - Kieki</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; }
+        .header { background: #F39C12; color: white; padding: 20px; text-align: center; }
+        .content { padding: 30px; }
+        .event-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .photo-count { background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; margin: 15px 0; text-align: center; }
+        .cta-button { display: inline-block; background: #F39C12; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; margin: 10px 0; }
+        .footer { background: #2C3E50; color: white; padding: 20px; text-align: center; font-size: 14px; }
+        .unsubscribe { text-align: center; margin: 20px 0; font-size: 12px; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 New Photos Added!</h1>
+            <p>Fresh photos from ${data.eventName} are now available</p>
+        </div>
+        
+        <div class="content">
+            <h2>Hi ${data.subscriberName},</h2>
+            <p>Great news! <strong>${data.newPhotosCount} new photo${data.newPhotosCount > 1 ? 's have' : ' has'}</strong> been added to <strong>${data.eventName}</strong>.</p>
+            
+            <div class="photo-count">
+                <h3>📊 Photo Update</h3>
+                <p><strong>New Photos:</strong> ${data.newPhotosCount}</p>
+                <p><strong>Total Available:</strong> ${data.totalPhotosCount} photos</p>
+            </div>
+            
+            ${recentPhotosSection}
+            
+            <div class="event-info">
+                <h3>📅 Event Details</h3>
+                <p><strong>Event:</strong> ${data.eventName}</p>
+                <p><strong>Date:</strong> ${data.eventDate.toLocaleDateString()}</p>
+                ${data.eventLocation ? `<p><strong>Location:</strong> ${data.eventLocation}</p>` : ''}
+            </div>
+
+            <div style="text-align: center;">
+                <a href="${data.eventUrl}" class="cta-button">
+                    Browse New Photos
+                </a>
+            </div>
+            
+            <p>Don't miss out on capturing your memories! View and purchase your favorite photos today.</p>
+        </div>
+        
+        <div class="unsubscribe">
+            <p>You can <a href="${data.unsubscribeUrl}">unsubscribe</a> from these notifications at any time.</p>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Kieki Photo Marketplace</strong></p>
             <p>📧 info@kieki.co.za | 🌐 kieki.co.za</p>
         </div>
     </div>

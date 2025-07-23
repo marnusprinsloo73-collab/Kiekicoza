@@ -18,6 +18,7 @@ import {
   insertPhotoSchema,
   insertOrderSchema,
   insertNotificationSchema,
+  insertEventSubscriptionSchema,
   photographerSales,
   photos,
   events,
@@ -1066,6 +1067,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const photo = await storage.createPhoto(photoData);
+      
+      // Queue email notifications for event subscribers
+      try {
+        const subscriptions = await storage.getEventSubscriptions(targetEvent.id);
+        const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
+        
+        if (activeSubscriptions.length > 0) {
+          // Create notification jobs for all active subscribers
+          for (const subscription of activeSubscriptions) {
+            await storage.createJobQueueItem({
+              jobType: "email_send",
+              jobData: {
+                type: "photo_uploaded",
+                data: {
+                  subscriberName: subscription.subscriberName,
+                  subscriberEmail: subscription.subscriberEmail,
+                  eventName: targetEvent.name,
+                  eventDate: targetEvent.startDate,
+                  eventLocation: targetEvent.location,
+                  eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${targetEvent.id}`,
+                  photoCount: 1, // Single photo uploaded
+                  folderName: targetFolder?.name || 'Main Event',
+                  photographerName: req.session?.user?.name || 'Photographer',
+                  unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`
+                }
+              }
+            });
+          }
+          
+          console.log(`Queued photo upload notifications for ${activeSubscriptions.length} subscribers of event ${targetEvent.name}`);
+        }
+      } catch (notificationError) {
+        console.error("Failed to queue subscription notifications:", notificationError);
+        // Don't fail the photo upload if notifications fail
+      }
+      
       res.status(201).json(photo);
     } catch (error) {
       console.error("Photo upload error:", error);
@@ -2782,6 +2819,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Exit intent capture error:", error);
       res.status(500).json({ error: "Failed to capture email" });
+    }
+  });
+
+  // Event subscription routes
+  app.post("/api/events/:id/subscribe", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { subscriberEmail, subscriberName, subscriptionSource = 'button' } = req.body;
+
+      // Validate request body
+      const subscriptionData = insertEventSubscriptionSchema.parse({
+        eventId,
+        subscriberEmail,
+        subscriberName,
+        subscriptionSource,
+        unsubscribeToken: crypto.randomUUID(),
+        userId: req.session?.user?.id || null
+      });
+
+      // Check if already subscribed
+      const existing = await storage.getEventSubscription(eventId, subscriberEmail);
+      if (existing && existing.isActive) {
+        return res.status(409).json({ error: "Already subscribed to this event" });
+      }
+
+      // Create or reactivate subscription
+      let subscription;
+      if (existing) {
+        subscription = await storage.updateSubscriptionStatus(existing.id, true);
+      } else {
+        subscription = await storage.createEventSubscription(subscriptionData);
+      }
+
+      // Get event details for confirmation email
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Queue confirmation email
+      await storage.createJobQueueItem({
+        jobType: "email_send",
+        jobData: {
+          type: "subscription_confirmation",
+          data: {
+            subscriberName,
+            subscriberEmail,
+            eventName: event.name,
+            eventDate: event.startDate,
+            eventLocation: event.location,
+            eventDescription: event.description,
+            eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${eventId}`,
+            unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`
+          }
+        }
+      });
+
+      res.json({ success: true, subscription });
+    } catch (error) {
+      console.error("Subscription error:", error);
+      res.status(500).json({ error: "Failed to subscribe to event" });
+    }
+  });
+
+  app.get("/api/events/:id/subscription-status", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { email } = req.query;
+
+      if (!email) {
+        return res.status(400).json({ error: "Email parameter required" });
+      }
+
+      const subscription = await storage.getEventSubscription(eventId, email as string);
+      res.json({
+        subscribed: !!subscription?.isActive,
+        subscription: subscription || null
+      });
+    } catch (error) {
+      console.error("Subscription status error:", error);
+      res.status(500).json({ error: "Failed to check subscription status" });
+    }
+  });
+
+  app.post("/unsubscribe/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      const success = await storage.unsubscribeFromEvent(token);
+
+      if (success) {
+        res.send(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Unsubscribed - Kieki</title>
+            <style>
+              body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
+              .success { background: #d4edda; border: 1px solid #c3e6cb; padding: 20px; border-radius: 8px; color: #155724; }
+              .logo { color: #F39C12; font-size: 24px; font-weight: bold; margin-bottom: 20px; }
+            </style>
+          </head>
+          <body>
+            <div class="logo">Kieki Photo Marketplace</div>
+            <div class="success">
+              <h2>✓ Successfully Unsubscribed</h2>
+              <p>You have been unsubscribed from event photo notifications.</p>
+              <p>You will no longer receive emails about new photos for this event.</p>
+              <p><a href="/">Return to Kieki</a></p>
+            </div>
+          </body>
+          </html>
+        `);
+      } else {
+        res.status(404).send(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Unsubscribe Error - Kieki</title>
+            <style>
+              body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
+              .error { background: #f8d7da; border: 1px solid #f5c6cb; padding: 20px; border-radius: 8px; color: #721c24; }
+              .logo { color: #F39C12; font-size: 24px; font-weight: bold; margin-bottom: 20px; }
+            </style>
+          </head>
+          <body>
+            <div class="logo">Kieki Photo Marketplace</div>
+            <div class="error">
+              <h2>Unsubscribe Link Invalid</h2>
+              <p>This unsubscribe link is invalid or has already been used.</p>
+              <p><a href="/">Return to Kieki</a></p>
+            </div>
+          </body>
+          </html>
+        `);
+      }
+    } catch (error) {
+      console.error("Unsubscribe error:", error);
+      res.status(500).send("Error processing unsubscribe request");
     }
   });
 

@@ -177,6 +177,10 @@ export class JobProcessor {
           await emailService.sendCollaborationInvite(jobData.data as CollaborationInviteEmailData);
         } else if (jobData.type === "partnership_confirmed") {
           await emailService.sendPartnershipConfirmed(jobData.data as PartnershipConfirmedEmailData);
+        } else if (jobData.type === "subscription_confirmation") {
+          await emailService.sendEventSubscriptionConfirmation(jobData.data);
+        } else if (jobData.type === "photo_upload_notification") {
+          await emailService.sendPhotoUploadNotification(jobData.data);
         }
         return { success: true };
       
