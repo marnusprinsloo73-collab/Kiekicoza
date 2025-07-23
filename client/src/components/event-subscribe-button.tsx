@@ -15,6 +15,8 @@ import type { Event } from "@shared/schema";
 interface EventSubscribeButtonProps {
   event: Event;
   className?: string;
+  externalOpen?: boolean;
+  onExternalOpenChange?: (open: boolean) => void;
 }
 
 const subscribeFormSchema = z.object({
@@ -24,11 +26,21 @@ const subscribeFormSchema = z.object({
 
 type SubscribeFormData = z.infer<typeof subscribeFormSchema>;
 
-export function EventSubscribeButton({ event, className }: EventSubscribeButtonProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function EventSubscribeButton({ event, className, externalOpen, onExternalOpenChange }: EventSubscribeButtonProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Use external control if provided, otherwise use internal state
+  const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setIsOpen = (open: boolean) => {
+    if (onExternalOpenChange) {
+      onExternalOpenChange(open);
+    } else {
+      setInternalOpen(open);
+    }
+  };
 
   const form = useForm<SubscribeFormData>({
     resolver: zodResolver(subscribeFormSchema),

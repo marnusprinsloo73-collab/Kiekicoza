@@ -21,6 +21,8 @@ import { PhotographerFolderModal } from "@/components/photographer-folder-modal"
 import { PhotographerSalesDashboard } from "@/components/photographer-sales-dashboard";
 import { FolderUploadModal } from "@/components/folder-upload-modal";
 import { EventSubscribeButton } from "@/components/event-subscribe-button";
+import { ExitIntentPopup } from "@/components/exit-intent-popup";
+import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
@@ -28,11 +30,20 @@ export default function EventDetail() {
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedUploadFolder, setSelectedUploadFolder] = useState<{id: number, name: string} | null>(null);
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  
+  // Exit intent detection
+  const { showExitIntent, dismissExitIntent } = useExitIntent({
+    threshold: 10,
+    delay: 100,
+    cooldown: 86400000 // 24 hours
+  });
 
   const { data: event, isLoading: eventLoading } = useQuery<Event>({
     queryKey: [`/api/events/${id}`],
@@ -61,6 +72,28 @@ export default function EventDetail() {
 
   const { data: folders = [] } = useQuery<Folder[]>({
     queryKey: [`/api/events/${id}/folders`],
+    enabled: !!id,
+  });
+
+  // Check subscription status
+  const { data: subscriptionStatus } = useQuery({
+    queryKey: [`/api/events/${id}/subscription-status`],
+    queryFn: async () => {
+      const email = localStorage.getItem('userEmail') || '';
+      if (!email) return { subscribed: false };
+      
+      const response = await fetch(`/api/events/${id}/subscription-status?email=${encodeURIComponent(email)}`, {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        return { subscribed: false };
+      }
+      
+      const data = await response.json();
+      setIsSubscribed(data.subscribed);
+      return data;
+    },
     enabled: !!id,
   });
 
@@ -222,6 +255,12 @@ export default function EventDetail() {
     setUploadModalOpen(true);
   };
 
+  const handleExitIntentSubscribe = () => {
+    // Trigger the subscription modal from EventSubscribeButton
+    setSubscriptionModalOpen(true);
+    dismissExitIntent();
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
@@ -304,7 +343,12 @@ export default function EventDetail() {
                   )}
                 </>
               )}
-              <EventSubscribeButton event={event} className="mb-2 sm:mb-0" />
+              <EventSubscribeButton 
+                event={event} 
+                className="mb-2 sm:mb-0" 
+                externalOpen={subscriptionModalOpen}
+                onExternalOpenChange={setSubscriptionModalOpen}
+              />
               <SocialShare
                 title={`${event.name} - Event Photos`}
                 description={event.description || `Discover amazing photos from ${event.name} event on Kieki`}
@@ -488,6 +532,15 @@ export default function EventDetail() {
           eventData={event}
         />
       )}
+
+      {/* Exit Intent Popup */}
+      <ExitIntentPopup
+        isOpen={showExitIntent}
+        onClose={dismissExitIntent}
+        onSubscribe={handleExitIntentSubscribe}
+        eventName={event.name}
+        isSubscribed={isSubscribed}
+      />
     </div>
   );
 }
