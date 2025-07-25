@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, X, Plus, Upload } from "lucide-react";
+import { CalendarIcon, X, Plus, Upload, Eye, EyeOff } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +34,7 @@ interface CreateEventModalProps {
     collaborators?: string[];
     coverImageUrl?: string;
     defaultPhotoPrice?: string;
+    schoolPassword?: string;
   };
   isEditing?: boolean;
 }
@@ -59,11 +60,13 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
     coverImage: null as File | null,
     collaborators: event?.collaborators || [] as string[],
     defaultPhotoPrice: event?.defaultPhotoPrice || "25.00",
+    schoolPassword: event?.schoolPassword || "",
   });
 
   const [formData, setFormData] = useState(getInitialFormData());
   const [newTag, setNewTag] = useState("");
   const [newCollaborator, setNewCollaborator] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   // Reset form when modal opens with event data
   useEffect(() => {
@@ -329,6 +332,39 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
               </Select>
             </div>
           </div>
+
+          {/* Conditional School Password Field */}
+          {formData.schoolAffiliation !== "none" && (
+            <div>
+              <Label htmlFor="schoolPassword">School Access Password</Label>
+              <div className="relative">
+                <Input
+                  id="schoolPassword"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.schoolPassword}
+                  onChange={(e) => setFormData(prev => ({ ...prev, schoolPassword: e.target.value }))}
+                  placeholder="Enter password for school-affiliated event access"
+                  className="pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <p className="text-sm text-[#6C757D] mt-1">
+                This password will be required to access this school-affiliated event. Keep it secure and share only with authorized personnel.
+              </p>
+            </div>
+          )}
 
           <div>
             <Label htmlFor="defaultPhotoPrice">Default Photo Price (R)</Label>

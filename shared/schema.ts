@@ -191,6 +191,7 @@ export const events = pgTable("events", {
   organizerId: integer("organizer_id").notNull(),
   collaboratorIds: integer("collaborator_ids").array().default([]),
   defaultPhotoPrice: decimal("default_photo_price", { precision: 10, scale: 2 }).default("25.00"),
+  schoolPassword: text("school_password"), // Password protection for school-affiliated events
   createdAt: timestamp("created_at").defaultNow(),
 });
 

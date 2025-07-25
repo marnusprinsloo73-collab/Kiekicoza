@@ -723,6 +723,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // School event password verification endpoint
+  app.post("/api/events/:id/verify-password", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const { password } = req.body;
+
+      if (isNaN(eventId)) {
+        return res.status(400).json({ error: "Invalid event ID" });
+      }
+
+      if (!password) {
+        return res.status(400).json({ error: "Password is required" });
+      }
+
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      // Check if event has school affiliation and requires password
+      if (!event.schoolAffiliation || event.schoolAffiliation === 'none') {
+        return res.status(400).json({ error: "This event is not password protected" });
+      }
+
+      // Verify the password matches
+      if (event.schoolPassword !== password) {
+        return res.status(401).json({ error: "Incorrect password" });
+      }
+
+      // Store verification in session for this event
+      if (!req.session.verifiedSchoolEvents) {
+        req.session.verifiedSchoolEvents = [];
+      }
+      
+      if (!req.session.verifiedSchoolEvents.includes(eventId)) {
+        req.session.verifiedSchoolEvents.push(eventId);
+      }
+
+      res.json({ success: true, message: "Password verified successfully" });
+    } catch (error) {
+      console.error("Password verification error:", error);
+      res.status(500).json({ error: "Failed to verify password" });
+    }
+  });
+
   // Fixed: Allow public access to all events including school-affiliated ones
   app.get("/api/events/:id", async (req, res) => {
     try {

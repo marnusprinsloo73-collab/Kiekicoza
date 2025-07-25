@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
@@ -23,6 +23,7 @@ import { FolderUploadModal } from "@/components/folder-upload-modal";
 import { EventSubscribeButton } from "@/components/event-subscribe-button";
 import { ExitIntentPopup } from "@/components/exit-intent-popup";
 import { EmptyGalleryDialog } from "@/components/empty-gallery-dialog";
+import { SchoolPasswordModal } from "@/components/school-password-modal";
 import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
@@ -35,6 +36,8 @@ export default function EventDetail() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [emptyGalleryModalOpen, setEmptyGalleryModalOpen] = useState(false);
   const [selectedEmptyFolder, setSelectedEmptyFolder] = useState<Folder | null>(null);
+  const [schoolPasswordModalOpen, setSchoolPasswordModalOpen] = useState(false);
+  const [isSchoolEventVerified, setIsSchoolEventVerified] = useState(false);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -113,6 +116,24 @@ export default function EventDetail() {
 
   // Extract collaborators array from the response
   const collaborators = collaboratorsData?.collaborators || [];
+
+  // Check if school event requires password verification
+  useEffect(() => {
+    if (event && event.schoolAffiliation && event.schoolAffiliation !== 'none') {
+      // Check session storage for verification status
+      const isVerified = sessionStorage.getItem(`school_event_${event.id}_verified`) === 'true';
+      
+      if (isVerified) {
+        setIsSchoolEventVerified(true);
+      } else {
+        // Show password modal for school-affiliated events
+        setSchoolPasswordModalOpen(true);
+      }
+    } else {
+      // Non-school events are always accessible
+      setIsSchoolEventVerified(true);
+    }
+  }, [event]);
 
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
@@ -278,6 +299,52 @@ export default function EventDetail() {
     setEmptyGalleryModalOpen(false);
     setSubscriptionModalOpen(true);
   };
+
+  const handlePasswordVerified = () => {
+    setIsSchoolEventVerified(true);
+    setSchoolPasswordModalOpen(false);
+  };
+
+  const handlePasswordCancel = () => {
+    setSchoolPasswordModalOpen(false);
+    // Redirect back to events page
+    setLocation('/events');
+  };
+
+  // Show password modal for school events that haven't been verified
+  if (event && event.schoolAffiliation && event.schoolAffiliation !== 'none' && !isSchoolEventVerified) {
+    return (
+      <div className="min-h-screen bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
+          {/* Back Button */}
+          <Button asChild variant="ghost" className="mb-6">
+            <Link href="/events">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Events
+            </Link>
+          </Button>
+          
+          {/* Loading state while checking verification */}
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+              <p className="text-[#6C757D]">Checking event access...</p>
+            </div>
+          </div>
+          
+          {/* School Password Modal */}
+          <SchoolPasswordModal
+            eventName={event.name}
+            schoolAffiliation={event.schoolAffiliation}
+            isOpen={schoolPasswordModalOpen}
+            onPasswordVerified={handlePasswordVerified}
+            onCancel={handlePasswordCancel}
+            eventId={event.id}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white">
