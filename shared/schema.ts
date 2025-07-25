@@ -379,6 +379,12 @@ export const eventSubscriptions = pgTable("event_subscriptions", {
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
+}).extend({
+  email: z.string().email("Please enter a valid email address").min(1, "Email is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.string().min(1, "Please select an account type"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
 });
 
 export const insertEventSchema = createInsertSchema(events).omit({
