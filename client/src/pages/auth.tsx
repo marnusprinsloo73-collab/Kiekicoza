@@ -211,6 +211,23 @@ export default function Auth() {
 
             <TabsContent value="register" className="space-y-4">
               <form onSubmit={handleRegister} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="register-role">Account Type</Label>
+                  <Select 
+                    value={registerData.role}
+                    onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select account type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="customer">Customer</SelectItem>
+                      <SelectItem value="photographer">Photographer</SelectItem>
+                      <SelectItem value="school">School Account</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="register-firstName">First Name</Label>
@@ -244,23 +261,6 @@ export default function Auth() {
                     onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
                     required
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="register-role">Account Type</Label>
-                  <Select 
-                    value={registerData.role}
-                    onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select account type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="customer">Customer</SelectItem>
-                      <SelectItem value="photographer">Photographer</SelectItem>
-                      <SelectItem value="school">School Account</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </div>
 
                 {/* School Name field for photographers and schools */}
