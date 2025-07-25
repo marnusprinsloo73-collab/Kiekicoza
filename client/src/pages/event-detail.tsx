@@ -117,20 +117,20 @@ export default function EventDetail() {
   // Extract collaborators array from the response
   const collaborators = collaboratorsData?.collaborators || [];
 
-  // Check if school event requires password verification
+  // Check if event requires password verification (any event can have a password)
   useEffect(() => {
-    if (event && event.schoolAffiliation && event.schoolAffiliation !== 'none') {
+    if (event && event.schoolPassword) {
       // Check session storage for verification status
-      const isVerified = sessionStorage.getItem(`school_event_${event.id}_verified`) === 'true';
+      const isVerified = sessionStorage.getItem(`event_${event.id}_verified`) === 'true';
       
       if (isVerified) {
         setIsSchoolEventVerified(true);
       } else {
-        // Show password modal for school-affiliated events
-        setSchoolPasswordModalOpen(true);
+        // Event has password protection but user hasn't verified yet
+        setIsSchoolEventVerified(false);
       }
     } else {
-      // Non-school events are always accessible
+      // Events without passwords are always accessible
       setIsSchoolEventVerified(true);
     }
   }, [event]);
@@ -311,40 +311,23 @@ export default function EventDetail() {
     setLocation('/events');
   };
 
-  // Show password modal for school events that haven't been verified
-  if (event && event.schoolAffiliation && event.schoolAffiliation !== 'none' && !isSchoolEventVerified) {
-    return (
-      <div className="min-h-screen bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20">
-          {/* Back Button */}
-          <Button asChild variant="ghost" className="mb-6">
-            <Link href="/events">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Events
-            </Link>
-          </Button>
-          
-          {/* Loading state while checking verification */}
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
-              <p className="text-[#6C757D]">Checking event access...</p>
-            </div>
-          </div>
-          
-          {/* School Password Modal */}
-          <SchoolPasswordModal
-            eventName={event.name}
-            schoolAffiliation={event.schoolAffiliation}
-            isOpen={schoolPasswordModalOpen}
-            onPasswordVerified={handlePasswordVerified}
-            onCancel={handlePasswordCancel}
-            eventId={event.id}
-          />
-        </div>
-      </div>
-    );
-  }
+  // Function to check if user can view photos (password protected events)
+  const canViewPhotos = () => {
+    if (!event) return false;
+    
+    // If event has no password, photos are publicly viewable
+    if (!event.schoolPassword) return true;
+    
+    // If event has password, check if user has verified
+    return isSchoolEventVerified;
+  };
+
+  // Function to handle photo access attempt
+  const handlePhotoAccess = () => {
+    if (event && event.schoolPassword && !isSchoolEventVerified) {
+      setSchoolPasswordModalOpen(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -539,8 +522,30 @@ export default function EventDetail() {
                 </div>
               )}
 
-              {/* Photo Gallery */}
-              {photosLoading ? (
+              {/* Photo Gallery with Password Protection */}
+              {!canViewPhotos() ? (
+                /* Password Protection Overlay */
+                <div className="text-center py-16">
+                  <div className="max-w-md mx-auto">
+                    <div className="bg-gradient-to-br from-[#F39C12]/10 to-[#F39C12]/20 rounded-xl p-8 border border-[#F39C12]/20">
+                      <Lock className="w-16 h-16 text-[#F39C12] mx-auto mb-4" />
+                      <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                        Protected Event Content
+                      </h3>
+                      <p className="text-[#6C757D] mb-6">
+                        This event requires a password to view photos. Contact the event organizer for access.
+                      </p>
+                      <Button 
+                        onClick={handlePhotoAccess}
+                        className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                      >
+                        <Lock className="w-4 h-4 mr-2" />
+                        Enter Password
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : photosLoading ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
                     <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse"></div>
@@ -652,6 +657,18 @@ export default function EventDetail() {
         eventName={event.name}
         isSubscribed={isSubscribed}
       />
+
+      {/* Password Protection Modal */}
+      {event && event.schoolPassword && (
+        <SchoolPasswordModal
+          eventName={event.name}
+          schoolAffiliation={event.schoolAffiliation || 'protected'}
+          isOpen={schoolPasswordModalOpen}
+          onPasswordVerified={handlePasswordVerified}
+          onCancel={handlePasswordCancel}
+          eventId={event.id}
+        />
+      )}
     </div>
   );
 }

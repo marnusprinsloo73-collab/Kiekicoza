@@ -67,11 +67,14 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
   const [newTag, setNewTag] = useState("");
   const [newCollaborator, setNewCollaborator] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isPasswordProtected, setIsPasswordProtected] = useState(false);
 
   // Reset form when modal opens with event data
   useEffect(() => {
-    if (open && event) {
-      setFormData(getInitialFormData());
+    if (open) {
+      const initialData = getInitialFormData();
+      setFormData(initialData);
+      setIsPasswordProtected(!!initialData.schoolPassword);
       setNewTag("");
       setNewCollaborator("");
     }
@@ -333,38 +336,55 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
             </div>
           </div>
 
-          {/* Conditional School Password Field */}
-          {formData.schoolAffiliation !== "none" && (
-            <div>
-              <Label htmlFor="schoolPassword">School Access Password</Label>
-              <div className="relative">
-                <Input
-                  id="schoolPassword"
-                  type={showPassword ? "text" : "password"}
-                  value={formData.schoolPassword}
-                  onChange={(e) => setFormData(prev => ({ ...prev, schoolPassword: e.target.value }))}
-                  placeholder="Enter password for school-affiliated event access"
-                  className="pr-10"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-              <p className="text-sm text-[#6C757D] mt-1">
-                This password will be required to access this school-affiliated event. Keep it secure and share only with authorized personnel.
-              </p>
+          {/* Event Password Protection Field */}
+          <div>
+            <div className="flex items-center space-x-2 mb-3">
+              <Switch
+                id="passwordProtected"
+                checked={isPasswordProtected}
+                onCheckedChange={(checked) => {
+                  setIsPasswordProtected(checked);
+                  setFormData(prev => ({ 
+                    ...prev, 
+                    schoolPassword: checked ? "" : null
+                  }));
+                }}
+              />
+              <Label htmlFor="passwordProtected">Password protect this event</Label>
             </div>
-          )}
+            
+            {isPasswordProtected && (
+              <div>
+                <Label htmlFor="schoolPassword">Event Access Password</Label>
+                <div className="relative">
+                  <Input
+                    id="schoolPassword"
+                    type={showPassword ? "text" : "password"}
+                    value={formData.schoolPassword}
+                    onChange={(e) => setFormData(prev => ({ ...prev, schoolPassword: e.target.value }))}
+                    placeholder="Enter password to protect event photos"
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-sm text-[#6C757D] mt-1">
+                  Users will need this password to view photos in this event. The event details will remain publicly visible.
+                </p>
+              </div>
+            )}
+          </div>
 
           <div>
             <Label htmlFor="defaultPhotoPrice">Default Photo Price (R)</Label>

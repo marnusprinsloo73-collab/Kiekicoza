@@ -225,6 +225,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Photo upload notifications display recent photos in branded cards with enhanced styling and better mobile compatibility
 - **UPDATED**: Email templates now use professional fonts (Segoe UI family), improved spacing, and consistent brand colors throughout
 - **ENHANCED**: Email notification system updated to include recent photo thumbnails and event cover images for better engagement
+- **NEW**: Individual event password protection system - any event can be password protected regardless of school affiliation (January 25, 2025)
+- **ENHANCED**: Password protection shows event details publicly but requires password to view photos
+- **NEW**: Password protection toggle in CreateEventModal for flexible event security
+- **IMPROVED**: SchoolPasswordModal renamed to handle any password-protected event (not just school events)
+- **OPTIMIZED**: Session-based password verification with event-specific storage keys for better user experience
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

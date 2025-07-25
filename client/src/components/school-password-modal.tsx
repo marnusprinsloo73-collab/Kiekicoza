@@ -49,7 +49,7 @@ export function SchoolPasswordModal({
           variant: "success"
         });
         // Store verification in session storage for this event
-        sessionStorage.setItem(`school_event_${eventId}_verified`, 'true');
+        sessionStorage.setItem(`event_${eventId}_verified`, 'true');
         onPasswordVerified();
       } else {
         toast({
