@@ -43,7 +43,9 @@ export default function Auth() {
     confirmPassword: "",
     firstName: "",
     lastName: "",
-    role: "customer"
+    role: "customer",
+    schoolName: "",
+    schoolCode: ""
   });
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -260,6 +262,40 @@ export default function Auth() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                {/* School Name field for photographers and schools */}
+                {(registerData.role === "photographer" || registerData.role === "school") && (
+                  <div className="space-y-2">
+                    <Label htmlFor="register-schoolName">
+                      {registerData.role === "school" ? "School Name" : "School/Organization Name"}
+                    </Label>
+                    <Input
+                      id="register-schoolName"
+                      placeholder={registerData.role === "school" ? "Your School Name" : "School or organization you work with"}
+                      value={registerData.schoolName}
+                      onChange={(e) => setRegisterData({ ...registerData, schoolName: e.target.value })}
+                      required={registerData.role === "school"}
+                    />
+                  </div>
+                )}
+
+                {/* School Code field for school accounts */}
+                {registerData.role === "school" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="register-schoolCode">School Code</Label>
+                    <Input
+                      id="register-schoolCode"
+                      placeholder="e.g., OMS, HTS, ABC"
+                      value={registerData.schoolCode}
+                      onChange={(e) => setRegisterData({ ...registerData, schoolCode: e.target.value.toUpperCase() })}
+                      required
+                      className="uppercase"
+                    />
+                    <p className="text-xs text-gray-500">
+                      This will be used in your school page URL: kieki.co.za/schools/{registerData.schoolCode.toLowerCase() || 'your-code'}
+                    </p>
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="register-password">Password</Label>

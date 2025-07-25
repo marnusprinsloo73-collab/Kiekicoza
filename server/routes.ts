@@ -190,12 +190,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const userData = insertUserSchema.parse(req.body);
+      const { schoolName, schoolCode, ...baseUserData } = req.body;
+      const userData = insertUserSchema.parse(baseUserData);
       
       // Check if user already exists
       const existingUser = await storage.getUserByEmail(userData.email);
       if (existingUser) {
         return res.status(400).json({ error: "User already exists with this email" });
+      }
+      
+      // For school accounts, check if school code is unique
+      if (userData.role === 'school' && schoolCode) {
+        const existingSchool = await storage.getSchoolByCode(schoolCode);
+        if (existingSchool) {
+          return res.status(400).json({ error: "School code already exists" });
+        }
       }
       
       // Hash password before storing
@@ -219,6 +228,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await photographerProfileService.getProfile(user.id);
         } catch (error) {
           console.error('Error creating photographer profile:', error);
+        }
+      }
+      
+      // Create school profile if user is a school
+      if (user.role === 'school' && schoolName && schoolCode) {
+        try {
+          const schoolData = {
+            schoolName,
+            schoolCode: schoolCode.toUpperCase(),
+            email: user.email,
+            userId: user.id,
+            description: `Welcome to ${schoolName}`,
+            isVerified: false
+          };
+          
+          const school = await storage.createSchool(schoolData);
+          
+          // Create default school page
+          const schoolPageData = {
+            schoolId: school.id,
+            heroTitle: schoolName,
+            heroSubtitle: "Welcome to our school community",
+            aboutTitle: "About Our School",
+            aboutContent: schoolData.description,
+            showUpcomingEvents: true
+          };
+          
+          await storage.createSchoolPage(schoolPageData);
+          console.log(`Created school profile for ${schoolName} with code ${schoolCode}`);
+        } catch (error) {
+          console.error('Error creating school profile:', error);
         }
       }
       
