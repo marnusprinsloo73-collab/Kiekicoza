@@ -243,7 +243,7 @@ export function ProfileCompletionDialog({
               className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
               <Edit className="w-4 h-4 mr-2" />
-              Continue Profile Setup
+              {profile ? 'Continue Profile Setup' : 'Start Profile Setup'}
             </Button>
             <Button
               variant="outline"

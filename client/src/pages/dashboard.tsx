@@ -87,13 +87,16 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
             <p className="text-[#6C757D] mb-6">
               Set up your photographer profile to start showcasing your work and connecting with clients.
             </p>
-            <Button 
-              onClick={() => setLocation("/photographer-onboarding")}
-              className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-            >
-              <User className="w-4 h-4 mr-2" />
-              Start Profile Setup
-            </Button>
+            <ProfileCompletionDialog
+              profile={null}
+              completionPercentage={0}
+              trigger={
+                <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90">
+                  <User className="w-4 h-4 mr-2" />
+                  Start Profile Setup
+                </Button>
+              }
+            />
           </div>
         </CardContent>
       </Card>
