@@ -37,13 +37,14 @@ export default function Auth() {
     password: ""
   });
 
+  const [currentStep, setCurrentStep] = useState(1);
   const [registerData, setRegisterData] = useState({
     email: "",
     password: "",
     confirmPassword: "",
     firstName: "",
     lastName: "",
-    role: "customer",
+    role: "",
     schoolName: "",
     schoolCode: ""
   });
@@ -210,158 +211,211 @@ export default function Auth() {
             </TabsContent>
 
             <TabsContent value="register" className="space-y-4">
-              <form onSubmit={handleRegister} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="register-role">Account Type</Label>
-                  <Select 
-                    value={registerData.role}
-                    onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
+              {currentStep === 1 ? (
+                <div className="space-y-6">
+                  <div className="text-center space-y-2">
+                    <h3 className="text-lg font-semibold text-[#2C3E50]">Choose Your Account Type</h3>
+                    <p className="text-sm text-[#6C757D]">Select the option that best describes you</p>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-auto p-4 text-left border-2 hover:border-[#F39C12] hover:bg-[#F39C12]/5"
+                      onClick={() => {
+                        setRegisterData({ ...registerData, role: "customer" });
+                        setCurrentStep(2);
+                      }}
+                    >
+                      <div>
+                        <div className="font-medium text-[#2C3E50]">Customer</div>
+                        <div className="text-sm text-[#6C757D]">Browse and purchase photos from events</div>
+                      </div>
+                    </Button>
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-auto p-4 text-left border-2 hover:border-[#F39C12] hover:bg-[#F39C12]/5"
+                      onClick={() => {
+                        setRegisterData({ ...registerData, role: "photographer" });
+                        setCurrentStep(2);
+                      }}
+                    >
+                      <div>
+                        <div className="font-medium text-[#2C3E50]">Photographer</div>
+                        <div className="text-sm text-[#6C757D]">Upload and sell photos from your events</div>
+                      </div>
+                    </Button>
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-auto p-4 text-left border-2 hover:border-[#F39C12] hover:bg-[#F39C12]/5"
+                      onClick={() => {
+                        setRegisterData({ ...registerData, role: "school" });
+                        setCurrentStep(2);
+                      }}
+                    >
+                      <div>
+                        <div className="font-medium text-[#2C3E50]">School Account</div>
+                        <div className="text-sm text-[#6C757D]">Manage school events and photo access</div>
+                      </div>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleRegister} className="space-y-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setCurrentStep(1)}
+                      className="text-[#F39C12] hover:text-[#F39C12]/80"
+                    >
+                      ← Back
+                    </Button>
+                    <div className="text-sm text-[#6C757D]">
+                      {registerData.role === "customer" && "Customer Registration"}
+                      {registerData.role === "photographer" && "Photographer Registration"}
+                      {registerData.role === "school" && "School Registration"}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="register-firstName">First Name</Label>
+                      <Input
+                        id="register-firstName"
+                        placeholder="John"
+                        value={registerData.firstName}
+                        onChange={(e) => setRegisterData({ ...registerData, firstName: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="register-lastName">Last Name</Label>
+                      <Input
+                        id="register-lastName"
+                        placeholder="Doe"
+                        value={registerData.lastName}
+                        onChange={(e) => setRegisterData({ ...registerData, lastName: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="register-email">Email</Label>
+                    <Input
+                      id="register-email"
+                      type="email"
+                      placeholder="john@example.com"
+                      value={registerData.email}
+                      onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  {/* School Name field only for schools */}
+                  {registerData.role === "school" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="register-schoolName">School Name</Label>
+                      <Input
+                        id="register-schoolName"
+                        placeholder="Your School Name"
+                        value={registerData.schoolName}
+                        onChange={(e) => setRegisterData({ ...registerData, schoolName: e.target.value })}
+                        required
+                      />
+                    </div>
+                  )}
+
+                  {/* School Code field for school accounts */}
+                  {registerData.role === "school" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="register-schoolCode">School Code</Label>
+                      <Input
+                        id="register-schoolCode"
+                        placeholder="e.g., OMS, HTS, ABC"
+                        value={registerData.schoolCode}
+                        onChange={(e) => setRegisterData({ ...registerData, schoolCode: e.target.value.toUpperCase() })}
+                        required
+                        className="uppercase"
+                      />
+                      <p className="text-xs text-gray-500">
+                        This will be used in your school page URL: kieki.co.za/schools/{registerData.schoolCode.toLowerCase() || 'your-code'}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label htmlFor="register-password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="register-password"
+                        type={showRegisterPassword ? "text" : "password"}
+                        placeholder="Create a password"
+                        value={registerData.password}
+                        onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                      >
+                        {showRegisterPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="register-confirmPassword">Confirm Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="register-confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        placeholder="Confirm your password"
+                        value={registerData.confirmPassword}
+                        onChange={(e) => setRegisterData({ ...registerData, confirmPassword: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
+                    disabled={isLoading}
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select account type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="customer">Customer</SelectItem>
-                      <SelectItem value="photographer">Photographer</SelectItem>
-                      <SelectItem value="school">School Account</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="register-firstName">First Name</Label>
-                    <Input
-                      id="register-firstName"
-                      placeholder="John"
-                      value={registerData.firstName}
-                      onChange={(e) => setRegisterData({ ...registerData, firstName: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="register-lastName">Last Name</Label>
-                    <Input
-                      id="register-lastName"
-                      placeholder="Doe"
-                      value={registerData.lastName}
-                      onChange={(e) => setRegisterData({ ...registerData, lastName: e.target.value })}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="register-email">Email</Label>
-                  <Input
-                    id="register-email"
-                    type="email"
-                    placeholder="john@example.com"
-                    value={registerData.email}
-                    onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
-                    required
-                  />
-                </div>
-
-                {/* School Name field for photographers and schools */}
-                {(registerData.role === "photographer" || registerData.role === "school") && (
-                  <div className="space-y-2">
-                    <Label htmlFor="register-schoolName">
-                      {registerData.role === "school" ? "School Name" : "School/Organization Name"}
-                    </Label>
-                    <Input
-                      id="register-schoolName"
-                      placeholder={registerData.role === "school" ? "Your School Name" : "School or organization you work with"}
-                      value={registerData.schoolName}
-                      onChange={(e) => setRegisterData({ ...registerData, schoolName: e.target.value })}
-                      required={registerData.role === "school"}
-                    />
-                  </div>
-                )}
-
-                {/* School Code field for school accounts */}
-                {registerData.role === "school" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="register-schoolCode">School Code</Label>
-                    <Input
-                      id="register-schoolCode"
-                      placeholder="e.g., OMS, HTS, ABC"
-                      value={registerData.schoolCode}
-                      onChange={(e) => setRegisterData({ ...registerData, schoolCode: e.target.value.toUpperCase() })}
-                      required
-                      className="uppercase"
-                    />
-                    <p className="text-xs text-gray-500">
-                      This will be used in your school page URL: kieki.co.za/schools/{registerData.schoolCode.toLowerCase() || 'your-code'}
-                    </p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="register-password">Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="register-password"
-                      type={showRegisterPassword ? "text" : "password"}
-                      placeholder="Create a password"
-                      value={registerData.password}
-                      onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
-                      required
-                      className="pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                    >
-                      {showRegisterPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="register-confirmPassword">Confirm Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="register-confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Confirm your password"
-                      value={registerData.confirmPassword}
-                      onChange={(e) => setRegisterData({ ...registerData, confirmPassword: e.target.value })}
-                      required
-                      className="pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
-                  disabled={isLoading}
-                >
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create Account
-                </Button>
-              </form>
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Create Account
+                  </Button>
+                </form>
+              )}
             </TabsContent>
           </Tabs>
         </CardContent>
