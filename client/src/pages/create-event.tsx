@@ -38,6 +38,7 @@ function CreateEvent() {
     tags: [] as string[],
     coverImage: null as File | null,
     collaborators: [] as string[],
+    defaultPhotoPrice: "25.00",
   });
 
   const [newTag, setNewTag] = useState("");
@@ -203,6 +204,9 @@ function CreateEvent() {
     if (formData.schoolAffiliation && formData.schoolAffiliation !== 'none') {
       formDataToSend.append('schoolAffiliation', formData.schoolAffiliation);
     }
+    
+    // Always append the default photo price
+    formDataToSend.append('defaultPhotoPrice', formData.defaultPhotoPrice);
 
     await createEventMutation.mutateAsync(formDataToSend);
   };
@@ -263,6 +267,27 @@ function CreateEvent() {
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 />
+              </div>
+
+              {/* Default Photo Price */}
+              <div className="space-y-2">
+                <Label htmlFor="defaultPhotoPrice">Default Photo Price</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D] font-medium">R</span>
+                  <Input
+                    id="defaultPhotoPrice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="25.00"
+                    value={formData.defaultPhotoPrice}
+                    onChange={(e) => setFormData({ ...formData, defaultPhotoPrice: e.target.value })}
+                    className="pl-8"
+                  />
+                </div>
+                <p className="text-sm text-[#6C757D]">
+                  This will be the default price for all photos uploaded to this event. You can override individual photo prices later.
+                </p>
               </div>
 
               {/* Cover Image Upload */}
