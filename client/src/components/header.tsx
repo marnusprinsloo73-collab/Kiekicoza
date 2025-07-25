@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
 import { Badge } from "@/components/ui/badge";
-import { Search, User, LogOut, ShoppingCart, Shield, Upload, Plus } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Search, User, LogOut, ShoppingCart, Shield, Upload, Plus, ChevronDown, GraduationCap } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CurrencySelector } from "@/components/currency-selector";
@@ -15,15 +15,23 @@ import logoImage from "@assets/Kieki - Logo-01_1752659032135.png";
 export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [schools, setSchools] = useState<Array<{id: number, schoolName: string, schoolCode: string}>>([]);
 
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const isAdmin = user?.role === 'admin';
   const { totalItems } = useCart();
 
+  // Fetch schools list for dropdown
+  useEffect(() => {
+    fetch('/api/schools')
+      .then(res => res.json())
+      .then(data => setSchools(data))
+      .catch(err => console.error('Failed to fetch schools:', err));
+  }, []);
+
   const navigation = [
     { name: "Home", href: "/" },
     { name: "Browse Events", href: "/events" },
-    { name: "OMS", href: "/oms" },
     ...(isAuthenticated ? [{ name: "Dashboard", href: "/dashboard" }] : []),
   ];
 
@@ -85,6 +93,30 @@ export function Header() {
                 {item.name}
               </Link>
             ))}
+            
+            {/* Schools Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center text-sm font-medium transition-colors hover:text-[#2C3E50] text-[#6C757D]">
+                <GraduationCap className="w-4 h-4 mr-1" />
+                Schools
+                <ChevronDown className="w-3 h-3 ml-1" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                {schools.length > 0 ? (
+                  schools.map((school) => (
+                    <DropdownMenuItem key={school.id} asChild>
+                      <Link href={`/schools/${school.schoolCode}`} className="w-full">
+                        {school.schoolName}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))
+                ) : (
+                  <DropdownMenuItem disabled>
+                    No schools available
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
             
             {/* Upload icon and Create Event button for authenticated users */}
             {isAuthenticated && (

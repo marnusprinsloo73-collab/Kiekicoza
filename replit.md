@@ -230,6 +230,15 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Password protection toggle in CreateEventModal for flexible event security
 - **IMPROVED**: SchoolPasswordModal renamed to handle any password-protected event (not just school events)
 - **OPTIMIZED**: Session-based password verification with event-specific storage keys for better user experience
+- **NEW**: Comprehensive School Account system with admin privileges and dedicated school pages (January 25, 2025)
+- **NEW**: School accounts have full photographer privileges plus admin user management capabilities
+- **NEW**: School registration option added to authentication system with dedicated school account type
+- **NEW**: Schools dropdown in header replaces OMS button - shows all registered schools with links to their pages
+- **NEW**: School page system with hero sections (up to 10 rotating images), upcoming events, and customizable about sections
+- **NEW**: School admin management system - school owners can assign admin users with full account control
+- **NEW**: Database schema for schools, school admins, and school pages with complete API endpoints
+- **NEW**: School page components with professional layout, contact information, and event showcase
+- **ENHANCED**: Storage interface updated with comprehensive school operations and admin management
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

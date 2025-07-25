@@ -6,7 +6,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
-  role: text("role").notNull(), // "organizer", "photographer", "buyer", "admin"
+  role: text("role").notNull(), // "organizer", "photographer", "buyer", "admin", "school"
   firstName: text("first_name"),
   lastName: text("last_name"),
   isBlocked: boolean("is_blocked").default(false),
@@ -690,3 +690,103 @@ export const schoolCredentials = pgTable("school_credentials", {
 export const insertSchoolCredentialsSchema = createInsertSchema(schoolCredentials);
 export type InsertSchoolCredentials = z.infer<typeof insertSchoolCredentialsSchema>;
 export type SelectSchoolCredentials = typeof schoolCredentials.$inferSelect;
+
+// Comprehensive School Account System
+export const schools = pgTable("schools", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique(), // The school's main account user
+  schoolName: text("school_name").notNull().unique(),
+  schoolCode: text("school_code").notNull().unique(), // URL-friendly identifier
+  email: text("email").notNull().unique(),
+  phoneNumber: text("phone_number"),
+  address: text("address"),
+  website: text("website"),
+  establishedYear: integer("established_year"),
+  studentCount: integer("student_count"),
+  description: text("description"),
+  logoUrl: text("logo_url"),
+  logoKey: text("logo_key"), // Cloud storage key
+  isActive: boolean("is_active").default(true),
+  isVerified: boolean("is_verified").default(false),
+  completionPercentage: integer("completion_percentage").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const schoolAdmins = pgTable("school_admins", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull(),
+  userId: integer("user_id").notNull(),
+  role: text("role").notNull().default("admin"), // "admin", "super_admin", "editor"
+  permissions: jsonb("permissions").notNull().default({
+    canCreateEvents: true,
+    canManageAdmins: false,
+    canEditPage: true,
+    canUploadPhotos: true,
+    canManageCollaborators: true,
+    canViewAnalytics: true
+  }),
+  invitedBy: integer("invited_by"), // User ID who invited this admin
+  joinedAt: timestamp("joined_at").defaultNow(),
+  isActive: boolean("is_active").default(true),
+});
+
+export const schoolPages = pgTable("school_pages", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull().unique(),
+  
+  // Hero Section - Up to 10 rotating images
+  heroImages: jsonb("hero_images").default([]), // Array of {url, key, caption, order}
+  heroTitle: text("hero_title"),
+  heroSubtitle: text("hero_subtitle"),
+  
+  // About Section
+  aboutTitle: text("about_title").default("About Our School"),
+  aboutContent: text("about_content"),
+  aboutImages: jsonb("about_images").default([]), // Array of {url, key, caption}
+  
+  // Custom sections (can be extended)
+  customSections: jsonb("custom_sections").default([]), // Array of custom content blocks
+  
+  // SEO and metadata
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
+  keywords: text("keywords").array(),
+  
+  // Display settings
+  showUpcomingEvents: boolean("show_upcoming_events").default(true),
+  eventsPerPage: integer("events_per_page").default(6),
+  primaryColor: text("primary_color").default("#f97316"), // Orange theme
+  secondaryColor: text("secondary_color").default("#1e3a8a"), // Navy theme
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  lastEditedBy: integer("last_edited_by"), // Admin user ID
+});
+
+// Insert schemas and types for school tables
+export const insertSchoolSchema = createInsertSchema(schools).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSchoolAdminSchema = createInsertSchema(schoolAdmins).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertSchoolPageSchema = createInsertSchema(schoolPages).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type School = typeof schools.$inferSelect;
+export type InsertSchool = z.infer<typeof insertSchoolSchema>;
+
+export type SchoolAdmin = typeof schoolAdmins.$inferSelect;
+export type InsertSchoolAdmin = z.infer<typeof insertSchoolAdminSchema>;
+
+export type SchoolPage = typeof schoolPages.$inferSelect;
+export type InsertSchoolPage = z.infer<typeof insertSchoolPageSchema>;

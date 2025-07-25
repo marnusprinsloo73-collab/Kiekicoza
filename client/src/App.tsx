@@ -45,6 +45,7 @@ import PriceManagement from "@/pages/price-management";
 import AcceptCollaborationInvite from "@/pages/accept-collaboration-invite";
 import LegalPage from "@/pages/legal";
 import NotFound from "@/pages/not-found";
+import SchoolPage from "@/pages/school-page";
 
 function Router() {
   const { toasts, removeToast } = useMobileToast();
@@ -84,6 +85,7 @@ function Router() {
           <Route path="/events/:eventId/collaborators" component={Collaborators} />
           <Route path="/price-management" component={PriceManagement} />
           <Route path="/legal" component={LegalPage} />
+          <Route path="/schools/:schoolCode" component={SchoolPage} />
           <Route component={NotFound} />
         </Switch>
       </main>

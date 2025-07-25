@@ -1,7 +1,7 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
   photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators, passwordResetTokens,
-  eventSubscriptions, jobQueue,
+  eventSubscriptions, jobQueue, schools, schoolAdmins, schoolPages,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -16,7 +16,10 @@ import {
   type AbandonedCart, type InsertAbandonedCart,
   type AdminLog, type InsertAdminLog,
   type PasswordResetToken, type InsertPasswordResetToken,
-  type EventSubscription, type InsertEventSubscription
+  type EventSubscription, type InsertEventSubscription,
+  type School, type InsertSchool,
+  type SchoolAdmin, type InsertSchoolAdmin,
+  type SchoolPage, type InsertSchoolPage
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, desc, isNull, isNotNull, count, sql, gt, lt, inArray } from "drizzle-orm";
@@ -135,6 +138,26 @@ export interface IStorage {
   
   // Job queue operations
   createJobQueueItem(jobData: any): Promise<any>;
+  
+  // School operations
+  getSchool(id: number): Promise<School | undefined>;
+  getSchoolByUserId(userId: number): Promise<School | undefined>;
+  getSchoolByCode(schoolCode: string): Promise<School | undefined>;
+  getAllSchools(): Promise<School[]>;
+  createSchool(school: InsertSchool): Promise<School>;
+  updateSchool(id: number, school: Partial<School>): Promise<School | undefined>;
+  
+  // School admin operations
+  getSchoolAdmins(schoolId: number): Promise<SchoolAdmin[]>;
+  isSchoolAdmin(userId: number, schoolId: number): Promise<boolean>;
+  addSchoolAdmin(admin: InsertSchoolAdmin): Promise<SchoolAdmin>;
+  removeSchoolAdmin(schoolId: number, userId: number): Promise<boolean>;
+  getAdminSchools(userId: number): Promise<School[]>;
+  
+  // School page operations
+  getSchoolPage(schoolId: number): Promise<SchoolPage | undefined>;
+  createSchoolPage(page: InsertSchoolPage): Promise<SchoolPage>;
+  updateSchoolPage(schoolId: number, page: Partial<SchoolPage>): Promise<SchoolPage | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1198,6 +1221,126 @@ export class DatabaseStorage implements IStorage {
       .values(jobData)
       .returning();
     return job;
+  }
+
+  // School operations
+  async getSchool(id: number): Promise<School | undefined> {
+    const [school] = await db.select().from(schools).where(eq(schools.id, id));
+    return school || undefined;
+  }
+
+  async getSchoolByUserId(userId: number): Promise<School | undefined> {
+    const [school] = await db.select().from(schools).where(eq(schools.userId, userId));
+    return school || undefined;
+  }
+
+  async getSchoolByCode(schoolCode: string): Promise<School | undefined> {
+    const [school] = await db.select().from(schools).where(eq(schools.schoolCode, schoolCode));
+    return school || undefined;
+  }
+
+  async getAllSchools(): Promise<School[]> {
+    return await db.select().from(schools).where(eq(schools.isActive, true)).orderBy(schools.schoolName);
+  }
+
+  async createSchool(school: InsertSchool): Promise<School> {
+    const [newSchool] = await db
+      .insert(schools)
+      .values(school)
+      .returning();
+    return newSchool;
+  }
+
+  async updateSchool(id: number, school: Partial<School>): Promise<School | undefined> {
+    const [updatedSchool] = await db
+      .update(schools)
+      .set({ ...school, updatedAt: new Date() })
+      .where(eq(schools.id, id))
+      .returning();
+    return updatedSchool || undefined;
+  }
+
+  // School admin operations
+  async getSchoolAdmins(schoolId: number): Promise<SchoolAdmin[]> {
+    return await db
+      .select()
+      .from(schoolAdmins)
+      .where(and(
+        eq(schoolAdmins.schoolId, schoolId),
+        eq(schoolAdmins.isActive, true)
+      ));
+  }
+
+  async isSchoolAdmin(userId: number, schoolId: number): Promise<boolean> {
+    const [admin] = await db
+      .select()
+      .from(schoolAdmins)
+      .where(and(
+        eq(schoolAdmins.userId, userId),
+        eq(schoolAdmins.schoolId, schoolId),
+        eq(schoolAdmins.isActive, true)
+      ));
+    return !!admin;
+  }
+
+  async addSchoolAdmin(admin: InsertSchoolAdmin): Promise<SchoolAdmin> {
+    const [newAdmin] = await db
+      .insert(schoolAdmins)
+      .values(admin)
+      .returning();
+    return newAdmin;
+  }
+
+  async removeSchoolAdmin(schoolId: number, userId: number): Promise<boolean> {
+    const [removed] = await db
+      .update(schoolAdmins)
+      .set({ isActive: false })
+      .where(and(
+        eq(schoolAdmins.schoolId, schoolId),
+        eq(schoolAdmins.userId, userId)
+      ))
+      .returning();
+    return !!removed;
+  }
+
+  async getAdminSchools(userId: number): Promise<School[]> {
+    const adminSchools = await db
+      .select({ 
+        school: schools,
+        admin: schoolAdmins 
+      })
+      .from(schoolAdmins)
+      .innerJoin(schools, eq(schoolAdmins.schoolId, schools.id))
+      .where(and(
+        eq(schoolAdmins.userId, userId),
+        eq(schoolAdmins.isActive, true),
+        eq(schools.isActive, true)
+      ));
+
+    return adminSchools.map(row => row.school);
+  }
+
+  // School page operations
+  async getSchoolPage(schoolId: number): Promise<SchoolPage | undefined> {
+    const [page] = await db.select().from(schoolPages).where(eq(schoolPages.schoolId, schoolId));
+    return page || undefined;
+  }
+
+  async createSchoolPage(page: InsertSchoolPage): Promise<SchoolPage> {
+    const [newPage] = await db
+      .insert(schoolPages)
+      .values(page)
+      .returning();
+    return newPage;
+  }
+
+  async updateSchoolPage(schoolId: number, page: Partial<SchoolPage>): Promise<SchoolPage | undefined> {
+    const [updatedPage] = await db
+      .update(schoolPages)
+      .set({ ...page, updatedAt: new Date() })
+      .where(eq(schoolPages.schoolId, schoolId))
+      .returning();
+    return updatedPage || undefined;
   }
 }
 

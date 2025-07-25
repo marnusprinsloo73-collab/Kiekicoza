@@ -19,12 +19,18 @@ import {
   insertOrderSchema,
   insertNotificationSchema,
   insertEventSubscriptionSchema,
+  insertSchoolSchema,
+  insertSchoolAdminSchema,
+  insertSchoolPageSchema,
   photographerSales,
   photos,
   events,
   photoOrders,
   eventCollaborators,
-  users
+  users,
+  schools,
+  schoolAdmins,
+  schoolPages
 } from "@shared/schema";
 import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
@@ -3029,6 +3035,194 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Unsubscribe error:", error);
       res.status(500).send("Error processing unsubscribe request");
+    }
+  });
+
+  // School API Routes
+  // Get all schools
+  app.get("/api/schools", async (req, res) => {
+    try {
+      const schools = await storage.getAllSchools();
+      res.json(schools);
+    } catch (error) {
+      console.error("Error fetching schools:", error);
+      res.status(500).json({ error: "Failed to fetch schools" });
+    }
+  });
+
+  // Create school account
+  app.post("/api/schools", async (req, res) => {
+    try {
+      const schoolData = insertSchoolSchema.parse(req.body);
+      
+      // Check if school code is unique
+      const existingSchool = await storage.getSchoolByCode(schoolData.schoolCode);
+      if (existingSchool) {
+        return res.status(400).json({ error: "School code already exists" });
+      }
+
+      const school = await storage.createSchool(schoolData);
+      
+      // Create default school page
+      const schoolPageData = {
+        schoolId: school.id,
+        heroTitle: school.schoolName,
+        heroSubtitle: "Welcome to our school",
+        aboutTitle: "About Our School",
+        aboutContent: school.description || "",
+      };
+      
+      await storage.createSchoolPage(schoolPageData);
+      
+      res.json(school);
+    } catch (error) {
+      console.error("Error creating school:", error);
+      res.status(500).json({ error: "Failed to create school" });
+    }
+  });
+
+  // Get school by code (for public school pages)
+  app.get("/api/schools/:schoolCode", async (req, res) => {
+    try {
+      const { schoolCode } = req.params;
+      
+      const school = await storage.getSchoolByCode(schoolCode);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      const schoolPage = await storage.getSchoolPage(school.id);
+      
+      // Get school's upcoming events
+      const allEvents = await storage.getEvents(true);
+      const schoolEvents = allEvents.filter(event => 
+        event.organizerId === school.userId
+      );
+
+      res.json({
+        school,
+        page: schoolPage,
+        events: schoolEvents
+      });
+    } catch (error) {
+      console.error("Error fetching school page:", error);
+      res.status(500).json({ error: "Failed to fetch school page" });
+    }
+  });
+
+  // Update school (requires school owner or admin)
+  app.put("/api/schools/:id", requireAuth, async (req, res) => {
+    try {
+      const schoolId = parseInt(req.params.id);
+      const updates = req.body;
+      
+      // Check if user owns the school or is an admin
+      const school = await storage.getSchool(schoolId);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      
+      const isSchoolOwner = school.userId === req.session.userId;
+      const isSchoolAdmin = await storage.isSchoolAdmin(req.session.userId!, schoolId);
+      
+      if (!isSchoolOwner && !isSchoolAdmin) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const updatedSchool = await storage.updateSchool(schoolId, updates);
+      res.json(updatedSchool);
+    } catch (error) {
+      console.error("Error updating school:", error);
+      res.status(500).json({ error: "Failed to update school" });
+    }
+  });
+
+  // School admin management
+  app.get("/api/schools/:id/admins", requireAuth, async (req, res) => {
+    try {
+      const schoolId = parseInt(req.params.id);
+      
+      // Check permissions
+      const school = await storage.getSchool(schoolId);
+      if (!school || school.userId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const admins = await storage.getSchoolAdmins(schoolId);
+      res.json(admins);
+    } catch (error) {
+      console.error("Error fetching school admins:", error);
+      res.status(500).json({ error: "Failed to fetch school admins" });
+    }
+  });
+
+  app.post("/api/schools/:id/admins", requireAuth, async (req, res) => {
+    try {
+      const schoolId = parseInt(req.params.id);
+      const adminData = insertSchoolAdminSchema.parse({
+        ...req.body,
+        schoolId,
+        invitedBy: req.session.userId
+      });
+      
+      // Check permissions
+      const school = await storage.getSchool(schoolId);
+      if (!school || school.userId !== req.session.userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const admin = await storage.addSchoolAdmin(adminData);
+      res.json(admin);
+    } catch (error) {
+      console.error("Error adding school admin:", error);
+      res.status(500).json({ error: "Failed to add school admin" });
+    }
+  });
+
+  // School page management
+  app.get("/api/schools/:id/page", async (req, res) => {
+    try {
+      const schoolId = parseInt(req.params.id);
+      const page = await storage.getSchoolPage(schoolId);
+      
+      if (!page) {
+        return res.status(404).json({ error: "School page not found" });
+      }
+      
+      res.json(page);
+    } catch (error) {
+      console.error("Error fetching school page:", error);
+      res.status(500).json({ error: "Failed to fetch school page" });
+    }
+  });
+
+  app.put("/api/schools/:id/page", requireAuth, async (req, res) => {
+    try {
+      const schoolId = parseInt(req.params.id);
+      const pageUpdates = req.body;
+      
+      // Check permissions
+      const school = await storage.getSchool(schoolId);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      
+      const isSchoolOwner = school.userId === req.session.userId;
+      const isSchoolAdmin = await storage.isSchoolAdmin(req.session.userId!, schoolId);
+      
+      if (!isSchoolOwner && !isSchoolAdmin) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const updatedPage = await storage.updateSchoolPage(schoolId, {
+        ...pageUpdates,
+        lastEditedBy: req.session.userId
+      });
+      
+      res.json(updatedPage);
+    } catch (error) {
+      console.error("Error updating school page:", error);
+      res.status(500).json({ error: "Failed to update school page" });
     }
   });
 

@@ -256,6 +256,7 @@ export default function Auth() {
                     <SelectContent>
                       <SelectItem value="customer">Customer</SelectItem>
                       <SelectItem value="photographer">Photographer</SelectItem>
+                      <SelectItem value="school">School Account</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
