@@ -34,7 +34,8 @@ import {
   Award, 
   Instagram, 
   Facebook, 
-  Twitter
+  Twitter,
+  DollarSign
 } from "lucide-react";
 import { EventCard } from "@/components/event-card";
 import { useToast } from "@/hooks/use-toast";
@@ -486,6 +487,42 @@ export default function Dashboard() {
             </p>
           </div>
         </div>
+        
+        {/* Quick Actions for Photographers */}
+        {user?.role === 'photographer' && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-[#2C3E50] mb-4">Quick Actions</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Button
+                onClick={() => setLocation('/price-management')}
+                variant="outline"
+                className="h-16 flex flex-col items-center justify-center gap-2 hover:bg-[#F39C12]/10 hover:border-[#F39C12]"
+              >
+                <DollarSign className="h-6 w-6 text-[#F39C12]" />
+                <span className="text-sm font-medium">Price Management</span>
+              </Button>
+              
+              <Button
+                onClick={() => setLocation('/upload')}
+                variant="outline"
+                className="h-16 flex flex-col items-center justify-center gap-2 hover:bg-[#F39C12]/10 hover:border-[#F39C12]"
+              >
+                <Camera className="h-6 w-6 text-[#F39C12]" />
+                <span className="text-sm font-medium">Upload Photos</span>
+              </Button>
+              
+              <CreateEventModal>
+                <Button
+                  variant="outline"
+                  className="h-16 flex flex-col items-center justify-center gap-2 hover:bg-[#F39C12]/10 hover:border-[#F39C12]"
+                >
+                  <Calendar className="h-6 w-6 text-[#F39C12]" />
+                  <span className="text-sm font-medium">Create Event</span>
+                </Button>
+              </CreateEventModal>
+            </div>
+          </div>
+        )}
         
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

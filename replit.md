@@ -73,6 +73,10 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: API endpoint updated to support PUT requests for event updates
 - **ENHANCED**: Removed old event settings modal in favor of reusable CreateEventModal component
 - **NEW**: Collaborator management button added to event owner controls for easier team management
+- **REINTRODUCED**: Default Photo Price feature in both Create Event and Edit Event forms
+- **ENHANCED**: Event forms now include user-friendly default photo price field with R currency display
+- **NEW**: Quick Actions section added to photographer dashboard for easy access to Price Management system
+- **IMPROVED**: Price Management system now easily accessible from dashboard with dedicated button and DollarSign icon
 - **NEW**: Event subscription system implemented - users can subscribe to events for photo upload notifications
 - **NEW**: EventSubscribeButton component with subscription/unsubscription functionality
 - **NEW**: Email notification system for photo uploads to subscribed events
