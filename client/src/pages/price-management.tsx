@@ -307,12 +307,12 @@ export default function PriceManagement() {
     return null; // Will redirect via useEffect
   }
 
-  if (user.role !== "photographer") {
+  if (user.role !== "photographer" && user.role !== "admin") {
     return (
       <div className="container mx-auto py-8">
         <Card>
           <CardContent className="p-6 text-center">
-            <p>Access denied. Only photographers can manage pricing.</p>
+            <p>Access denied. Only photographers and administrators can manage pricing.</p>
             <Button onClick={() => setLocation("/auth")} className="mt-4">
               Sign In
             </Button>
