@@ -482,7 +482,10 @@ export class EmailService {
         html,
         headers: {
           'List-Unsubscribe': `<${data.unsubscribeUrl}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN',
+          'X-Priority': '3',
+          'X-MSMail-Priority': 'Normal'
         }
       };
 
@@ -1149,13 +1152,24 @@ export class EmailService {
                 <a href="${data.eventUrl}" class="cta-button">
                     View Event Photos
                 </a>
+                <br>
+                <a href="${data.unsubscribeUrl}" style="display: inline-block; color: #6c757d; font-size: 12px; text-decoration: none; margin-top: 10px; padding: 5px 10px; border: 1px solid #dee2e6; border-radius: 4px;">
+                    Change your mind? Unsubscribe
+                </a>
             </div>
             
             <p style="color: #6b7280;">Thank you for choosing <strong style="color: #f97316;">Kieki</strong> to capture your special moments!</p>
         </div>
         
         <div class="unsubscribe">
-            <p>You can <a href="${data.unsubscribeUrl}" style="color: #f97316; text-decoration: none;">unsubscribe</a> from these notifications at any time.</p>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid #dee2e6;">
+                <h4 style="margin: 0 0 10px 0; color: #495057;">📧 Manage Your Notifications</h4>
+                <p style="margin: 0 0 15px 0; color: #6c757d;">We want you to enjoy Kieki! You're in control of your email preferences.</p>
+                <a href="${data.unsubscribeUrl}" style="display: inline-block; background: #6c757d; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-size: 14px; margin: 5px;">
+                    Unsubscribe from "${data.eventName}"
+                </a>
+                <p style="margin: 15px 0 0 0; font-size: 12px; color: #868e96;">You'll stop receiving photo notifications for this specific event only.</p>
+            </div>
         </div>
         
         <div class="footer">
@@ -1261,13 +1275,24 @@ export class EmailService {
                 <a href="${data.eventUrl}" class="cta-button">
                     Browse New Photos
                 </a>
+                <br>
+                <a href="${data.unsubscribeUrl}" style="display: inline-block; color: #6c757d; font-size: 12px; text-decoration: none; margin-top: 10px; padding: 5px 10px; border: 1px solid #dee2e6; border-radius: 4px;">
+                    Not interested? Unsubscribe
+                </a>
             </div>
             
             <p style="color: #6b7280;">Don't miss out on capturing your memories! View and purchase your favorite photos today with <strong style="color: #f97316;">Kieki</strong>.</p>
         </div>
         
         <div class="unsubscribe">
-            <p>You can <a href="${data.unsubscribeUrl}" style="color: #f97316; text-decoration: none;">unsubscribe</a> from these notifications at any time.</p>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid #dee2e6;">
+                <h4 style="margin: 0 0 10px 0; color: #495057;">📧 Manage Your Notifications</h4>
+                <p style="margin: 0 0 15px 0; color: #6c757d;">We respect your inbox! You're in control of your email preferences.</p>
+                <a href="${data.unsubscribeUrl}" style="display: inline-block; background: #6c757d; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-size: 14px; margin: 5px;">
+                    Unsubscribe from "${data.eventName}"
+                </a>
+                <p style="margin: 15px 0 0 0; font-size: 12px; color: #868e96;">You'll stop receiving photo notifications for this specific event only.</p>
+            </div>
         </div>
         
         <div class="footer">
