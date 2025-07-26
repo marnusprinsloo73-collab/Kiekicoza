@@ -35,35 +35,39 @@ export function registerPhotographerProfileRoutes(app: Express) {
         return res.status(400).json({ error: 'Invalid user ID' });
       }
 
-      const profile = await db.query.photographerProfiles.findFirst({
-        where: eq(photographerProfiles.userId, userId)
+      // Check if user exists and is a photographer
+      const photographer = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: {
+          id: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          role: true
+        }
       });
+
+      if (!photographer) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      if (photographer.role !== 'photographer' && photographer.role !== 'admin') {
+        return res.status(403).json({ error: 'Not a photographer' });
+      }
+
+      // Use the service to get or create profile
+      let profile = await photographerProfileService.getProfile(userId);
 
       if (!profile) {
         return res.status(404).json({ error: 'Profile not found' });
       }
 
       // Check if profile is completed - required for public viewing
-      if (!profile.onboardingCompleted) {
+      if (!profile.onboardingCompleted && req.session?.userId !== userId) {
         return res.status(403).json({ 
           error: 'Profile not available',
           message: 'This photographer profile is not yet complete and available for public viewing.'
         });
-      }
-
-      // Get user information for the photographer
-      const photographer = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-        columns: {
-          id: true,
-          email: true,
-          name: true,
-          role: true
-        }
-      });
-
-      if (!photographer) {
-        return res.status(404).json({ error: 'Photographer not found' });
       }
 
       // Increment profile view count
