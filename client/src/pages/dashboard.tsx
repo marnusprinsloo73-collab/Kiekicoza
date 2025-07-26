@@ -625,12 +625,11 @@ export default function Dashboard() {
                   <div className="text-center py-8">
                     <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                     <p className="text-[#6C757D]">No events created yet</p>
-                    <Button 
-                      onClick={() => setLocation("/events/create")}
-                      className="mt-4 bg-[#F39C12] hover:bg-[#F39C12]/90"
-                    >
-                      Create Your First Event
-                    </Button>
+                    <CreateEventModal>
+                      <Button className="mt-4 bg-[#F39C12] hover:bg-[#F39C12]/90">
+                        Create Your First Event
+                      </Button>
+                    </CreateEventModal>
                   </div>
                 ) : (
                   <div className="space-y-4">
