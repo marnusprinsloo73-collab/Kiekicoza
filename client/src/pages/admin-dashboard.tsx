@@ -115,6 +115,8 @@ export default function AdminDashboard() {
   const [editUser, setEditUser] = useState<User | null>(null);
   const [schoolPassword, setSchoolPassword] = useState("");
   const [selectedSchool, setSelectedSchool] = useState<SchoolCredential | null>(null);
+  const [newSchoolName, setNewSchoolName] = useState("");
+  const [newSchoolCode, setNewSchoolCode] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -1181,6 +1183,46 @@ export default function AdminDashboard() {
                       </CardContent>
                     </Card>
                   </div>
+
+                  {/* Quick School Creation */}
+                  <Card className="mt-6">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <School className="h-5 w-5" />
+                        Quick School Creation
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        Create a new school for testing purposes
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <Input
+                          placeholder="School Name (e.g., Test High School)"
+                          value={newSchoolName}
+                          onChange={(e) => setNewSchoolName(e.target.value)}
+                        />
+                        <Input
+                          placeholder="School Code (e.g., THS)"
+                          value={newSchoolCode}
+                          onChange={(e) => setNewSchoolCode(e.target.value.toUpperCase())}
+                          className="uppercase"
+                        />
+                        <Button 
+                          onClick={() => {
+                            if (newSchoolName && newSchoolCode) {
+                              // Navigate to registration with pre-filled data
+                              window.location.href = `/auth?register=school&name=${encodeURIComponent(newSchoolName)}&code=${newSchoolCode}`;
+                            }
+                          }}
+                          disabled={!newSchoolName || !newSchoolCode}
+                          className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                        >
+                          Create School
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
 
                   {/* School Management */}
                   <Card className="mt-6">
