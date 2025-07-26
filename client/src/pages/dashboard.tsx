@@ -50,9 +50,34 @@ import { CreateEventModal } from "@/components/create-event-modal";
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
-  const { data: photographerProfile, isLoading } = useQuery({
+  const { data: photographerProfile, isLoading, error } = useQuery({
     queryKey: [`/api/photographer-profiles/${userId}`],
     enabled: !!userId,
+    queryFn: async () => {
+      try {
+        const response = await fetch(`/api/photographer-profiles/${userId}`, {
+          credentials: 'include',
+        });
+        
+        if (response.status === 404 || response.status === 403) {
+          // Silently return null for expected 404/403 errors
+          return null;
+        }
+        
+        if (!response.ok) {
+          throw new Error(`${response.status}: ${response.statusText}`);
+        }
+        
+        return response.json();
+      } catch (error) {
+        // Only throw for unexpected errors
+        if (error instanceof TypeError || error.message.includes('fetch')) {
+          throw error;
+        }
+        return null;
+      }
+    },
+    retry: false,
   });
 
   const { data: photographerEvents } = useQuery({
