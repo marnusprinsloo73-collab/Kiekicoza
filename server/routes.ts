@@ -1159,45 +1159,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const photo = await storage.createPhoto(photoData);
       
-      // Queue email notifications for event subscribers
+      // Queue email notifications for event subscribers (throttled to once per day)
       try {
         const subscriptions = await storage.getEventSubscriptions(event.id);
         const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
         
         if (activeSubscriptions.length > 0) {
-          // Fetch recent photos for the email (up to 4 recent photos)
-          const recentPhotos = await storage.getEventPhotos(event.id);
-          const recentPhotoData = recentPhotos.slice(-4).map(photo => ({
-            id: photo.id,
-            title: photo.title,
-            thumbnailUrl: photo.thumbnailUrl,
-            price: photo.price ? parseFloat(photo.price) : 0
-          }));
-
-          // Create notification jobs for all active subscribers
-          for (const subscription of activeSubscriptions) {
-            await storage.createJobQueueItem({
-              jobType: "email_send",
-              jobData: {
-                type: "photo_upload_notification",
-                data: {
-                  subscriberName: subscription.subscriberName,
-                  subscriberEmail: subscription.subscriberEmail,
-                  eventName: event.name,
-                  eventDate: event.startDate,
-                  eventLocation: event.location,
-                  eventCoverImageUrl: event.coverImageUrl,
-                  newPhotosCount: 1,
-                  totalPhotosCount: await storage.getEventPhotoCount(event.id),
-                  eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${event.id}`,
-                  unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`,
-                  recentPhotos: recentPhotoData
-                }
-              }
-            });
-          }
+          // Check if we need to send notifications today
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           
-          console.log(`Queued photo upload notifications for ${activeSubscriptions.length} subscribers of event ${event.name}`);
+          // Filter subscriptions that haven't been notified today
+          const subscriptionsToNotify = activeSubscriptions.filter(sub => {
+            if (!sub.lastNotificationSent) return true; // Never notified
+            
+            const lastNotificationDate = new Date(sub.lastNotificationSent);
+            const lastNotificationDay = new Date(
+              lastNotificationDate.getFullYear(), 
+              lastNotificationDate.getMonth(), 
+              lastNotificationDate.getDate()
+            );
+            
+            // Only notify if last notification was before today
+            return lastNotificationDay < today;
+          });
+          
+          if (subscriptionsToNotify.length > 0) {
+            // Fetch recent photos for the email (up to 4 recent photos)
+            const recentPhotos = await storage.getEventPhotos(event.id);
+            const recentPhotoData = recentPhotos.slice(-4).map(photo => ({
+              id: photo.id,
+              title: photo.title,
+              thumbnailUrl: photo.thumbnailUrl,
+              price: photo.price ? parseFloat(photo.price) : 0
+            }));
+
+            // Get total photos uploaded today for this event
+            const todayStart = new Date(today);
+            const todayEnd = new Date(today);
+            todayEnd.setDate(todayEnd.getDate() + 1);
+            
+            const todaysPhotos = await storage.getEventPhotosInDateRange(event.id, todayStart, todayEnd);
+            const newPhotosCount = todaysPhotos.length;
+
+            // Create notification jobs for subscribers who need to be notified
+            for (const subscription of subscriptionsToNotify) {
+              await storage.createJobQueueItem({
+                jobType: "email_send",
+                jobData: {
+                  type: "photo_upload_notification",
+                  data: {
+                    subscriberName: subscription.subscriberName,
+                    subscriberEmail: subscription.subscriberEmail,
+                    eventName: event.name,
+                    eventDate: event.startDate,
+                    eventLocation: event.location,
+                    eventCoverImageUrl: event.coverImageUrl,
+                    newPhotosCount: newPhotosCount,
+                    totalPhotosCount: await storage.getEventPhotoCount(event.id),
+                    eventUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/events/${event.id}`,
+                    unsubscribeUrl: `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'http://localhost:5000'}/unsubscribe/${subscription.unsubscribeToken}`,
+                    recentPhotos: recentPhotoData
+                  }
+                }
+              });
+              
+              // Update the subscription's last notification timestamp
+              await storage.updateEventSubscriptionLastNotification(subscription.id, now);
+            }
+            
+            console.log(`Queued photo upload notifications for ${subscriptionsToNotify.length} subscribers of event ${event.name} (${activeSubscriptions.length - subscriptionsToNotify.length} already notified today)`);
+          } else {
+            console.log(`No notifications needed for event ${event.name} - all ${activeSubscriptions.length} subscribers already notified today`);
+          }
         }
       } catch (notificationError) {
         console.error("Failed to queue subscription notifications:", notificationError);

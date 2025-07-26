@@ -239,6 +239,8 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: Database schema for schools, school admins, and school pages with complete API endpoints
 - **NEW**: School page components with professional layout, contact information, and event showcase
 - **ENHANCED**: Storage interface updated with comprehensive school operations and admin management
+- **IMPROVED**: Registration form redesigned with step-by-step account type selection for better UX
+- **FIXED**: Email notification system throttling - now sends only one notification per day per event instead of per photo upload (January 26, 2025)
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

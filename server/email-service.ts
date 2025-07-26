@@ -472,7 +472,7 @@ export class EmailService {
     }
 
     try {
-      const subject = `New photos added to ${data.eventName}! 📸`;
+      const subject = `${data.newPhotosCount} new photo${data.newPhotosCount === 1 ? '' : 's'} added to ${data.eventName}! 📸`;
       const html = this.generatePhotoUploadNotificationHTML(data);
 
       const mailOptions = {

@@ -22,7 +22,7 @@ import {
   type SchoolPage, type InsertSchoolPage
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, desc, isNull, isNotNull, count, sql, gt, lt, inArray } from "drizzle-orm";
+import { eq, and, or, like, desc, isNull, isNotNull, count, sql, gt, lt, gte, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -132,6 +132,8 @@ export interface IStorage {
   createEventSubscription(subscription: InsertEventSubscription): Promise<EventSubscription>;
   getEventSubscription(eventId: number, email: string): Promise<EventSubscription | undefined>;
   getEventSubscriptions(eventId: number): Promise<EventSubscription[]>;
+  updateEventSubscriptionLastNotification(subscriptionId: number, timestamp: Date): Promise<void>;
+  getEventPhotosInDateRange(eventId: number, startDate: Date, endDate: Date): Promise<Photo[]>;
   getUserSubscriptions(userId: number): Promise<EventSubscription[]>;
   unsubscribeFromEvent(token: string): Promise<boolean>;
   updateSubscriptionStatus(id: number, isActive: boolean): Promise<EventSubscription | undefined>;
@@ -1184,6 +1186,29 @@ export class DatabaseStorage implements IStorage {
         eq(eventSubscriptions.eventId, eventId),
         eq(eventSubscriptions.isActive, true)
       ));
+  }
+
+  async updateEventSubscriptionLastNotification(subscriptionId: number, timestamp: Date): Promise<void> {
+    await db
+      .update(eventSubscriptions)
+      .set({ 
+        lastNotificationSent: timestamp,
+        notificationsSent: sql`${eventSubscriptions.notificationsSent} + 1`
+      })
+      .where(eq(eventSubscriptions.id, subscriptionId));
+  }
+
+  async getEventPhotosInDateRange(eventId: number, startDate: Date, endDate: Date): Promise<Photo[]> {
+    return await db
+      .select()
+      .from(photos)
+      .innerJoin(folders, eq(photos.folderId, folders.id))
+      .where(and(
+        eq(folders.eventId, eventId),
+        gte(photos.createdAt, startDate),
+        lt(photos.createdAt, endDate)
+      ))
+      .then(results => results.map(r => r.photos));
   }
 
   async getUserSubscriptions(userId: number): Promise<EventSubscription[]> {
