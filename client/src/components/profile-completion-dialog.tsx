@@ -127,10 +127,35 @@ export function ProfileCompletionDialog({
 
   const handleStepClick = (step: ProfileCompletionStep) => {
     setIsOpen(false);
-    if (step.onboardingStep) {
-      setLocation(`/photographer-onboarding?step=${step.onboardingStep}`);
-    } else {
-      setLocation("/photographer-onboarding");
+    
+    // Navigate to specific onboarding step based on the step type
+    switch (step.id) {
+      case 'personal-info':
+        setLocation("/photographer-onboarding?step=1");
+        break;
+      case 'bio-specialties':
+        setLocation("/photographer-onboarding?step=2");
+        break;
+      case 'profile-images':
+        setLocation("/photographer-onboarding?step=3");
+        break;
+      case 'location-contact':
+        setLocation("/photographer-onboarding?step=4");
+        break;
+      case 'banking-info':
+        setLocation("/photographer-onboarding?step=5");
+        break;
+      case 'terms-acceptance':
+        setLocation("/photographer-onboarding?step=5");
+        break;
+      case 'business-details':
+        setLocation("/photographer-onboarding?step=2");
+        break;
+      case 'social-media':
+        setLocation("/photographer-onboarding?step=3");
+        break;
+      default:
+        setLocation("/photographer-onboarding");
     }
   };
 
@@ -238,7 +263,13 @@ export function ProfileCompletionDialog({
             <Button
               onClick={() => {
                 setIsOpen(false);
-                setLocation("/photographer-onboarding");
+                // Find the first incomplete required step and navigate to it
+                const incompleteRequiredStep = steps.find(step => step.isRequired && !step.isCompleted);
+                if (incompleteRequiredStep) {
+                  handleStepClick(incompleteRequiredStep);
+                } else {
+                  setLocation("/photographer-onboarding");
+                }
               }}
               className="flex-1 bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
