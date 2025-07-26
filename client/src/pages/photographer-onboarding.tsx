@@ -41,12 +41,17 @@ interface OnboardingStep {
 }
 
 export default function PhotographerOnboarding() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  const [currentStep, setCurrentStep] = useState(1);
+  // Parse step from URL parameters
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const stepParam = urlParams.get('step');
+  const initialStep = stepParam ? parseInt(stepParam, 10) : 1;
+  
+  const [currentStep, setCurrentStep] = useState(initialStep);
   const [formData, setFormData] = useState<Partial<InsertPhotographerProfile>>({
     termsAccepted: false,
     privacyPolicyAccepted: false,
@@ -151,17 +156,47 @@ export default function PhotographerOnboarding() {
   useEffect(() => {
     if (profile) {
       setFormData({
-        ...profile,
+        displayName: profile.displayName || undefined,
+        bio: profile.bio || undefined,
+        location: profile.location || undefined,
+        phoneNumber: profile.phoneNumber || undefined,
+        businessName: profile.businessName || undefined,
+        businessType: (profile.businessType as 'individual' | 'company' | 'partnership') || 'individual',
+        yearsExperience: profile.yearsExperience || undefined,
+        website: profile.website || undefined,
+        socialInstagram: profile.socialInstagram || undefined,
+        socialFacebook: profile.socialFacebook || undefined,
+        whatsappNumber: profile.whatsappNumber || undefined,
+        bankAccountName: profile.bankAccountName || undefined,
+        bankAccountNumber: profile.bankAccountNumber || undefined,
+        bankName: profile.bankName || undefined,
+        bankBranchCode: profile.bankBranchCode || undefined,
         specialties: profile.specialties || [],
         equipmentList: profile.equipmentList || [],
         servicesOffered: profile.servicesOffered || [],
         languages: profile.languages || [],
         certifications: profile.certifications || [],
         awards: profile.awards || [],
+        termsAccepted: profile.termsAccepted ?? false,
+        privacyPolicyAccepted: profile.privacyPolicyAccepted ?? false,
+        onboardingStep: profile.onboardingStep || 1,
       });
-      setCurrentStep(profile.onboardingStep || 1);
+      // Don't override currentStep if we came from a URL parameter
+      if (!stepParam) {
+        setCurrentStep(profile.onboardingStep || 1);
+      }
     }
-  }, [profile]);
+  }, [profile, stepParam]);
+
+  // Update step when URL parameter changes
+  useEffect(() => {
+    if (stepParam) {
+      const step = parseInt(stepParam, 10);
+      if (step >= 1 && step <= 5) {
+        setCurrentStep(step);
+      }
+    }
+  }, [location, stepParam]);
 
   // Redirect if not authenticated or not a photographer
   useEffect(() => {
