@@ -118,8 +118,8 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
             
-            {/* Upload icon and Create Event button for authenticated users */}
-            {isAuthenticated && (
+            {/* Upload icon and Create Event button for authenticated users - Hidden per user request */}
+            {false && isAuthenticated && (
               <div className="flex items-center space-x-2">
                 <Button asChild variant="ghost" size="sm" className="p-2" title="Upload Photos">
                   <Link href="/upload">
