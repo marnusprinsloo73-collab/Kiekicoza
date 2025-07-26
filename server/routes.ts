@@ -136,7 +136,7 @@ function requirePhotographer(req: any, res: any, next: any) {
     return res.status(401).json({ message: "Authentication required" });
   }
   
-  if (req.session.userRole !== "photographer" && req.session.userRole !== "admin") {
+  if (req.session.userRole !== "photographer" && req.session.userRole !== "admin" && req.session.userRole !== "school") {
     return res.status(403).json({ message: "Photographer access required" });
   }
   

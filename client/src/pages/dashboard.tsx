@@ -516,8 +516,8 @@ export default function Dashboard() {
           </div>
         </div>
         
-        {/* Quick Actions for Photographers and Admins */}
-        {(user?.role === 'photographer' || user?.role === 'admin') && (
+        {/* Quick Actions for Photographers, Schools and Admins */}
+        {(user?.role === 'photographer' || user?.role === 'admin' || user?.role === 'school') && (
           <div className="mb-8">
             <h2 className="text-xl font-semibold text-[#2C3E50] mb-4">Quick Actions</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

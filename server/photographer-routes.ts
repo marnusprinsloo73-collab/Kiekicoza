@@ -27,7 +27,7 @@ function requireAuth(req: any, res: any, next: any) {
 }
 
 function requirePhotographer(req: any, res: any, next: any) {
-  if (!req.session?.userId || req.session?.role !== 'photographer') {
+  if (!req.session?.userId || (req.session?.role !== 'photographer' && req.session?.role !== 'admin' && req.session?.role !== 'school')) {
     return res.status(403).json({ error: "Photographer access required" });
   }
   next();

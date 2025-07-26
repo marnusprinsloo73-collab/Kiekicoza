@@ -19,7 +19,7 @@ function requireAuth(req: any, res: any, next: any) {
 }
 
 function requirePhotographer(req: any, res: any, next: any) {
-  if (req.session.userRole !== 'photographer') {
+  if (req.session.userRole !== 'photographer' && req.session.userRole !== 'admin' && req.session.userRole !== 'school') {
     return res.status(403).json({ error: 'Photographer access required' });
   }
   next();
@@ -51,7 +51,7 @@ export function registerPhotographerProfileRoutes(app: Express) {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      if (photographer.role !== 'photographer' && photographer.role !== 'admin') {
+      if (photographer.role !== 'photographer' && photographer.role !== 'admin' && photographer.role !== 'school') {
         return res.status(403).json({ error: 'Not a photographer' });
       }
 
