@@ -4,29 +4,17 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
   useEffect(() => {
     if (!enabled) return;
 
-    // Detect developer tools (but allow browser zoom)
-    let devtools = {
-      open: false,
-      orientation: null as string | null
-    };
-
-    const threshold = 160;
-
-    // Enhanced screenshot detection
-    const preventScreenCapture = () => {
-      // Add CSS to make content unselectable and prevent highlighting
+    // Lightweight image-only protection
+    const preventImageCapture = () => {
+      // Add CSS to protect only images, not block all interactions
       const style = document.createElement('style');
       style.textContent = `
-        .screenshot-protected * {
+        .photo-protected img, .watermarked-image img {
           -webkit-user-select: none !important;
           -moz-user-select: none !important;
           -ms-user-select: none !important;
           user-select: none !important;
           -webkit-touch-callout: none !important;
-          -webkit-tap-highlight-color: transparent !important;
-          pointer-events: none !important;
-        }
-        .screenshot-protected img {
           -webkit-user-drag: none !important;
           -khtml-user-drag: none !important;
           -moz-user-drag: none !important;
@@ -35,58 +23,17 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
           drag: none !important;
         }
         @media print {
-          .screenshot-protected {
+          .photo-protected img, .watermarked-image img {
             display: none !important;
           }
         }
       `;
       document.head.appendChild(style);
-      
-      // Apply protection class to body
-      document.body.classList.add('screenshot-protected');
     };
 
-    const detectDevTools = () => {
-      // Multiple methods to detect dev tools
-      const widthThreshold = window.outerWidth - window.innerWidth > threshold;
-      const heightThreshold = window.outerHeight - window.innerHeight > threshold;
-      
-      // Console detection
-      let consoleOpen = false;
-      const element = new Image();
-      Object.defineProperty(element, 'id', {
-        get: function() {
-          consoleOpen = true;
-          return 'detect';
-        }
-      });
-      console.log(element);
-      
-      if ((widthThreshold || heightThreshold || consoleOpen) && !devtools.open) {
-        devtools.open = true;
-        showDevToolsWarning();
-        // Blur the entire page content
-        document.body.style.filter = 'blur(10px)';
-        document.body.style.pointerEvents = 'none';
-      } else if (!widthThreshold && !heightThreshold && !consoleOpen && devtools.open) {
-        devtools.open = false;
-        document.body.style.filter = '';
-        document.body.style.pointerEvents = '';
-      }
-    };
+    // Simplified protection - no aggressive detection that blocks functionality
 
-    // Check for common screenshot tools
-    const detectScreenshotTools = () => {
-      // Check for common screenshot extensions
-      const scripts = document.querySelectorAll('script');
-      for (let script of scripts) {
-        const src = script.src;
-        if (src.includes('screenshot') || src.includes('capture') || src.includes('record')) {
-          showProtectionWarning();
-          break;
-        }
-      }
-    };
+
 
     const showDevToolsWarning = () => {
       const warning = document.createElement('div');
@@ -179,97 +126,42 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
       }
     };
 
-    // Comprehensive keyboard blocking
+    // Light keyboard protection - only block print screen
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow Ctrl/Cmd + Plus/Minus/0 for zoom
-      if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '0')) {
-        return;
-      }
-      
-      // Block screenshot shortcuts
-      const blocked = [
-        'PrintScreen',
-        'F12', // Developer tools
-        'F11', // Full screen (can be used for screenshots)
-      ];
-      
-      // Block common screenshot combinations
-      if (e.key === 's' && (e.ctrlKey || e.metaKey) && e.shiftKey) {
+      // Only block print screen to avoid breaking site functionality
+      if (e.key === 'PrintScreen') {
         e.preventDefault();
         showProtectionWarning();
-        return;
-      }
-      
-      // Block developer tools shortcuts
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) {
-        e.preventDefault();
-        showDevToolsWarning();
-        return;
-      }
-      
-      if (blocked.includes(e.key)) {
-        e.preventDefault();
-        if (e.key === 'F12') {
-          showDevToolsWarning();
-        } else {
-          showProtectionWarning();
-        }
       }
     };
 
-    // Prevent right-click on images
+    // Prevent right-click on images only
     const handleContextMenu = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (target.tagName === 'IMG' || target.closest('.watermarked-image')) {
+      if (target.tagName === 'IMG' || target.closest('.watermarked-image') || target.closest('.photo-protected')) {
         e.preventDefault();
         showProtectionWarning();
       }
     };
 
-    // Blur content when developer tools are detected
-    const handleResize = () => {
-      detectDevTools();
-    };
+    // Initialize lightweight protection
+    preventImageCapture();
 
-    // Initialize protection
-    preventScreenCapture();
-
-    // Add event listeners
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    document.addEventListener('keydown', handleKeyDown, { capture: true });
+    // Add minimal event listeners
+    document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('contextmenu', handleContextMenu);
-    window.addEventListener('resize', handleResize);
     
-    // Prevent drag and drop
+    // Prevent drag on images only
     document.addEventListener('dragstart', (e) => {
       if (e.target instanceof HTMLImageElement) {
         e.preventDefault();
         showProtectionWarning();
       }
     });
-    
-    // Monitor for copy attempts
-    document.addEventListener('copy', (e) => {
-      e.preventDefault();
-      showProtectionWarning();
-    });
-
-    // Initial detection
-    detectDevTools();
-    detectScreenshotTools();
-
-    // More frequent checks for better protection
-    const interval = setInterval(() => {
-      detectDevTools();
-      detectScreenshotTools();
-    }, 500);
 
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('contextmenu', handleContextMenu);
-      window.removeEventListener('resize', handleResize);
-      clearInterval(interval);
     };
   }, [enabled]);
 };

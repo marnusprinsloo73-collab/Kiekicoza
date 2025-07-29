@@ -35,6 +35,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
   const { user } = useAuth();
   
   // Enable screenshot protection
+  // Safe image-only protection enabled
   useScreenshotProtection(true);
 
   const getEventShareData = () => {

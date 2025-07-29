@@ -37,6 +37,7 @@ export function PhotoModal({
   onNavigate,
 }: PhotoModalProps) {
   // Enable screenshot protection
+  // Safe image-only protection enabled
   useScreenshotProtection(true);
   let metadata: any = {};
   try {
