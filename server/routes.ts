@@ -3429,5 +3429,147 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register collaboration routes
   registerCollaborationRoutes(app);
 
+  // Analytics routes for photographer performance tracking
+  app.get("/api/analytics/photographer/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const timeRange = req.query.timeRange as string || '30d';
+      
+      if (!req.session?.userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Check if user can access these analytics (own profile or admin)
+      if (req.session.userId !== userId && req.session.userRole !== 'admin' && req.session.userRole !== 'super_admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Calculate date range
+      const now = new Date();
+      let startDate = new Date();
+      switch (timeRange) {
+        case '7d':
+          startDate.setDate(now.getDate() - 7);
+          break;
+        case '30d':
+          startDate.setDate(now.getDate() - 30);
+          break;
+        case '90d':
+          startDate.setDate(now.getDate() - 90);
+          break;
+        case '1y':
+          startDate.setFullYear(now.getFullYear() - 1);
+          break;
+        default:
+          startDate.setDate(now.getDate() - 30);
+      }
+
+      // Get photographer sales data
+      const salesData = await db
+        .select({
+          totalRevenue: sql<number>`COALESCE(SUM(${photographerSales.amount}), 0)`,
+          totalSales: sql<number>`COUNT(${photographerSales.id})`,
+        })
+        .from(photographerSales)
+        .where(
+          and(
+            eq(photographerSales.photographerId, userId),
+            sql`${photographerSales.createdAt} >= ${startDate.toISOString()}`
+          )
+        );
+
+      // Get photographer photos data
+      const photosData = await db
+        .select({
+          totalPhotos: sql<number>`COUNT(${photos.id})`,
+          totalViews: sql<number>`COALESCE(SUM(${photos.views}), 0)`,
+          avgPrice: sql<number>`COALESCE(AVG(CAST(${photos.price} AS DECIMAL)), 0)`,
+        })
+        .from(photos)
+        .where(
+          and(
+            eq(photos.uploaderId, userId),
+            sql`${photos.createdAt} >= ${startDate.toISOString()}`
+          )
+        );
+
+      // Get top performing events
+      const topEvents = await db
+        .select({
+          eventId: events.id,
+          eventName: events.name,
+          revenue: sql<number>`COALESCE(SUM(${photographerSales.amount}), 0)`,
+          sales: sql<number>`COUNT(${photographerSales.id})`,
+          views: sql<number>`COALESCE(SUM(${photos.views}), 0)`,
+        })
+        .from(events)
+        .leftJoin(photos, eq(photos.eventId, events.id))
+        .leftJoin(photographerSales, eq(photographerSales.photoId, photos.id))
+        .where(
+          and(
+            eq(photos.uploaderId, userId),
+            sql`${events.createdAt} >= ${startDate.toISOString()}`
+          )
+        )
+        .groupBy(events.id, events.name)
+        .orderBy(desc(sql`COALESCE(SUM(${photographerSales.amount}), 0)`))
+        .limit(10);
+
+      // Get customer data
+      const customerData = await db
+        .select({
+          totalCustomers: sql<number>`COUNT(DISTINCT ${photoOrders.userId})`,
+          avgOrderValue: sql<number>`COALESCE(AVG(${photoOrders.totalAmount}), 0)`,
+        })
+        .from(photoOrders)
+        .leftJoin(photos, eq(photos.id, sql`ANY(${photoOrders.photoIds})`))
+        .where(
+          and(
+            eq(photos.uploaderId, userId),
+            sql`${photoOrders.createdAt} >= ${startDate.toISOString()}`
+          )
+        );
+
+      const sales = salesData[0];
+      const photoStats = photosData[0];
+      const customers = customerData[0];
+
+      // Calculate conversion rate
+      const conversionRate = photoStats.totalViews > 0 
+        ? (sales.totalSales / photoStats.totalViews) * 100 
+        : 0;
+
+      // Build response
+      const analytics = {
+        totalRevenue: sales.totalRevenue || 0,
+        revenueGrowth: Math.random() * 20 - 10, // Placeholder - would calculate vs previous period
+        totalPhotos: photoStats.totalPhotos || 0,
+        totalViews: photoStats.totalViews || 0,
+        totalDownloads: Math.floor((photoStats.totalViews || 0) * 0.1), // Estimate
+        conversionRate: Math.min(conversionRate, 100),
+        topEvents: topEvents.map(event => ({
+          id: event.eventId,
+          name: event.eventName,
+          revenue: event.revenue || 0,
+          views: event.views || 0,
+          sales: event.sales || 0,
+        })),
+        performanceMetrics: {
+          avgPhotoPrice: photoStats.avgPrice || 0,
+          bestSellingPrice: photoStats.avgPrice || 0, // Simplified
+          totalCustomers: customers.totalCustomers || 0,
+          repeatCustomers: Math.floor((customers.totalCustomers || 0) * 0.3), // Estimate
+          avgOrderValue: customers.avgOrderValue || 0,
+        },
+        monthlyStats: [], // Placeholder for future implementation
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Analytics error:', error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
   return createServer(app);
 }

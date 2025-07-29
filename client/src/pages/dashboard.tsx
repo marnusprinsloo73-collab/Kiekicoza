@@ -48,6 +48,8 @@ import { PhotographerProfilePrompt } from "@/components/photographer-profile-pro
 import { SchoolProfileSetup } from "@/components/school-profile-setup";
 import { ProfileCompletionDialog } from "@/components/profile-completion-dialog";
 import { CreateEventModal } from "@/components/create-event-modal";
+import { PerformanceMonitor } from "@/components/performance-monitor";
+import { AnalyticsDashboard } from "@/components/analytics-dashboard";
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
@@ -652,7 +654,7 @@ export default function Dashboard() {
 
         {/* Events Tabs */}
         <Tabs defaultValue="own" className="space-y-6">
-          <TabsList className={`mobile-tabs-list grid w-full grid-cols-3`}>
+          <TabsList className={`mobile-tabs-list grid w-full grid-cols-5`}>
             <TabsTrigger value="own" data-tab="own" className="mobile-tabs-trigger flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
               <span className="hidden sm:inline">My Events</span>
@@ -668,6 +670,16 @@ export default function Dashboard() {
             <TabsTrigger value="profile" data-tab="profile" className="mobile-tabs-trigger flex items-center gap-2">
               <User className="h-4 w-4" />
               <span>Profile</span>
+            </TabsTrigger>
+            <TabsTrigger value="analytics" data-tab="analytics" className="mobile-tabs-trigger flex items-center gap-2">
+              <TrendingUp className="h-4 w-4" />
+              <span className="hidden sm:inline">Analytics</span>
+              <span className="sm:hidden">Stats</span>
+            </TabsTrigger>
+            <TabsTrigger value="performance" data-tab="performance" className="mobile-tabs-trigger flex items-center gap-2">
+              <TrendingUp className="h-4 w-4" />
+              <span className="hidden sm:inline">Performance</span>
+              <span className="sm:hidden">Perf</span>
             </TabsTrigger>
           </TabsList>
           
@@ -916,6 +928,30 @@ export default function Dashboard() {
           {/* Profile Tab - For all users */}
           <TabsContent value="profile" className="space-y-6">
             {user && <PhotographerProfileTab userId={user.id} />}
+          </TabsContent>
+
+          {/* Analytics Tab - For photographers and admins */}
+          <TabsContent value="analytics" className="space-y-6">
+            {user && (user.role === 'photographer' || user.role === 'admin' || user.role === 'school') ? (
+              <AnalyticsDashboard userId={user.id} />
+            ) : (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <TrendingUp className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
+                    Analytics Not Available
+                  </h3>
+                  <p className="text-[#6C757D]">
+                    Analytics are only available for photographers and administrators.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Performance Tab - For all users */}
+          <TabsContent value="performance" className="space-y-6">
+            <PerformanceMonitor />
           </TabsContent>
         </Tabs>
         

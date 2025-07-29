@@ -1,7 +1,8 @@
-const CACHE_NAME = 'kieki-pwa-v3';
-const STATIC_CACHE = 'kieki-static-v3';
-const DYNAMIC_CACHE = 'kieki-dynamic-v3';
-const IMAGE_CACHE = 'kieki-images-v3';
+const CACHE_NAME = 'kieki-pwa-v4';
+const STATIC_CACHE = 'kieki-static-v4';
+const DYNAMIC_CACHE = 'kieki-dynamic-v4';
+const IMAGE_CACHE = 'kieki-images-v4';
+const API_CACHE = 'kieki-api-v4';
 
 // Essential files to cache for offline functionality
 const STATIC_ASSETS = [
@@ -56,6 +57,7 @@ self.addEventListener('activate', (event) => {
             if (cacheName !== STATIC_CACHE && 
                 cacheName !== DYNAMIC_CACHE && 
                 cacheName !== IMAGE_CACHE &&
+                cacheName !== API_CACHE &&
                 cacheName !== CACHE_NAME) {
               console.log('Service Worker: Deleting old cache', cacheName);
               return caches.delete(cacheName);
@@ -112,8 +114,17 @@ async function handleApiRequest(request) {
     
     // Cache successful GET requests
     if (request.method === 'GET' && networkResponse.ok) {
-      const cache = await caches.open(DYNAMIC_CACHE);
-      cache.put(request, networkResponse.clone());
+      // Use API_CACHE for API requests, DYNAMIC_CACHE for others
+      const cacheName = url.pathname.startsWith('/api/') ? API_CACHE : DYNAMIC_CACHE;
+      const cache = await caches.open(cacheName);
+      
+      // Only cache certain API endpoints to avoid stale data
+      const cacheableEndpoints = ['/api/events', '/api/photos', '/api/schools', '/api/analytics'];
+      const shouldCache = cacheableEndpoints.some(endpoint => url.pathname.startsWith(endpoint));
+      
+      if (shouldCache || !url.pathname.startsWith('/api/')) {
+        cache.put(request, networkResponse.clone());
+      }
     }
     
     return networkResponse;
