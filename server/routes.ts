@@ -492,6 +492,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(eventsWithCurrentStatus);
     } catch (error) {
+      console.error("Events fetch error:", error);
       res.status(500).json({ error: "Failed to fetch events" });
     }
   });
