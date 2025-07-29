@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { ShoppingCart, Plus, Check, Trash2, Edit, Share2 } from "lucide-react";
-import { SocialShare } from "@/components/social-share";
+import { EventSocialShare } from "@/components/event-social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useCurrency } from "@/hooks/use-currency";
@@ -43,7 +43,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
       title: `${eventData.name} - Event Photos`,
       description: eventData.description || `Discover amazing photos from ${eventData.name} event on Kieki`,
       url: window.location.href,
-      imageUrl: eventData.coverImageUrl || (photos[0]?.url),
+      imageUrl: eventData.coverImageUrl,
       hashtags: ['Kieki', 'EventPhotography', 'Photos', ...(eventData.tags || [])]
     };
   };
@@ -218,7 +218,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
       {/* Floating Share Button for Event */}
       {eventData && getEventShareData() && (
         <div className="fixed bottom-6 right-6 z-50">
-          <SocialShare
+          <EventSocialShare
             {...getEventShareData()!}
             trigger={
               <Button 

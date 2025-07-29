@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { SocialShare } from "@/components/social-share";
+import { EventSocialShare } from "@/components/event-social-share";
 import { FolderGalleryTree } from "@/components/folder-gallery-tree";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
@@ -436,17 +436,13 @@ export default function EventDetail() {
                 onEdit={() => setLocation(`/edit-event/${event.id}`)}
                 onCollaborators={() => setLocation(`/events/${event.id}/collaborators`)}
               />
-              <SocialShare
+              <EventSocialShare
                 title={`${event.name} - Event Photos`}
                 description={event.description || `Discover amazing photos from ${event.name} event on Kieki`}
                 url={window.location.href}
                 imageUrl={event.coverImageUrl}
                 hashtags={['Kieki', 'EventPhotography', 'Photos', ...(event.tags || [])]}
-                trigger={
-                  <Button variant="outline" className="border-[#6C757D] mb-2 sm:mb-0">
-                    Share Event
-                  </Button>
-                }
+                className="mb-2 sm:mb-0"
               />
               {cart.length > 0 && (
                 <Button className="bg-[#F39C12] hover:bg-[#F39C12]/90 hidden sm:flex">
