@@ -383,3 +383,5 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **FIXED**: Free download API request format error that was preventing downloads from working
 - **ENHANCED**: Authentication-required free downloads with automatic file naming and proper error handling
 - **RESOLVED**: All TypeScript compilation errors across PhotoModal and event-detail components
+- **UPDATED**: Photo gallery layout reduced from 6 columns to 3 columns maximum for better viewing experience (July 29, 2025)
+- **ENHANCED**: Improved photo gallery responsiveness with 1 column mobile, 2 columns tablet, 3 columns desktop layout
