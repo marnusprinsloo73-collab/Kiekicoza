@@ -387,3 +387,6 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Improved photo gallery responsiveness with 1 column mobile, 2 columns tablet, 3 columns desktop layout
 - **FIXED**: Free download functionality for R0.00 priced photos now returns proper Cloudinary URLs instead of non-existent local paths (July 29, 2025)
 - **ENHANCED**: Free download system now uses direct Cloudinary URLs for immediate download access without authentication errors
+- **NEW**: Unauthenticated free download system with optional account creation modal (July 29, 2025)
+- **ENHANCED**: Free downloads now allow anonymous users with gentle account creation prompt that can be dismissed
+- **IMPROVED**: Create account modal shows benefits of registration while allowing users to proceed without signing up

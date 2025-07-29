@@ -2049,11 +2049,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Route for free download (R0.00 photos)
-  app.get('/api/photos/:photoId/download-free', requireAuth, async (req, res) => {
+  // Route for free download (R0.00 photos) - no auth required
+  app.get('/api/photos/:photoId/download-free', async (req, res) => {
     try {
       const photoId = parseInt(req.params.photoId);
-      const userId = req.session.userId!;
+      const userId = req.session.userId; // Optional for free downloads
       
       if (isNaN(photoId)) {
         return res.status(400).json({ error: "Invalid photo ID" });
@@ -2089,12 +2089,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Log the free download for analytics
-      console.log(`📱 Free download: Photo ${photoId} by User ${userId} - ${photo.title || 'Untitled'}`);
+      console.log(`📱 Free download: Photo ${photoId} by ${userId ? `User ${userId}` : 'Anonymous'} - ${photo.title || 'Untitled'}`);
 
       res.json({
         success: true,
         downloadUrl,
-        filename: `${photo.title || `photo_${photoId}`}.jpg`
+        filename: `${photo.title || `photo_${photoId}`}.jpg`,
+        isAuthenticated: !!userId
       });
     } catch (error) {
       console.error("Free download error:", error);

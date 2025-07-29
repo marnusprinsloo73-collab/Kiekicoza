@@ -25,6 +25,7 @@ import { ExitIntentPopup } from "@/components/exit-intent-popup";
 import { EmptyGalleryDialog } from "@/components/empty-gallery-dialog";
 import { SchoolPasswordModal } from "@/components/school-password-modal";
 import { EventManagementButtons } from "@/components/event-management-buttons";
+import { CreateAccountModal } from "@/components/create-account-modal";
 import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
@@ -39,6 +40,8 @@ export default function EventDetail() {
   const [selectedEmptyFolder, setSelectedEmptyFolder] = useState<Folder | null>(null);
   const [schoolPasswordModalOpen, setSchoolPasswordModalOpen] = useState(false);
   const [isSchoolEventVerified, setIsSchoolEventVerified] = useState(false);
+  const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
+  const [pendingDownload, setPendingDownload] = useState<{url: string, filename: string} | null>(null);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -284,15 +287,6 @@ export default function EventDetail() {
 
   const handleFreeDownload = async (photo: Photo) => {
     try {
-      if (!isAuthenticated) {
-        toast({
-          title: "Authentication Required",
-          description: "Please sign in to download photos",
-          variant: "destructive"
-        });
-        return;
-      }
-
       const response = await fetch(`/api/photos/${photo.id}/download-free`, {
         method: 'GET',
         credentials: 'include',
@@ -306,14 +300,15 @@ export default function EventDetail() {
       const data = await response.json();
       
       if (data.success && data.downloadUrl) {
-        // Create a temporary link to download the file
-        const link = document.createElement('a');
-        link.href = data.downloadUrl;
-        link.download = data.filename || `photo_${photo.id}.jpg`;
-        link.target = '_blank';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        // Check if user is authenticated and show create account modal if not
+        if (!data.isAuthenticated && !isAuthenticated) {
+          setPendingDownload({ url: data.downloadUrl, filename: data.filename });
+          setShowCreateAccountModal(true);
+          return;
+        }
+        
+        // Proceed with download for authenticated users or when user dismisses modal
+        downloadFile(data.downloadUrl, data.filename);
         
         toast({
           title: "Download Started",
@@ -329,6 +324,28 @@ export default function EventDetail() {
         title: "Download Failed",
         description: error.message || "Failed to download the photo",
         variant: "destructive"
+      });
+    }
+  };
+
+  const downloadFile = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleProceedWithoutAccount = () => {
+    if (pendingDownload) {
+      downloadFile(pendingDownload.url, pendingDownload.filename);
+      setPendingDownload(null);
+      toast({
+        title: "Download Started",
+        description: "Your photo is downloading",
+        variant: "success"
       });
     }
   };
@@ -736,6 +753,13 @@ export default function EventDetail() {
           eventId={event.id}
         />
       )}
+
+      {/* Create Account Modal */}
+      <CreateAccountModal
+        isOpen={showCreateAccountModal}
+        onOpenChange={setShowCreateAccountModal}
+        onProceedWithoutAccount={handleProceedWithoutAccount}
+      />
     </div>
   );
 }

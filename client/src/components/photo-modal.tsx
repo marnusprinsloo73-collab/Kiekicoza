@@ -6,6 +6,7 @@ import { useCurrency } from "@/hooks/use-currency";
 import { useToast } from "@/hooks/use-toast";
 import { SocialShare } from "@/components/social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
+import { CreateAccountModal } from "@/components/create-account-modal";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -60,6 +61,7 @@ export function PhotoModal({
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isZoomed, setIsZoomed] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
   
   // Gesture refs
   const imageRef = useRef<HTMLImageElement>(null);
