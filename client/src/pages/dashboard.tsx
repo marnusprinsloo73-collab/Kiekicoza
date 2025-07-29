@@ -72,7 +72,7 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
         return response.json();
       } catch (error) {
         // Only throw for unexpected errors
-        if (error instanceof TypeError || error.message.includes('fetch')) {
+        if (error instanceof TypeError || (error instanceof Error && error.message.includes('fetch'))) {
           throw error;
         }
         return null;
@@ -281,7 +281,7 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => WhatsAppService.sendMessage(photographerProfile.whatsappNumber || '', 'Hi! I found your profile on Kieki and would like to discuss photography services.')}
+                    onClick={() => window.open(WhatsAppService.generateChatUrl(photographerProfile.whatsappNumber || '', 'Hi! I found your profile on Kieki and would like to discuss photography services.'), '_blank')}
                   >
                     <MessageCircle className="w-4 h-4 mr-2" />
                     WhatsApp
@@ -314,7 +314,7 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
                   <div className="text-sm text-[#6C757D]">Photos</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-xl font-bold text-[#F39C12]">{photographerEvents?.length || 0}</div>
+                  <div className="text-xl font-bold text-[#F39C12]">{Array.isArray(photographerEvents) ? photographerEvents.length : 0}</div>
                   <div className="text-sm text-[#6C757D]">Events</div>
                 </div>
                 <div className="text-center">
@@ -352,7 +352,7 @@ function calculateProfileCompletion(profile: any): number {
 }
 
 export default function Dashboard() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   const [, setLocation] = useLocation();
 
   const [showOnboardingTour, setShowOnboardingTour] = useState(false);
@@ -361,7 +361,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
 
   // Get photographer profile for checking completion
-  const { data: photographerProfile } = useQuery({
+  const { data: photographerProfile, isLoading: profileLoading } = useQuery({
     queryKey: [`/api/photographer-profiles/${user?.id}`],
     enabled: !!user?.id,
   });
