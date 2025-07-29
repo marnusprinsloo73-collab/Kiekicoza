@@ -882,6 +882,12 @@ export default function Dashboard() {
                                   </Button>
                                 </div>
                               )}
+                              
+                              {/* Sales Report Icon for all collaboration events */}
+                              <SimpleSalesReport 
+                                eventId={event.id}
+                                eventName={event.name}
+                              />
                             </div>
                             
                             {event.description && (

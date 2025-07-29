@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, FileText, Loader2 } from 'lucide-react';
+import { Download, FileText, Loader2, ScrollText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface SimpleSalesReportProps {
@@ -54,14 +54,14 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
       disabled={isDownloading}
       variant="outline"
       size="sm"
-      className="flex items-center gap-2"
+      className="p-2 flex-shrink-0"
+      title="Download Sales Report"
     >
       {isDownloading ? (
         <Loader2 className="h-4 w-4 animate-spin" />
       ) : (
-        <FileText className="h-4 w-4" />
+        <ScrollText className="h-4 w-4" />
       )}
-      {isDownloading ? 'Generating...' : 'Sales Report'}
     </Button>
   );
 }

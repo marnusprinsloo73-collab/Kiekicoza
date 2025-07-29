@@ -417,3 +417,4 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **COMPREHENSIVE**: Sales reports include photographer profile, event details, sales summary, price point breakdown, individual sales records, and payment information
 - **COLLABORATION**: Sales reports filter to show only requesting photographer's sales from collaboration events
 - **PROFESSIONAL**: Invoice-style reports with Kieki branding, commission rate display (90%/10% split), and bank details for payouts
+- **UI/UX**: Sales report functionality positioned as scroll icon next to settings gear icon in dashboard event cards for clean, intuitive access
