@@ -13,11 +13,12 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
   const { toast } = useToast();
 
   // Debug log to see if component is rendering
-  console.log('SimpleSalesReport rendering for event:', eventId, eventName);
+  console.log('🔵 SimpleSalesReport rendering for event:', eventId, eventName);
+  console.log('🔵 Props received:', { eventId, eventName, typeOfEventId: typeof eventId });
   
   // Don't render if missing required props
   if (!eventId || !eventName) {
-    console.warn('SimpleSalesReport: Missing required props', { eventId, eventName });
+    console.warn('🔴 SimpleSalesReport: Missing required props', { eventId, eventName });
     return null;
   }
 
