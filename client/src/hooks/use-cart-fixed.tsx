@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from "@/hooks/use-auth-fixed";
 import { apiRequest } from '@/lib/queryClient';
 import type { Photo, Cart } from '@shared/schema';
@@ -21,7 +21,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(false);
   const { user } = useAuth();
 
-  const getSessionId = React.useCallback(() => {
+  const getSessionId = useCallback(() => {
     let sessionId = localStorage.getItem('cart_session_id');
     if (!sessionId) {
       sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -30,7 +30,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return sessionId;
   }, []);
 
-  const loadCart = React.useCallback(async () => {
+  const loadCart = useCallback(async () => {
     try {
       setIsLoading(true);
       const sessionId = getSessionId();
@@ -61,11 +61,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [getSessionId]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     loadCart();
   }, [loadCart]);
 
-  const addToCart = React.useCallback(async (photo: Photo) => {
+  const addToCart = useCallback(async (photo: Photo) => {
     try {
       setIsLoading(true);
       const sessionId = getSessionId();
@@ -90,7 +90,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [getSessionId]);
 
-  const removeFromCart = React.useCallback(async (photoId: number) => {
+  const removeFromCart = useCallback(async (photoId: number) => {
     try {
       setIsLoading(true);
       const sessionId = getSessionId();
@@ -110,7 +110,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [getSessionId]);
 
-  const clearCart = React.useCallback(async () => {
+  const clearCart = useCallback(async () => {
     try {
       setIsLoading(true);
       const sessionId = getSessionId();
@@ -131,7 +131,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const totalItems = cart.length;
   const totalPrice = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
 
-  const value = React.useMemo<CartContextType>(() => ({
+  const value = useMemo<CartContextType>(() => ({
     cart,
     addToCart,
     removeFromCart,
