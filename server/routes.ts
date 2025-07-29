@@ -3439,6 +3439,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      // Allow Super Admin users to access any report
+      const isSuperAdmin = req.session.userEmail === 'dana@nomadsky.online' || req.session.userEmail === 'marnus@nomadsky.online';
       const photographerId = req.session.userId;
       
       // Import report generator

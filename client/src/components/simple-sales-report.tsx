@@ -12,13 +12,27 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
   const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
 
+  // Debug log to see if component is rendering
+  console.log('SimpleSalesReport rendering for event:', eventId, eventName);
+  
+  // Don't render if missing required props
+  if (!eventId || !eventName) {
+    console.warn('SimpleSalesReport: Missing required props', { eventId, eventName });
+    return null;
+  }
+
   const downloadReport = async () => {
     try {
       setIsDownloading(true);
       
+      console.log('Fetching sales report for event:', eventId);
       const response = await fetch(`/api/reports/sales/${eventId}?format=html`);
+      console.log('Sales report response status:', response.status);
+      
       if (!response.ok) {
-        throw new Error('Failed to generate report');
+        const errorText = await response.text();
+        console.error('Sales report error:', errorText);
+        throw new Error(`Failed to generate report: ${response.status} ${errorText}`);
       }
 
       const htmlContent = await response.text();
@@ -49,19 +63,23 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
   };
 
   return (
-    <Button
-      onClick={downloadReport}
-      disabled={isDownloading}
-      variant="outline"
-      size="sm"
-      className="p-2 flex-shrink-0"
-      title="Download Sales Report"
-    >
-      {isDownloading ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <ScrollText className="h-4 w-4" />
-      )}
-    </Button>
+    <div data-testid="sales-report-button" style={{ border: '2px solid red', padding: '2px' }}>
+      <Button
+        onClick={downloadReport}
+        disabled={isDownloading}
+        variant="outline"
+        size="sm"
+        className="p-2 flex-shrink-0 border-blue-500 hover:bg-blue-50"
+        title="Download Sales Report"
+        style={{ backgroundColor: isDownloading ? '#f0f8ff' : 'yellow' }}
+      >
+        {isDownloading ? (
+          <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+        ) : (
+          <ScrollText className="h-4 w-4 text-red-500" />
+        )}
+        <span className="ml-1 text-xs text-red-500">REPORT</span>
+      </Button>
+    </div>
   );
 }
