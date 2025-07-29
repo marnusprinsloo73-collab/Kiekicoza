@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { photographerPartnershipsService } from "./photographer-partnerships";
 import { emailService } from "./email-service";
 import { db } from "./db";
+import { storage } from "./storage";
 import { events, users, eventCollaborators, collaboratorInvites, photographerSales } from "../shared/schema";
 import { eq, and } from "drizzle-orm";
 import type { InsertEventCollaborator, InsertCollaboratorInvite } from "../shared/schema";
@@ -14,16 +15,40 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
-function requirePhotographer(req: any, res: any, next: any) {
+// Helper function to check if user is a Super Admin
+function isSuperAdmin(userEmail: string): boolean {
+  const superAdminEmails = ['dana@nomadsky.online', 'marnus@nomadsky.online'];
+  return superAdminEmails.includes(userEmail);
+}
+
+async function requirePhotographer(req: any, res: any, next: any) {
   if (!req.session.userId) {
     return res.status(401).json({ error: "Authentication required" });
   }
   
-  if (req.session.userRole !== "photographer" && req.session.userRole !== "admin") {
-    return res.status(403).json({ error: "Photographer access required" });
+  try {
+    // Get user data to check email for Super Admin status
+    const user = await storage.getUser(req.session.userId);
+    if (!user) {
+      return res.status(401).json({ error: "User not found" });
+    }
+    
+    // Allow access for photographer, admin, school roles
+    const allowedRoles = ['photographer', 'admin', 'school'];
+    const hasRoleAccess = allowedRoles.includes(user.role);
+    
+    // Also allow Super Admin users (specific email addresses with admin role)
+    const isSuperAdminUser = user.role === 'admin' && isSuperAdmin(user.email);
+    
+    if (!hasRoleAccess && !isSuperAdminUser) {
+      return res.status(403).json({ error: "Photographer access required" });
+    }
+    
+    next();
+  } catch (error) {
+    console.error("Error checking photographer access:", error);
+    return res.status(500).json({ error: "Authentication error" });
   }
-  
-  next();
 }
 
 export function registerCollaborationRoutes(app: Express) {

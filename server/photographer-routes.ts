@@ -3,6 +3,7 @@ import multer from "multer";
 import { photographerProfileService } from "./photographer-profile-service";
 import { aiDiscoveryService } from "./ai-discovery";
 import { jobProcessor } from "./job-processor";
+import { storage } from "./storage";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -26,11 +27,40 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
-function requirePhotographer(req: any, res: any, next: any) {
-  if (!req.session?.userId || (req.session?.role !== 'photographer' && req.session?.role !== 'admin' && req.session?.role !== 'school')) {
-    return res.status(403).json({ error: "Photographer access required" });
+// Helper function to check if user is a Super Admin
+function isSuperAdmin(userEmail: string): boolean {
+  const superAdminEmails = ['dana@nomadsky.online', 'marnus@nomadsky.online'];
+  return superAdminEmails.includes(userEmail);
+}
+
+async function requirePhotographer(req: any, res: any, next: any) {
+  if (!req.session?.userId) {
+    return res.status(401).json({ error: "Authentication required" });
   }
-  next();
+  
+  try {
+    // Get user data to check email for Super Admin status
+    const user = await storage.getUser(req.session.userId);
+    if (!user) {
+      return res.status(401).json({ error: "User not found" });
+    }
+    
+    // Allow access for photographer, admin, school roles
+    const allowedRoles = ['photographer', 'admin', 'school'];
+    const hasRoleAccess = allowedRoles.includes(user.role);
+    
+    // Also allow Super Admin users (specific email addresses with admin role)
+    const isSuperAdminUser = user.role === 'admin' && isSuperAdmin(user.email);
+    
+    if (!hasRoleAccess && !isSuperAdminUser) {
+      return res.status(403).json({ error: "Photographer access required" });
+    }
+    
+    next();
+  } catch (error) {
+    console.error("Error checking photographer access:", error);
+    return res.status(500).json({ error: "Authentication error" });
+  }
 }
 
 export function registerPhotographerRoutes(app: Express) {
