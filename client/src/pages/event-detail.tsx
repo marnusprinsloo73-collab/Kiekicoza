@@ -300,15 +300,22 @@ export default function EventDetail() {
       const data = await response.json();
       
       if (data.success && data.downloadUrl) {
-        // Check if user is authenticated and show create account modal if not
+        // Check cooldown period for unauthenticated users
         if (!data.isAuthenticated && !isAuthenticated) {
-          setPendingDownload({ url: data.downloadUrl, filename: data.filename });
-          setShowCreateAccountModal(true);
-          return;
+          const lastModalShown = localStorage.getItem('kieki_createAccountModal_lastShown');
+          const thirtyMinutesAgo = Date.now() - (30 * 60 * 1000);
+          
+          // Show modal only if cooldown period has passed
+          if (!lastModalShown || parseInt(lastModalShown) < thirtyMinutesAgo) {
+            setPendingDownload({ url: data.downloadUrl, filename: data.filename });
+            setShowCreateAccountModal(true);
+            localStorage.setItem('kieki_createAccountModal_lastShown', Date.now().toString());
+            return;
+          }
         }
         
-        // Proceed with download for authenticated users or when user dismisses modal
-        downloadFile(data.downloadUrl, data.filename);
+        // Proceed with download for authenticated users or during cooldown period
+        await downloadFile(data.downloadUrl, data.filename);
         
         toast({
           title: "Download Started",
@@ -328,26 +335,61 @@ export default function EventDetail() {
     }
   };
 
-  const downloadFile = (url: string, filename: string) => {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const downloadFile = async (url: string, filename: string) => {
+    try {
+      // Fetch the image as a blob to ensure proper download
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status}`);
+      }
+      
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      
+      // Create download link
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up blob URL
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (error) {
+      console.error('Download error:', error);
+      // Fallback to direct link if blob download fails
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
-  const handleProceedWithoutAccount = () => {
+  const handleProceedWithoutAccount = async () => {
     if (pendingDownload) {
-      downloadFile(pendingDownload.url, pendingDownload.filename);
+      await downloadFile(pendingDownload.url, pendingDownload.filename);
       setPendingDownload(null);
       toast({
         title: "Download Started",
-        description: "Your photo is downloading",
+        description: "Your free photo is downloading",
         variant: "success"
       });
     }
+    setShowCreateAccountModal(false);
   };
 
   const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
