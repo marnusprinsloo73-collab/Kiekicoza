@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { AlertTriangle, CheckCircle, XCircle, Cloud, Database, Upload, Trash2, Eye, RefreshCw, ArrowLeft } from 'lucide-react';
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'wouter';
 import { ResponsiveContainer } from '@/components/layout-wrapper';

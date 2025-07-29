@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Home, Calendar, Upload, User, ShoppingCart, Shield, Search, Plus, Users } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { CreateEventModal } from "@/components/create-event-modal";
 import { Badge } from "@/components/ui/badge";

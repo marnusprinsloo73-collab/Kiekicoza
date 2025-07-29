@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from '@/hooks/use-auth';
 import { CollaborationInviteModal } from './collaboration-invite-modal';
 import { isUnauthorizedError } from '@/lib/authUtils';
 import { 

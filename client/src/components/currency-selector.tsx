@@ -1,39 +1,45 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
-
-const currencies = [
-  { code: "ZAR", symbol: "R", name: "South African Rand" }
-];
+import { Globe } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useCurrency } from '@/hooks/use-currency';
 
 export function CurrencySelector() {
-  const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
+  const { currentCurrency, setCurrency, supportedCurrencies, isLoading } = useCurrency();
+
+  const currentCurrencyInfo = supportedCurrencies.find(c => c.code === currentCurrency);
+
+  if (isLoading) {
+    return (
+      <Button variant="outline" size="sm" disabled>
+        <Globe className="w-4 h-4 mr-2" />
+        Loading...
+      </Button>
+    );
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8 px-2">
-          <span className="text-sm font-medium">{selectedCurrency.symbol}</span>
-          <ChevronDown className="ml-1 h-3 w-3" />
+        <Button variant="outline" size="sm">
+          <Globe className="w-4 h-4 mr-2" />
+          {currentCurrencyInfo?.symbol} {currentCurrency}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
-        {currencies.map((currency) => (
+      <DropdownMenuContent align="end" className="w-56">
+        {supportedCurrencies.map((currency) => (
           <DropdownMenuItem
             key={currency.code}
-            onClick={() => setSelectedCurrency(currency)}
-            className={selectedCurrency.code === currency.code ? "bg-accent" : ""}
+            onClick={() => setCurrency(currency.code)}
+            className={currentCurrency === currency.code ? 'bg-accent' : ''}
           >
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center">
-                <span className="font-medium mr-2">{currency.symbol}</span>
-                <span className="text-sm">{currency.name}</span>
-              </div>
-              {selectedCurrency.code === currency.code && (
-                <span className="text-xs text-muted-foreground">✓</span>
-              )}
-            </div>
+            <span className="mr-2">{currency.symbol}</span>
+            <span className="flex-1">{currency.name}</span>
+            <span className="text-sm text-muted-foreground">{currency.code}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

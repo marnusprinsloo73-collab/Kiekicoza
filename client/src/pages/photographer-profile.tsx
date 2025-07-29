@@ -25,7 +25,7 @@ import {
   Mail,
   CheckCircle
 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from "@/hooks/use-auth";
 import type { PhotographerProfile, Photo, Event, User } from "@shared/schema";
 
 export default function PhotographerProfile() {

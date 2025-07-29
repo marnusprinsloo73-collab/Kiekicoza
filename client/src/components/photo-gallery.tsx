@@ -7,8 +7,8 @@ import { ShoppingCart, Plus, Check, Trash2, Edit, Share2, Download } from "lucid
 import { EventSocialShare } from "@/components/event-social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
-import { formatPrice } from "@/lib/currency";
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useCurrency } from "@/hooks/use-currency";
+import { useAuth } from "@/hooks/use-auth";
 import type { Photo } from "@shared/schema";
 
 interface PhotoGalleryProps {
@@ -32,7 +32,7 @@ interface PhotoGalleryProps {
 export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, onFreeDownload, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-  // Using formatPrice from imported utility
+  const { formatPrice } = useCurrency();
   const { user } = useAuth();
   
   // Enable screenshot protection
