@@ -103,32 +103,32 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
 
   return (
     <>
-      <div className="columns-1 sm:columns-2 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 sm:gap-6 space-y-4 sm:space-y-6">
+      <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6">
         {photos.map((photo) => (
           <div
             key={photo.id}
-            className="group cursor-pointer touch-manipulation break-inside-avoid mb-4 sm:mb-6"
+            className="group cursor-pointer touch-manipulation break-inside-avoid mb-6"
             onClick={() => handlePhotoClick(photo)}
           >
-            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div className="relative overflow-hidden rounded-xl bg-white shadow-lg hover:shadow-xl transition-all duration-300 group-hover:-translate-y-1">
               <WatermarkedImage
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
-                className="w-full h-auto transition-transform group-hover:scale-105"
+                className="w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
                 showWatermark={true}
                 watermarkText="Kieki"
               />
               
-              {/* Price Badge - moved to bottom */}
-              <div className="absolute bottom-3 left-3">
-                <Badge className="bg-white text-[#2C3E50] shadow-sm text-sm px-3 py-1">
+              {/* Price Badge - enhanced styling */}
+              <div className="absolute bottom-4 left-4">
+                <Badge className="bg-white/95 backdrop-blur-sm text-[#2C3E50] shadow-lg text-base font-semibold px-4 py-2 border border-white/20">
                   {formatPrice(parseFloat(photo.price))}
                 </Badge>
               </div>
 
-              {/* Add to cart button - moved to bottom */}
+              {/* Add to cart button - enhanced styling */}
               {!isPhotographerView && (
-                <div className="absolute bottom-3 right-3 z-10">
+                <div className="absolute bottom-4 right-4 z-10">
                   {isInCart(photo.id) ? (
                     <div className="flex gap-2">
                       <button
