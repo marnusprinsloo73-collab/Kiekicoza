@@ -3,7 +3,7 @@ import { photographerPartnershipsService } from "./photographer-partnerships";
 import { emailService } from "./email-service";
 import { db } from "./db";
 import { storage } from "./storage";
-import { events, users, eventCollaborators, collaboratorInvites, photographerSales } from "../shared/schema";
+import { events, users, eventCollaborators, collaboratorInvites, photographerSales, folders, folderPermissions, photos } from "../shared/schema";
 import { eq, and } from "drizzle-orm";
 import type { InsertEventCollaborator, InsertCollaboratorInvite } from "../shared/schema";
 import crypto from "crypto";
@@ -186,7 +186,7 @@ export function registerCollaborationRoutes(app: Express) {
       // Create invitation
       const invitation: InsertCollaboratorInvite = {
         eventId: parseInt(eventId),
-        inviterUserId: inviterId,
+        inviterUserId: inviterId!,
         inviteeEmail,
         inviteeUserId,
         inviteToken,
@@ -197,7 +197,7 @@ export function registerCollaborationRoutes(app: Express) {
       await db.insert(collaboratorInvites).values(invitation);
 
       // Get inviter details
-      const inviter = await db.select().from(users).where(eq(users.id, inviterId)).limit(1);
+      const inviter = await db.select().from(users).where(eq(users.id, inviterId!)).limit(1);
       const inviterName = inviter[0] ? `${inviter[0].firstName || ''} ${inviter[0].lastName || ''}`.trim() || inviter[0].email : 'Unknown';
 
       // Send invitation email
@@ -213,7 +213,7 @@ export function registerCollaborationRoutes(app: Express) {
         partnerEmail: inviteeEmail, // The actual email address
         eventName: eventData.name,
         eventDate: eventData.startDate,
-        location: eventData.location,
+        location: eventData.location || undefined,
         role,
         permissions: {
           canUpload: true,
@@ -293,7 +293,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
 
       // Check if the accepting user matches the invited email
-      const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      const user = await db.select().from(users).where(eq(users.id, userId!)).limit(1);
       console.log(`🔍 User found: ${user.length ? user[0].email : 'none'}`);
       
       if (!user.length || user[0].email !== invite.inviteeEmail) {
@@ -306,7 +306,7 @@ export function registerCollaborationRoutes(app: Express) {
       // Add user as collaborator
       const collaborator: InsertEventCollaborator = {
         eventId: parseInt(eventId),
-        photographerId: userId,
+        photographerId: userId!,
         role: 'collaborator',
         permissions: JSON.stringify({
           canCreateFolders: true,
@@ -314,7 +314,7 @@ export function registerCollaborationRoutes(app: Express) {
           canViewAllPhotos: false,
           canManageEvent: false
         }),
-        invitedBy: invite.inviterUserId,
+        invitedBy: invite.inviterUserId!,
         status: 'active'
       };
 
@@ -326,7 +326,7 @@ export function registerCollaborationRoutes(app: Express) {
         .set({ 
           status: 'accepted', 
           respondedAt: new Date(),
-          inviteeUserId: userId
+          inviteeUserId: userId!
         })
         .where(eq(collaboratorInvites.id, invite.id));
 
@@ -394,7 +394,7 @@ export function registerCollaborationRoutes(app: Express) {
         expiresAt: collaboratorInvites.expiresAt,
         createdAt: collaboratorInvites.createdAt,
         eventName: events.name,
-        eventDate: events.date,
+        eventDate: events.startDate,
         location: events.location,
         inviterFirstName: users.firstName,
         inviterLastName: users.lastName,
@@ -430,7 +430,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.get('/api/events/:eventId/collaborators', requireAuth, async (req, res) => {
     try {
       const { eventId } = req.params;
-      const userId = req.session.userId;
+      const userId = req.session.userId!;
 
       // Check if user has access to this event
       const event = await db.select().from(events).where(eq(events.id, parseInt(eventId))).limit(1);
@@ -445,7 +445,7 @@ export function registerCollaborationRoutes(app: Express) {
         const collaborator = await db.select().from(eventCollaborators)
           .where(and(
             eq(eventCollaborators.eventId, parseInt(eventId)),
-            eq(eventCollaborators.photographerId, userId)
+            eq(eventCollaborators.photographerId, userId!)
           )).limit(1);
 
         if (!collaborator.length) {
@@ -871,7 +871,7 @@ export function registerCollaborationRoutes(app: Express) {
         platformCommission
       });
     } catch (error) {
-      console.error('Error recording sale:', error);
+      console.error('Error recording sale:', error as Error);
       res.status(500).json({ error: 'Failed to record sale' });
     }
   });
@@ -886,7 +886,7 @@ export function registerCollaborationRoutes(app: Express) {
         .from(photographerSales)
         .where(and(
           eq(photographerSales.eventId, parseInt(eventId)),
-          eq(photographerSales.photographerId, photographerId)
+          eq(photographerSales.photographerId, photographerId!)
         ))
         .orderBy(photographerSales.createdAt);
 

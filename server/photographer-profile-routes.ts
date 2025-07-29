@@ -375,14 +375,13 @@ export function registerPhotographerProfileRoutes(app: Express) {
         .from(events)
         .where(eq(events.organizerId, userId));
 
-      // Get total sales
+      // Get total sales from photographer sales table
       const totalSales = await db.select({ 
         count: sql`COUNT(*)`,
-        total: sql`SUM(${photoOrders.price})` 
+        total: sql`SUM(${photographerSales.saleAmount})` 
       })
-        .from(photoOrders)
-        .innerJoin(photos, eq(photoOrders.photoId, photos.id))
-        .where(eq(photos.photographerId, userId));
+        .from(photographerSales)
+        .where(eq(photographerSales.photographerId, userId));
 
       res.json({
         totalPhotos: parseInt(totalPhotos[0]?.count as string) || 0,

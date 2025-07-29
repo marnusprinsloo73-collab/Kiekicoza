@@ -30,7 +30,8 @@ import {
   users,
   schools,
   schoolAdmins,
-  schoolPages
+  schoolPages,
+  folders
 } from "@shared/schema";
 import { payfastService } from "./payfast";
 import { paymentFlowService } from "./payment-flow";
@@ -1516,7 +1517,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      if (event.organizerId !== userId && req.session.role !== 'admin') {
+      if (event.organizerId !== userId && req.session.userRole !== 'admin') {
         return res.status(403).json({ error: "Access denied - only event organizers can fix orphaned photos" });
       }
 
@@ -1559,7 +1560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if user is event organizer or admin
       const event = await storage.getEvent(fromFolder.eventId);
-      if (!event || (event.organizerId !== userId && req.session.role !== 'admin')) {
+      if (!event || (event.organizerId !== userId && req.session.userRole !== 'admin')) {
         return res.status(403).json({ error: "Access denied - only event organizers can move photos" });
       }
 
@@ -1604,10 +1605,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const photo of photos) {
         try {
           // Remove from cloud storage
-          await cloudStorage.deletePhoto(photo.key, photo.thumbnailKey);
-          console.log(`✅ Deleted photo from cloud storage: ${photo.key}`);
+          await cloudStorage.deletePhoto(photo.storageKey, photo.thumbnailKey);
+          console.log(`✅ Deleted photo from cloud storage: ${photo.storageKey}`);
         } catch (error) {
-          console.error(`❌ Failed to delete photo from cloud storage: ${photo.key}`, error);
+          console.error(`❌ Failed to delete photo from cloud storage: ${photo.storageKey}`, error);
           // Continue with database deletion even if cloud storage fails
         }
         
@@ -1646,7 +1647,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const event = await storage.getEvent(folder.eventId);
       if (!event || (event.organizerId !== userId && folder.photographerId !== userId)) {
         // Check if user is a collaborator
-        const isCollaborator = await storage.isUserCollaborator(folder.eventId, userId);
+        // Check if user is a collaborator (simplified check for now)
+        const collaboration = await db.select()
+          .from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, folder.eventId),
+            eq(eventCollaborators.photographerId, userId),
+            eq(eventCollaborators.status, "active")
+          ))
+          .limit(1);
+        const isCollaborator = collaboration.length > 0;
         if (!isCollaborator) {
           return res.status(403).json({ error: "Access denied" });
         }
@@ -1676,7 +1686,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const event = await storage.getEvent(eventId);
       if (!event || event.organizerId !== userId) {
         // Check if user is a collaborator
-        const isCollaborator = await storage.isUserCollaborator(eventId, userId);
+        // Check if user is a collaborator (simplified check for now)
+        const collaboration = await db.select()
+          .from(eventCollaborators)
+          .where(and(
+            eq(eventCollaborators.eventId, eventId),
+            eq(eventCollaborators.photographerId, userId),
+            eq(eventCollaborators.status, "active")
+          ))
+          .limit(1);
+        const isCollaborator = collaboration.length > 0;
         if (!isCollaborator) {
           return res.status(403).json({ error: "Access denied" });
         }
