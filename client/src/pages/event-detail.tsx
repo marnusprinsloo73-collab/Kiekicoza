@@ -293,13 +293,23 @@ export default function EventDetail() {
         return;
       }
 
-      const response = await apiRequest(`/api/photos/${photo.id}/download-free`);
+      const response = await fetch(`/api/photos/${photo.id}/download-free`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Download failed');
+      }
+
+      const data = await response.json();
       
-      if (response.success && response.downloadUrl) {
+      if (data.success && data.downloadUrl) {
         // Create a temporary link to download the file
         const link = document.createElement('a');
-        link.href = response.downloadUrl;
-        link.download = response.filename || `photo_${photo.id}.jpg`;
+        link.href = data.downloadUrl;
+        link.download = data.filename || `photo_${photo.id}.jpg`;
         link.target = '_blank';
         document.body.appendChild(link);
         link.click();
