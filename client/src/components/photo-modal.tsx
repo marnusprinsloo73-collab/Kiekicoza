@@ -18,6 +18,7 @@ interface PhotoModalProps {
   onAddToCart: (photo: Photo) => void;
   onRemoveFromCart: (photoId: number) => void;
   onBuyNow: (photo: Photo) => void;
+  onFreeDownload?: (photo: Photo) => void;
   isInCart: boolean;
   photos?: Photo[];
   currentIndex?: number;
@@ -31,6 +32,7 @@ export function PhotoModal({
   onAddToCart,
   onRemoveFromCart,
   onBuyNow,
+  onFreeDownload,
   isInCart,
   photos = [],
   currentIndex = 0,
@@ -311,6 +313,16 @@ export function PhotoModal({
     }
   };
 
+  const handleFreeDownload = () => {
+    if (onFreeDownload) {
+      onFreeDownload(photo);
+    }
+  };
+
+  const isFreePhoto = () => {
+    return parseFloat(photo.price) === 0;
+  };
+
   const handleLike = () => {
     setIsLiked(!isLiked);
     toast({
@@ -496,7 +508,15 @@ export function PhotoModal({
 
             {/* Purchase Options */}
             <div className="space-y-4">
-              {isInCart ? (
+              {isFreePhoto() ? (
+                <Button
+                  onClick={handleFreeDownload}
+                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Free Download
+                </Button>
+              ) : isInCart ? (
                 <div className="space-y-2">
                   <Button
                     variant="outline"
@@ -512,23 +532,24 @@ export function PhotoModal({
                   </div>
                 </div>
               ) : (
-                <Button
-                  onClick={handleCartAction}
-                  className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
-                >
-                  <ShoppingCart className="w-4 h-4 mr-2" />
-                  Add to Cart - {formatPrice(parseFloat(photo.price))}
-                </Button>
+                <>
+                  <Button
+                    onClick={handleCartAction}
+                    className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
+                  >
+                    <ShoppingCart className="w-4 h-4 mr-2" />
+                    Add to Cart - {formatPrice(parseFloat(photo.price))}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5"
+                    onClick={() => onBuyNow(photo)}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Buy Now - {formatPrice(parseFloat(photo.price))}
+                  </Button>
+                </>
               )}
-
-              <Button
-                variant="outline"
-                className="w-full border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12]/5"
-                onClick={() => onBuyNow(photo)}
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Buy Now - {formatPrice(parseFloat(photo.price))}
-              </Button>
 
               <div className="flex space-x-3">
                 <Button

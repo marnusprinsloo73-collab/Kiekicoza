@@ -2049,6 +2049,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Route for free download (R0.00 photos)
+  app.get('/api/photos/:photoId/download-free', requireAuth, async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const userId = req.session.userId!;
+      
+      if (isNaN(photoId)) {
+        return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      // Get photo details
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Check if photo is free (R0.00)
+      const photoPrice = parseFloat(photo.price);
+      if (photoPrice > 0) {
+        return res.status(403).json({ error: "Photo is not free - use regular purchase flow" });
+      }
+
+      // Get the high-resolution image URL from cloud storage
+      const downloadUrl = await cloudStorage.getDownloadUrl(photo.storageKey);
+      
+      if (!downloadUrl) {
+        return res.status(500).json({ error: "Failed to generate download URL" });
+      }
+
+      // Log the free download for analytics
+      console.log(`📱 Free download: Photo ${photoId} by User ${userId} - ${photo.title || 'Untitled'}`);
+
+      res.json({
+        success: true,
+        downloadUrl,
+        filename: `${photo.title || `photo_${photoId}`}.jpg`
+      });
+    } catch (error) {
+      console.error("Free download error:", error);
+      res.status(500).json({ error: "Failed to process free download" });
+    }
+  });
+
   // Image migration endpoints for admin
   app.post("/api/admin/migrate-images", requireAuth, requireAdmin, async (req, res) => {
     try {

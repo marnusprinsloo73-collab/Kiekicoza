@@ -3,7 +3,7 @@ import { PhotoModal } from "@/components/photo-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ShoppingCart, Plus, Check, Trash2, Edit, Share2 } from "lucide-react";
+import { ShoppingCart, Plus, Check, Trash2, Edit, Share2, Download } from "lucide-react";
 import { EventSocialShare } from "@/components/event-social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
@@ -16,6 +16,7 @@ interface PhotoGalleryProps {
   onAddToCart: (photo: Photo) => void;
   onRemoveFromCart: (photoId: number) => void;
   onBuyNow: (photo: Photo) => void;
+  onFreeDownload?: (photo: Photo) => void;
   cart: Photo[];
   isPhotographerView?: boolean;
   onDeletePhoto?: (photoId: number) => void;
@@ -28,7 +29,7 @@ interface PhotoGalleryProps {
   };
 }
 
-export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
+export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, onFreeDownload, cart, isPhotographerView, onDeletePhoto, eventData }: PhotoGalleryProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const { formatPrice } = useCurrency();
@@ -74,6 +75,17 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
   const handleRemoveFromCart = (e: React.MouseEvent, photoId: number) => {
     e.stopPropagation();
     onRemoveFromCart(photoId);
+  };
+
+  const handleFreeDownload = (e: React.MouseEvent, photo: Photo) => {
+    e.stopPropagation();
+    if (onFreeDownload) {
+      onFreeDownload(photo);
+    }
+  };
+
+  const isFreePhoto = (photo: Photo) => {
+    return parseFloat(photo.price) === 0;
   };
 
   const handleDeletePhoto = (e: React.MouseEvent, photoId: number) => {
@@ -126,10 +138,18 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 </Badge>
               </div>
 
-              {/* Add to cart button - enhanced styling */}
+              {/* Action button - enhanced styling */}
               {!isPhotographerView && (
                 <div className="absolute bottom-3 right-3 z-10">
-                  {isInCart(photo.id) ? (
+                  {isFreePhoto(photo) ? (
+                    <button
+                      onClick={(e) => handleFreeDownload(e, photo)}
+                      className="w-10 h-10 bg-green-600 hover:bg-green-700 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
+                      title="Free Download"
+                    >
+                      <Download className="w-5 h-5" />
+                    </button>
+                  ) : isInCart(photo.id) ? (
                     <div className="flex gap-2">
                       <button
                         onClick={(e) => handleRemoveFromCart(e, photo.id)}
@@ -243,6 +263,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
           onAddToCart={onAddToCart}
           onRemoveFromCart={onRemoveFromCart}
           onBuyNow={onBuyNow}
+          onFreeDownload={onFreeDownload}
           isInCart={isInCart(selectedPhoto.id)}
           photos={photos}
           currentIndex={currentPhotoIndex}

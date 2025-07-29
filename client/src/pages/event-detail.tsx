@@ -282,6 +282,47 @@ export default function EventDetail() {
     }
   };
 
+  const handleFreeDownload = async (photo: Photo) => {
+    try {
+      if (!isAuthenticated) {
+        toast({
+          title: "Authentication Required",
+          description: "Please sign in to download photos",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const response = await apiRequest(`/api/photos/${photo.id}/download-free`);
+      
+      if (response.success && response.downloadUrl) {
+        // Create a temporary link to download the file
+        const link = document.createElement('a');
+        link.href = response.downloadUrl;
+        link.download = response.filename || `photo_${photo.id}.jpg`;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast({
+          title: "Download Started",
+          description: `${photo.title || 'Photo'} is downloading`,
+          variant: "success"
+        });
+      } else {
+        throw new Error('Invalid download response');
+      }
+    } catch (error: any) {
+      console.error('Free download error:', error);
+      toast({
+        title: "Download Failed",
+        description: error.message || "Failed to download the photo",
+        variant: "destructive"
+      });
+    }
+  };
+
   const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
 
   const handleUploadToFolder = (folderId: number, folderName: string) => {
@@ -597,6 +638,7 @@ export default function EventDetail() {
                   onAddToCart={handleAddToCart}
                   onRemoveFromCart={handleRemoveFromCart}
                   onBuyNow={handleBuyNow}
+                  onFreeDownload={handleFreeDownload}
                   cart={cart}
                   isPhotographerView={canManagePhotos}
                   onDeletePhoto={canManagePhotos ? handleDeletePhoto : undefined}
