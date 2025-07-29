@@ -19,7 +19,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Photo[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuth();
+  // const { user } = useAuth(); // Temporarily disabled for debugging
 
   // Generate session ID for anonymous users
   const getSessionId = () => {
