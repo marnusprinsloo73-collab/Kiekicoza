@@ -1,4 +1,5 @@
-import React, { createContext, useContext } from 'react';
+import * as React from 'react';
+const { createContext, useContext } = React;
 
 interface User {
   id: number;
