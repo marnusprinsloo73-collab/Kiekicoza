@@ -561,13 +561,9 @@ export default function EventDetail() {
                   </div>
                 </div>
               ) : photosLoading ? (
-                <div className="columns-1 sm:columns-2 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 sm:gap-6 space-y-4 sm:space-y-6">
-                  {[
-                    { height: 'h-64' }, { height: 'h-80' }, { height: 'h-72' }, { height: 'h-96' },
-                    { height: 'h-60' }, { height: 'h-84' }, { height: 'h-72' }, { height: 'h-80' },
-                    { height: 'h-64' }, { height: 'h-96' }, { height: 'h-60' }, { height: 'h-84' }
-                  ].map((item, i) => (
-                    <div key={i} className={`bg-gray-200 rounded-lg animate-pulse break-inside-avoid mb-4 sm:mb-6 ${item.height}`}></div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <div key={i} className="bg-gray-200 rounded-lg animate-pulse aspect-[4/3]"></div>
                   ))}
                 </div>
               ) : photos.length === 0 ? (
