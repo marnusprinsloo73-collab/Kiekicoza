@@ -385,3 +385,5 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **RESOLVED**: All TypeScript compilation errors across PhotoModal and event-detail components
 - **UPDATED**: Photo gallery layout reduced from 6 columns to 3 columns maximum for better viewing experience (July 29, 2025)
 - **ENHANCED**: Improved photo gallery responsiveness with 1 column mobile, 2 columns tablet, 3 columns desktop layout
+- **FIXED**: Free download functionality for R0.00 priced photos now returns proper Cloudinary URLs instead of non-existent local paths (July 29, 2025)
+- **ENHANCED**: Free download system now uses direct Cloudinary URLs for immediate download access without authentication errors

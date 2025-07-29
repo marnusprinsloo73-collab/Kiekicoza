@@ -289,6 +289,19 @@ export class CloudinaryStorageService {
     return this.generateTransformedUrl(publicId, transformation);
   }
 
+  getFullUrl(publicId: string): string {
+    if (!this.isConfigured) {
+      throw new Error('Cloudinary not configured');
+    }
+    
+    // Generate full Cloudinary URL from public ID
+    return cloudinary.url(publicId, {
+      secure: true,
+      quality: 'auto:good',
+      fetch_format: 'auto'
+    });
+  }
+
   getStorageInfo() {
     return {
       provider: 'cloudinary',

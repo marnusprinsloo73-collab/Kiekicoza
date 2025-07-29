@@ -2071,8 +2071,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Photo is not free - use regular purchase flow" });
       }
 
-      // Get the high-resolution image URL from cloud storage
-      const downloadUrl = await cloudStorage.getSignedUrl(photo.storageKey);
+      // For Cloudinary photos, use the existing URL directly
+      let downloadUrl: string;
+      
+      if (photo.url && photo.url.startsWith('https://res.cloudinary.com/')) {
+        // Use the existing Cloudinary URL directly
+        downloadUrl = photo.url;
+      } else if (photo.storageKey) {
+        // Fallback to cloud storage signed URL
+        downloadUrl = await cloudStorage.getSignedUrl(photo.storageKey);
+      } else {
+        return res.status(500).json({ error: "No download URL available" });
+      }
       
       if (!downloadUrl) {
         return res.status(500).json({ error: "Failed to generate download URL" });

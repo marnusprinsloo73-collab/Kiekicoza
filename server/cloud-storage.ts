@@ -256,6 +256,9 @@ export class CloudStorageService {
       });
       
       return await getSignedUrl(this.s3Client, command, { expiresIn });
+    } else if (this.config.provider === 'cloudinary' && cloudinaryStorage.isReady()) {
+      // For Cloudinary, generate the full URL from the public ID
+      return cloudinaryStorage.getFullUrl(key);
     } else {
       // For local storage, return direct URL
       return `/uploads/${key}`;
