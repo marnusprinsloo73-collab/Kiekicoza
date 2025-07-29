@@ -12,21 +12,66 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
 
     const threshold = 160;
 
+    // Enhanced screenshot detection
+    const preventScreenCapture = () => {
+      // Add CSS to make content unselectable and prevent highlighting
+      const style = document.createElement('style');
+      style.textContent = `
+        .screenshot-protected * {
+          -webkit-user-select: none !important;
+          -moz-user-select: none !important;
+          -ms-user-select: none !important;
+          user-select: none !important;
+          -webkit-touch-callout: none !important;
+          -webkit-tap-highlight-color: transparent !important;
+          pointer-events: none !important;
+        }
+        .screenshot-protected img {
+          -webkit-user-drag: none !important;
+          -khtml-user-drag: none !important;
+          -moz-user-drag: none !important;
+          -o-user-drag: none !important;
+          user-drag: none !important;
+          drag: none !important;
+        }
+        @media print {
+          .screenshot-protected {
+            display: none !important;
+          }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      // Apply protection class to body
+      document.body.classList.add('screenshot-protected');
+    };
+
     const detectDevTools = () => {
-      // Only trigger if the size difference is significant AND the zoom level is normal
-      // This prevents false positives from browser zoom
-      const zoomLevel = window.devicePixelRatio;
+      // Multiple methods to detect dev tools
       const widthThreshold = window.outerWidth - window.innerWidth > threshold;
       const heightThreshold = window.outerHeight - window.innerHeight > threshold;
       
-      // Only warn if zoom is at normal level (1.0) to avoid zoom false positives
-      if ((widthThreshold || heightThreshold) && Math.abs(zoomLevel - 1.0) < 0.1) {
-        if (!devtools.open) {
-          devtools.open = true;
-          showDevToolsWarning();
+      // Console detection
+      let consoleOpen = false;
+      const element = new Image();
+      Object.defineProperty(element, 'id', {
+        get: function() {
+          consoleOpen = true;
+          return 'detect';
         }
-      } else {
+      });
+      console.log(element);
+      
+      if ((widthThreshold || heightThreshold || consoleOpen) && !devtools.open) {
+        devtools.open = true;
+        showDevToolsWarning();
+        // Blur the entire page content
+        document.body.style.filter = 'blur(10px)';
+        document.body.style.pointerEvents = 'none';
+      } else if (!widthThreshold && !heightThreshold && !consoleOpen && devtools.open) {
         devtools.open = false;
+        document.body.style.filter = '';
+        document.body.style.pointerEvents = '';
       }
     };
 
@@ -122,10 +167,10 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
       }, 4000);
     };
 
-    // Monitor for screenshots
+    // Enhanced screenshot monitoring
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // User might be taking a screenshot
+        // User might be taking a screenshot or switching apps
         setTimeout(() => {
           if (!document.hidden) {
             showProtectionWarning();
@@ -134,17 +179,41 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
       }
     };
 
-    // Monitor for print screen (but allow zoom shortcuts)
+    // Comprehensive keyboard blocking
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow Ctrl/Cmd + Plus/Minus for zoom
+      // Allow Ctrl/Cmd + Plus/Minus/0 for zoom
       if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '0')) {
-        return; // Allow zoom shortcuts
+        return;
       }
       
-      // Block only PrintScreen, not F12 (F12 can be used for zoom in some browsers)
-      if (e.key === 'PrintScreen') {
+      // Block screenshot shortcuts
+      const blocked = [
+        'PrintScreen',
+        'F12', // Developer tools
+        'F11', // Full screen (can be used for screenshots)
+      ];
+      
+      // Block common screenshot combinations
+      if (e.key === 's' && (e.ctrlKey || e.metaKey) && e.shiftKey) {
         e.preventDefault();
         showProtectionWarning();
+        return;
+      }
+      
+      // Block developer tools shortcuts
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) {
+        e.preventDefault();
+        showDevToolsWarning();
+        return;
+      }
+      
+      if (blocked.includes(e.key)) {
+        e.preventDefault();
+        if (e.key === 'F12') {
+          showDevToolsWarning();
+        } else {
+          showProtectionWarning();
+        }
       }
     };
 
@@ -162,21 +231,38 @@ export const useScreenshotProtection = (enabled: boolean = true) => {
       detectDevTools();
     };
 
+    // Initialize protection
+    preventScreenCapture();
+
     // Add event listeners
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, { capture: true });
     document.addEventListener('contextmenu', handleContextMenu);
     window.addEventListener('resize', handleResize);
+    
+    // Prevent drag and drop
+    document.addEventListener('dragstart', (e) => {
+      if (e.target instanceof HTMLImageElement) {
+        e.preventDefault();
+        showProtectionWarning();
+      }
+    });
+    
+    // Monitor for copy attempts
+    document.addEventListener('copy', (e) => {
+      e.preventDefault();
+      showProtectionWarning();
+    });
 
     // Initial detection
     detectDevTools();
     detectScreenshotTools();
 
-    // Periodic checks
+    // More frequent checks for better protection
     const interval = setInterval(() => {
       detectDevTools();
       detectScreenshotTools();
-    }, 1000);
+    }, 500);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
