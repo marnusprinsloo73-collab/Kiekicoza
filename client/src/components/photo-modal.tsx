@@ -565,7 +565,7 @@ export function PhotoModal({
                   eventId={photo.eventId || 0}
                   photoUrl={photo.url}
                   photoTitle={photo.title || undefined}
-                  eventName={event?.name}
+                  eventName={photo.eventName || undefined}
                   className="flex-1"
                 />
               </div>

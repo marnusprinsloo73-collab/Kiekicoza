@@ -1,7 +1,7 @@
 import { Express } from 'express';
 import { eq, and, sql } from 'drizzle-orm';
 import { db } from './db';
-import { photographerProfiles, users, photos, events, photoOrders } from '@shared/schema';
+import { photographerProfiles, users, photos, events, photoOrders, photographerSales } from '@shared/schema';
 import { photographerProfileService } from './photographer-profile-service';
 import { cloudStorage } from './cloud-storage';
 import { storage } from './storage';

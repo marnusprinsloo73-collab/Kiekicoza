@@ -838,8 +838,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         req.session.verifiedSchoolEvents = [];
       }
       
-      if (!req.session.verifiedSchoolEvents.includes(eventId)) {
-        req.session.verifiedSchoolEvents.push(eventId);
+      if (!req.session.verifiedSchoolEvents.includes(eventId.toString())) {
+        req.session.verifiedSchoolEvents.push(eventId.toString());
       }
 
       res.json({ success: true, message: "Password verified successfully" });
@@ -1130,7 +1130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eventId: parsedEventId,
             isOrganizer,
             isCollaborator,
-            organizerId: event.organizerId,
+            organizerId: event?.organizerId,
             userRole: req.session.userRole,
             helpMessage: "You must be the event organizer or an active collaborator to upload photos to this event."
           }
@@ -1149,7 +1149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         // Set photographer ID from folder for proper attribution
-        photographerId = targetFolder.photographerId;
+        photographerId = targetFolder.photographerId || userId;
       }
 
 
@@ -2072,7 +2072,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get the high-resolution image URL from cloud storage
-      const downloadUrl = await cloudStorage.getDownloadUrl(photo.storageKey);
+      const downloadUrl = await cloudStorage.getSignedUrl(photo.storageKey);
       
       if (!downloadUrl) {
         return res.status(500).json({ error: "Failed to generate download URL" });
