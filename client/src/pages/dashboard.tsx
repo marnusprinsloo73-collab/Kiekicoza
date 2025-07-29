@@ -419,10 +419,11 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setLocation("/login");
+    if (!loading && !isAuthenticated) {
+      console.log('Dashboard: Redirecting to auth page, isAuthenticated:', isAuthenticated, 'loading:', loading);
+      setLocation("/auth");
     }
-  }, [isAuthenticated, setLocation]);
+  }, [loading, isAuthenticated, setLocation]);
 
   // Get user's own events
   const { data: ownEvents, isLoading: ownEventsLoading } = useQuery({
@@ -473,8 +474,26 @@ export default function Dashboard() {
 
 
 
+  // Show loading while authentication is being checked
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+          <p className="text-[#6C757D]">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
-    return null;
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-[#6C757D]">Redirecting to login...</p>
+        </div>
+      </div>
+    );
   }
 
   const getStatusColor = (status: string) => {
