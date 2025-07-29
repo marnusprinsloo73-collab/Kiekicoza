@@ -336,7 +336,7 @@ export function PhotoModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className={`${isMobile ? 'max-w-full w-full h-full max-h-full' : 'max-w-6xl w-full max-h-[90vh]'} overflow-hidden p-0 gap-0`}>
+      <DialogContent className={`${isMobile ? 'max-w-full w-full h-full max-h-full' : 'max-w-4xl w-[95vw] max-h-[85vh]'} overflow-hidden p-0 gap-0`}>
         <DialogHeader className="sr-only">
           <DialogTitle>{photo.title || 'Photo Details'}</DialogTitle>
         </DialogHeader>
@@ -344,7 +344,7 @@ export function PhotoModal({
           {/* Photo Display */}
           <div 
             ref={containerRef}
-            className={`${isMobile ? 'flex-1' : 'lg:flex-1'} flex items-center justify-center bg-black relative overflow-hidden ${isMobile ? 'p-0' : 'p-6'}`}
+            className={`${isMobile ? 'flex-1 min-h-0' : 'lg:flex-1 lg:min-h-0'} flex items-center justify-center bg-black relative overflow-hidden ${isMobile ? 'p-0' : 'p-4'}`}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -352,7 +352,7 @@ export function PhotoModal({
           >
             <div 
               ref={imageRef}
-              className={`${isMobile ? 'w-full h-full' : 'max-w-full max-h-full'} watermarked-image`}
+              className={`${isMobile ? 'w-full h-full' : 'w-full h-full flex items-center justify-center'} watermarked-image`}
               style={{
                 transform: `scale(${scale}) translate(${position.x}px, ${position.y}px)`,
                 transition: isDragging || gestureRef.current ? 'none' : 'transform 0.3s ease-out',
@@ -461,7 +461,7 @@ export function PhotoModal({
           </div>
 
           {/* Photo Details */}
-          <div className={`${isMobile ? 'w-full' : 'lg:w-96'} ${isMobile && !showUI ? 'hidden' : ''} p-6 flex flex-col bg-white ${isMobile ? 'border-t' : ''}`}>
+          <div className={`${isMobile ? 'w-full' : 'lg:w-80 lg:flex-shrink-0'} ${isMobile && !showUI ? 'hidden' : ''} p-6 flex flex-col bg-white ${isMobile ? 'border-t' : ''}`}>
             <DialogHeader className="pb-4">
               <h2 className="text-xl font-bold text-[#2C3E50]">
                 {photo.title || 'Event Photo'}
