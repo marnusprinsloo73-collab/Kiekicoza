@@ -46,6 +46,7 @@ import AcceptCollaborationInvite from "@/pages/accept-collaboration-invite";
 import LegalPage from "@/pages/legal";
 import NotFound from "@/pages/not-found";
 import SchoolPage from "@/pages/school-page";
+import PhotoDetail from "@/pages/photo-detail";
 
 function Router() {
   const { toasts, removeToast } = useMobileToast();
@@ -63,6 +64,8 @@ function Router() {
           <Route path="/events/:eventId/upload" component={PhotoUpload} />
           <Route path="/events/:eventId/folders" component={EnhancedFolderManagement} />
           <Route path="/events/:eventId/accept-invite/:token" component={AcceptCollaborationInvite} />
+          <Route path="/events/:eventSlug/photo/:photoId" component={PhotoDetail} />
+          <Route path="/photo/:photoId" component={PhotoDetail} />
           <Route path="/search" component={SearchPage} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/checkout-success" component={CheckoutSuccess} />

@@ -242,6 +242,15 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Registration form redesigned with step-by-step account type selection for better UX
 - **FIXED**: Email notification system throttling - now sends only one notification per day per event instead of per photo upload (January 26, 2025)
 - **ENHANCED**: Email unsubscribe functionality made more prominent and user-friendly with clear messaging that respects user preferences
+- **NEW**: SEO-friendly event URLs using slugs generated from event names for better sharing and discoverability (January 29, 2025)
+- **NEW**: Event slug field added to database schema with automatic generation for new events
+- **NEW**: URL utility functions for generating and managing event slugs and photo share URLs
+- **ENHANCED**: Event routes now support both slug and numeric ID formats for backward compatibility
+- **NEW**: Photo sharing API endpoints with proper slug-based URLs for better social media sharing
+- **FIXED**: Photo sharing URLs no longer show "undefined" - now generate proper shareable links with event context
+- **NEW**: PhotoDetail page component for direct photo sharing links with event context
+- **ENHANCED**: Social sharing components updated to fetch proper URLs from server with slug information
+- **NEW**: Database migration adds slug field to events table with unique constraint and indexing
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

@@ -175,6 +175,7 @@ export const jobQueue = pgTable("job_queue", {
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  slug: text("slug").unique(), // SEO-friendly URL slug based on event name
   description: text("description"),
   location: text("location"),
   startDate: timestamp("start_date").notNull(),
@@ -193,7 +194,9 @@ export const events = pgTable("events", {
   defaultPhotoPrice: decimal("default_photo_price", { precision: 10, scale: 2 }).default("25.00"),
   schoolPassword: text("school_password"), // Password protection for school-affiliated events
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  slugIdx: index("events_slug_idx").on(table.slug),
+}));
 
 export const folders = pgTable("folders", {
   id: serial("id").primaryKey(),

@@ -87,19 +87,21 @@ export function SocialShare({
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const shareUrl = `${window.location.origin}/photo/${photoId}`;
+  const [shareUrl, setShareUrl] = useState(`${window.location.origin}/photo/${photoId}`);
   const shareText = `Check out this amazing photo${photoTitle ? ` "${photoTitle}"` : ''}${eventName ? ` from ${eventName}` : ''} on Kieki!`;
 
   const trackShareMutation = useMutation({
     mutationFn: async (platform: string) => {
-      return apiRequest('POST', `/api/photos/${photoId}/share`, {
-        platform,
-        eventId,
-        shareUrl: shareUrl,
-        referralCode: `photo_${photoId}_${Date.now()}`
+      const response = await apiRequest('POST', `/api/photos/${photoId}/share`, {
+        platform
       });
+      return response;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
+      // Update shareUrl with the one from the server (includes slug)
+      if (data?.shareUrl) {
+        setShareUrl(data.shareUrl);
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/analytics'] });
     }
   });

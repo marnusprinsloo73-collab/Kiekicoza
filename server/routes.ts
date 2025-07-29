@@ -42,6 +42,7 @@ import { registerAdminRoutes } from "./admin-routes";
 import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
 import { updateEventsStatus } from "./event-status-utils";
+import { generateUniqueEventSlug, getEventBySlugOrId, generatePhotoShareUrl, generateEventShareUrl } from "./url-utils";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -737,6 +738,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           defaultPhotoPrice: req.body.defaultPhotoPrice || '25.00'
         };
         
+        // Generate unique slug for the event
+        baseEventData.slug = await generateUniqueEventSlug(baseEventData.name);
+        
         // Process cover image if uploaded using cloud storage
         if (req.file) {
           const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
@@ -748,6 +752,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eventData = baseEventData;
       } else {
         // JSON request
+        eventData = {
+          ...req.body,
+          organizerId: userId,
+          slug: await generateUniqueEventSlug(req.body.name)
+        };
         eventData = insertEventSchema.parse({
           ...req.body,
           organizerId: userId,
@@ -814,15 +823,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fixed: Allow public access to all events including school-affiliated ones
-  app.get("/api/events/:id", async (req, res) => {
+  // Support both slug and ID for backward compatibility
+  app.get("/api/events/:identifier", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ error: "Invalid event ID" });
-      }
-
-      const event = await storage.getEvent(id);
+      const identifier = req.params.identifier;
+      
+      // Try to get event by slug or ID
+      const event = await getEventBySlugOrId(identifier);
       if (!event) {
         return res.status(404).json({ error: "Event not found" });
       }
@@ -833,6 +840,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(eventWithCurrentStatus);
     } catch (error) {
+      console.error("Event fetch error:", error);
       res.status(500).json({ error: "Failed to fetch event" });
     }
   });
@@ -880,6 +888,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           defaultPhotoPrice: req.body.defaultPhotoPrice || existingEvent.defaultPhotoPrice
         };
         
+        // Generate new slug if name changed
+        if (req.body.name && req.body.name !== existingEvent.name) {
+          updateData.slug = await generateUniqueEventSlug(req.body.name, eventId);
+        }
+        
         // Process new cover image if uploaded
         if (req.file) {
           const uploadResult = await cloudStorage.uploadPhoto(req.file, 'cover');
@@ -901,6 +914,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tags: Array.isArray(req.body.tags) ? req.body.tags : [],
           collaboratorIds: Array.isArray(req.body.collaboratorIds) ? req.body.collaboratorIds : []
         };
+        
+        // Generate new slug if name changed
+        if (req.body.name && req.body.name !== existingEvent.name) {
+          updateData.slug = await generateUniqueEventSlug(req.body.name, eventId);
+        }
       }
 
       // Remove undefined values
