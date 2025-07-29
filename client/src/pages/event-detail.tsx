@@ -24,6 +24,7 @@ import { EventSubscribeButton } from "@/components/event-subscribe-button";
 import { ExitIntentPopup } from "@/components/exit-intent-popup";
 import { EmptyGalleryDialog } from "@/components/empty-gallery-dialog";
 import { SchoolPasswordModal } from "@/components/school-password-modal";
+import { EventManagementButtons } from "@/components/event-management-buttons";
 import { useExitIntent } from "@/hooks/use-exit-intent";
 import type { Event, Photo, Folder } from "@shared/schema";
 
@@ -165,10 +166,16 @@ export default function EventDetail() {
   const isEventOrganizer = Boolean(user && event && event.organizerId === user.id);
   const isEventCollaborator = Boolean(user && Array.isArray(collaborators) && collaborators.some(collab => collab.userId === user.id));
 
-  const canManagePhotos = Boolean(isPhotographer && user && event && (
+  // Enhanced photo management permissions - check individual photo ownership
+  const canManagePhotos = Boolean(user && event && (
+    // Event organizer can manage all photos
     isEventOrganizer || 
-    isEventCollaborator ||
-    photos.some(photo => photo.uploaderId === user.id)
+    // Photographers can manage their own photos or if they're collaborators
+    (isPhotographer && (isEventCollaborator || photos.some(photo => photo.uploaderId === user.id))) ||
+    // School users can manage photos in their events
+    (user.role === 'school' && (isEventOrganizer || isEventCollaborator)) ||
+    // Super admins and admins can manage any photos
+    (user.role === 'admin' || user.role === 'super_admin')
   ));
 
   if (eventLoading) {
@@ -416,6 +423,18 @@ export default function EventDetail() {
                 className="mb-2 sm:mb-0" 
                 externalOpen={subscriptionModalOpen}
                 onExternalOpenChange={setSubscriptionModalOpen}
+              />
+              
+              {/* Event Management Buttons for Event Owners/Admins */}
+              <EventManagementButtons
+                event={{
+                  id: event.id,
+                  name: event.name,
+                  organizerId: event.organizerId
+                }}
+                isOwner={Boolean(user && user.id === event.organizerId)}
+                onEdit={() => setLocation(`/edit-event/${event.id}`)}
+                onCollaborators={() => setLocation(`/events/${event.id}/collaborators`)}
               />
               <SocialShare
                 title={`${event.name} - Event Photos`}

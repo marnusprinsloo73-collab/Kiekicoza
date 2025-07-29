@@ -8,6 +8,7 @@ import { SocialShare } from "@/components/social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useCurrency } from "@/hooks/use-currency";
+import { useAuth } from "@/hooks/use-auth";
 import type { Photo } from "@shared/schema";
 
 interface PhotoGalleryProps {
@@ -31,6 +32,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const { formatPrice } = useCurrency();
+  const { user } = useAuth();
   
   // Enable screenshot protection
   useScreenshotProtection(true);
@@ -151,14 +153,20 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                 </div>
               )}
 
-              {/* Photographer Controls */}
-              {isPhotographerView && (
+              {/* Photo Management Controls - Show deletion for photo owners or admins */}
+              {(isPhotographerView && onDeletePhoto && user && (
+                // Show delete button if user is photo uploader, admin, super admin, or event organizer
+                photo.uploaderId === user.id || 
+                user.role === 'admin' || 
+                user.role === 'super_admin'
+              )) && (
                 <div className="absolute top-3 right-3 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <button
                         className="w-10 h-10 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
                         onClick={(e) => e.stopPropagation()}
+                        title={`Delete photo ${photo.uploaderId === user.id ? '(Your photo)' : '(Admin controls)'}`}
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
@@ -168,6 +176,16 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                         <AlertDialogTitle>Delete Photo</AlertDialogTitle>
                         <AlertDialogDescription>
                           Are you sure you want to delete this photo? This action cannot be undone.
+                          {photo.uploaderId === user.id && (
+                            <div className="mt-2 text-sm text-green-600 font-medium">
+                              ✓ You uploaded this photo
+                            </div>
+                          )}
+                          {(user.role === 'admin' || user.role === 'super_admin') && photo.uploaderId !== user.id && (
+                            <div className="mt-2 text-sm text-orange-600 font-medium">
+                              ⚠ Admin deletion: This photo was uploaded by another user
+                            </div>
+                          )}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -176,7 +194,7 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                           onClick={(e) => handleDeletePhoto(e, photo.id)}
                           className="bg-red-600 hover:bg-red-700"
                         >
-                          Delete
+                          Delete Photo
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
