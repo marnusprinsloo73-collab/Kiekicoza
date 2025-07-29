@@ -265,7 +265,7 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
                       </div>
                     )}
                     
-                    {photographerEvents && photographerEvents.length > 0 && (
+                    {photographerEvents && Array.isArray(photographerEvents) && photographerEvents.length > 0 && (
                       <div className="flex items-center gap-1">
                         <Calendar className="w-4 h-4" />
                         <span>{photographerEvents.length} events</span>
@@ -915,7 +915,7 @@ export default function Dashboard() {
           
           {/* Profile Tab - For all users */}
           <TabsContent value="profile" className="space-y-6">
-            <PhotographerProfileTab userId={user.id} />
+            {user && <PhotographerProfileTab userId={user.id} />}
           </TabsContent>
         </Tabs>
         

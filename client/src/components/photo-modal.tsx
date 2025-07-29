@@ -140,13 +140,13 @@ export function PhotoModal({
   }, [isOpen, photo.uploaderId]);
 
   // Gesture utility functions
-  const getTouchDistance = (touch1: Touch, touch2: Touch) => {
+  const getTouchDistance = (touch1: React.Touch, touch2: React.Touch) => {
     const dx = touch1.clientX - touch2.clientX;
     const dy = touch1.clientY - touch2.clientY;
     return Math.sqrt(dx * dx + dy * dy);
   };
 
-  const getTouchCenter = (touch1: Touch, touch2: Touch) => {
+  const getTouchCenter = (touch1: React.Touch, touch2: React.Touch) => {
     return {
       x: (touch1.clientX + touch2.clientX) / 2,
       y: (touch1.clientY + touch2.clientY) / 2
@@ -376,7 +376,7 @@ export function PhotoModal({
                 src={photo.url}
                 alt={photo.title || 'Event photo'}
                 className={`${isMobile ? 'w-full h-full object-contain' : 'max-w-full max-h-full object-contain rounded-lg shadow-lg'}`}
-                thumbnailUrl={photo.thumbnailUrl}
+                thumbnailUrl={photo.thumbnailUrl || undefined}
                 showWatermark={true}
                 watermarkText="Kieki Photo Marketplace"
               />
@@ -561,12 +561,12 @@ export function PhotoModal({
                   {isLiked ? 'Saved' : 'Save'}
                 </Button>
                 <SocialShare
-                  {...getShareData()}
-                  trigger={
-                    <Button variant="outline" className="flex-1">
-                      Share
-                    </Button>
-                  }
+                  photoId={photo.id}
+                  eventId={photo.eventId || 0}
+                  photoUrl={photo.url}
+                  photoTitle={photo.title}
+                  eventName={eventData?.name}
+                  className="flex-1"
                 />
               </div>
             </div>
