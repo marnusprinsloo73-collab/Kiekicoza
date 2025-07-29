@@ -12,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, CreditCard, Shield, Download, Loader2, Trash2 } from "lucide-react";
 import { Link } from "wouter";
-import { useCart } from "@/hooks/use-cart";
+import { useCart } from "@/hooks/use-cart-fixed";
 import { useToast } from "@/hooks/use-toast";
-import { useCurrency } from "@/hooks/use-currency";
+import { formatPrice } from "@/lib/currency";
 import { formatCurrency } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -22,7 +22,7 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
   const { cart, clearCart, removeFromCart, sessionId } = useCart();
   const { toast } = useToast();
-  const { formatPrice } = useCurrency();
+  // Using formatPrice from imported utility
 
   const [formData, setFormData] = useState({
     buyerName: "",

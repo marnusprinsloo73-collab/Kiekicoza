@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar, Camera, TrendingUp, DollarSign, Plus, Eye, Edit, BarChart3, FileImage } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth-fixed";
-import { useCurrency } from "@/hooks/use-currency";
+import { useCurrency
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { OfflineDetector } from "@/components/offline-detector";
 import { DashboardCard } from "@/components/dashboard-card";
@@ -63,7 +63,7 @@ interface PhotoBreakdown {
 
 export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useCurrency
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [salesModalOpen, setSalesModalOpen] = useState(false);

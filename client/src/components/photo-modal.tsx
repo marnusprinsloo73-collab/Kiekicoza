@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, ShoppingCart, Check, Heart, Download, Trash2, ChevronLeft, ChevronRight, Info } from "lucide-react";
-import { useCurrency } from "@/hooks/use-currency";
+import { formatPrice } from "@/lib/currency";
 import { useToast } from "@/hooks/use-toast";
 import { SocialShare } from "@/components/social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
@@ -48,7 +48,7 @@ export function PhotoModal({
     console.error('Failed to parse photo metadata:', error);
     metadata = {};
   }
-  const { formatPrice } = useCurrency();
+  // Using formatPrice from imported utility
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [photographer, setPhotographer] = useState<User | null>(null);

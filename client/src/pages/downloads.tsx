@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useCurrency } from "@/hooks/use-currency";
+import { useCurrency
 import type { PhotoDownload as DownloadType, Photo, PhotoOrder as Order } from "@shared/schema";
 
 interface DownloadData {
@@ -21,7 +21,7 @@ export default function Downloads() {
   const [orderId, setOrderId] = useState<string>("");
   const [downloadProgress, setDownloadProgress] = useState<Record<number, number>>({});
   const { toast } = useToast();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useCurrency
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

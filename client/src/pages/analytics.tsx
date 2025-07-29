@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar, TrendingUp, DollarSign, Eye, Download, Users, Camera, Star } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth-fixed";
-import { useCurrency } from "@/hooks/use-currency";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
+import { formatPrice } from "@/lib/currency";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Event, Photo, Order } from "@shared/schema";
 
@@ -27,7 +27,7 @@ interface AnalyticsData {
 
 export default function Analytics() {
   const { user, isAuthenticated } = useAuth();
-  const { formatPrice } = useCurrency();
+  // Using formatPrice from imported utility
   const [, setLocation] = useLocation();
 
   const { data: analytics, isLoading } = useQuery<AnalyticsData>({

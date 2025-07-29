@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
 import { Download, Calendar, CreditCard, Image, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth-fixed";
-import { useCurrency } from "@/hooks/use-currency";
+import { useCurrency
 import type { PhotoOrder as Order } from "@shared/schema";
 
 interface PurchaseHistoryData {
@@ -18,7 +18,7 @@ interface PurchaseHistoryData {
 
 export default function PurchaseHistory() {
   const { user } = useAuth();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useCurrency
 
   const { data: historyData, isLoading } = useQuery<PurchaseHistoryData>({
     queryKey: [`/api/users/${user?.email}/purchase-history`],
