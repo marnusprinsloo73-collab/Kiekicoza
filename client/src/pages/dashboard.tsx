@@ -50,6 +50,7 @@ import { ProfileCompletionDialog } from "@/components/profile-completion-dialog"
 import { CreateEventModal } from "@/components/create-event-modal";
 import { PerformanceMonitor } from "@/components/performance-monitor";
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
+import { SimpleSalesReport } from "@/components/simple-sales-report";
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
@@ -747,6 +748,10 @@ export default function Dashboard() {
                                   <Settings className="w-4 h-4" />
                                 </Button>
                               </CreateEventModal>
+                              <SimpleSalesReport 
+                                eventId={event.id}
+                                eventName={event.name}
+                              />
                             </div>
                             
                             {event.description && (

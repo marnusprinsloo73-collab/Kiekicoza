@@ -3429,6 +3429,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register collaboration routes
   registerCollaborationRoutes(app);
 
+  // Sales report download route
+  app.get("/api/reports/sales/:eventId", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const { format = 'html' } = req.query;
+      
+      if (!req.session?.userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const photographerId = req.session.userId;
+      
+      // Import report generator
+      const { ReportGenerator } = await import('./report-generator');
+      
+      // Generate report data
+      const reportData = await ReportGenerator.generateSalesReport(photographerId, eventId);
+      
+      if (format === 'pdf' || format === 'html') {
+        // Generate HTML for PDF download
+        const htmlContent = ReportGenerator.generatePDFHTML(reportData);
+        
+        if (format === 'html') {
+          res.setHeader('Content-Type', 'text/html');
+          res.setHeader('Content-Disposition', `inline; filename="sales-report-${reportData.event.name.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.html"`);
+          return res.send(htmlContent);
+        }
+        
+        // For PDF, return HTML that can be converted by the client
+        res.setHeader('Content-Type', 'application/json');
+        return res.json({
+          success: true,
+          htmlContent,
+          filename: `sales-report-${reportData.event.name.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.pdf`,
+          reportData
+        });
+      }
+      
+      // Return JSON data for API consumption
+      res.json({
+        success: true,
+        reportData
+      });
+      
+    } catch (error) {
+      console.error('Sales report generation error:', error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to generate sales report" 
+      });
+    }
+  });
+
   // Analytics routes for photographer performance tracking
   app.get("/api/analytics/photographer/:userId", async (req, res) => {
     try {

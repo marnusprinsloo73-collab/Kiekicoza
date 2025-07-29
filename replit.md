@@ -409,3 +409,11 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **ENHANCED**: Dashboard expanded from 3 tabs to 5 tabs including dedicated Analytics and Performance sections for better user insights
 - **NEW**: Currency utility hook for consistent price formatting across the platform (ZAR/South African Rand)
 - **ENHANCED**: Service worker cache management improved with separate API cache and selective caching for optimal performance
+- **NEW**: Comprehensive sales report download system for photographers with invoice-style PDF/HTML generation (July 29, 2025)
+- **NEW**: SalesReportDownload component with real-time sales previews, commission calculations, and detailed breakdowns
+- **NEW**: ReportGenerator backend service for generating professional sales reports with photographer details, banking info, and tax information
+- **ENHANCED**: Dashboard integration with sales report download functionality for each photographer's events
+- **NEW**: Report API endpoint `/api/reports/sales/:eventId` with HTML and PDF format support
+- **COMPREHENSIVE**: Sales reports include photographer profile, event details, sales summary, price point breakdown, individual sales records, and payment information
+- **COLLABORATION**: Sales reports filter to show only requesting photographer's sales from collaboration events
+- **PROFESSIONAL**: Invoice-style reports with Kieki branding, commission rate display (90%/10% split), and bank details for payouts
