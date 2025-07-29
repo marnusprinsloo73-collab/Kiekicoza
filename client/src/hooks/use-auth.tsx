@@ -1,5 +1,4 @@
-import * as React from 'react';
-const { createContext, useContext } = React;
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface User {
   id: number;
@@ -20,27 +19,102 @@ interface AuthContextType {
   isAdmin: boolean;
 }
 
-const mockUser: User = {
-  id: 2,
-  email: 'dana@nomadsky.online',
-  role: 'admin',
-  firstName: 'Dana',
-  lastName: 'Admin'
-};
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Hardcoded values - no hooks at all to test if hooks are the issue
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const checkAuth = async () => {
+    try {
+      const response = await fetch('/api/auth/me', {
+        credentials: 'include',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      });
+      
+      if (response.ok) {
+        const userData = await response.json();
+        setUser(userData);
+        return userData;
+      } else {
+        setUser(null);
+        return null;
+      }
+    } catch (error) {
+      console.error('Auth check error:', error);
+      setUser(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const login = async (email: string, password: string): Promise<User> => {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Login failed');
+    }
+
+    const userData = await response.json();
+    setUser(userData);
+    return userData;
+  };
+
+  const register = async (userData: any): Promise<User> => {
+    const response = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(userData),
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Registration failed');
+    }
+
+    const newUser = await response.json();
+    setUser(newUser);
+    return newUser;
+  };
+
+  const logout = async (): Promise<void> => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setUser(null);
+    }
+  };
+
   const value: AuthContextType = {
-    user: mockUser,
-    login: async () => mockUser,
-    register: async () => mockUser,
-    logout: async () => {},
-    loading: false,
-    isAuthenticated: true,
-    isPhotographer: true,
-    isAdmin: true,
+    user,
+    login,
+    register,
+    logout,
+    loading,
+    isAuthenticated: !!user,
+    isPhotographer: user?.role === 'photographer',
+    isAdmin: user?.role === 'admin' || user?.role === 'super_admin'
   };
 
   return (
