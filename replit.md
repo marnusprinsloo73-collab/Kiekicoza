@@ -399,3 +399,5 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **IMPROVED**: Post-registration redirect system - users return to original page/photo after account creation
 - **ENHANCED**: Authentication page updated with pending download indicators and automatic tab selection for signup flow
 - **OPTIMIZED**: Download functionality uses async/await pattern with proper error handling and user feedback via toast notifications
+- **FIXED**: Free download button visibility issue - now shows for ALL users (authenticated and unauthenticated) when photo price is R0.00 (July 29, 2025)
+- **ENHANCED**: Photo gallery button logic restructured - free download button prioritized over photographer view restrictions for R0.00 photos

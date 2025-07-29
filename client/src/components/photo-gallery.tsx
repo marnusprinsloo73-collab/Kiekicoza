@@ -139,18 +139,19 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
               </div>
 
               {/* Action button - enhanced styling */}
-              {!isPhotographerView && (
-                <div className="absolute bottom-3 right-3 z-10">
-                  {isFreePhoto(photo) ? (
-                    <button
-                      onClick={(e) => handleFreeDownload(e, photo)}
-                      className="w-10 h-10 bg-green-600 hover:bg-green-700 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
-                      title="Free Download"
-                    >
-                      <Download className="w-5 h-5" />
-                    </button>
-                  ) : isInCart(photo.id) ? (
-                    <div className="flex gap-2">
+              <div className="absolute bottom-3 right-3 z-10">
+                {isFreePhoto(photo) ? (
+                  <button
+                    onClick={(e) => handleFreeDownload(e, photo)}
+                    className="w-10 h-10 bg-green-600 hover:bg-green-700 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
+                    title="Free Download"
+                  >
+                    <Download className="w-5 h-5" />
+                  </button>
+                ) : !isPhotographerView && (
+                  <>
+                    {isInCart(photo.id) ? (
+                      <div className="flex gap-2">
                       <button
                         onClick={(e) => handleRemoveFromCart(e, photo.id)}
                         className="w-10 h-10 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
@@ -161,18 +162,19 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
                       <div className="w-10 h-10 bg-green-600 text-white rounded-full flex items-center justify-center">
                         <Check className="w-5 h-5" />
                       </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={(e) => handleAddToCart(e, photo)}
-                      className="w-10 h-10 bg-[#F39C12] hover:bg-[#F39C12]/90 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
-                      title="Add to cart"
-                    >
-                      <Plus className="w-5 h-5" />
-                    </button>
-                  )}
-                </div>
-              )}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={(e) => handleAddToCart(e, photo)}
+                        className="w-10 h-10 bg-[#F39C12] hover:bg-[#F39C12]/90 text-white rounded-full flex items-center justify-center transition-colors touch-manipulation"
+                        title="Add to cart"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
 
               {/* Photo Management Controls - Show deletion for photo owners or admins */}
               {(isPhotographerView && onDeletePhoto && user && (
