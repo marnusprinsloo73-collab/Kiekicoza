@@ -245,17 +245,17 @@ export function MobilePhotoGrid({ photos, onPhotoClick }: MobilePhotoGridProps) 
 
   return (
     <div className="px-4 py-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="columns-2 gap-3 sm:columns-3 space-y-3">
         {photos.map((photo) => (
           <button
             key={photo.id}
             onClick={() => onPhotoClick?.(photo)}
-            className="aspect-square bg-gray-100 rounded-lg overflow-hidden touch-feedback"
+            className="bg-gray-100 rounded-lg overflow-hidden touch-feedback break-inside-avoid mb-3 block w-full"
           >
             <img
               src={photo.thumbnailUrl || photo.url}
               alt={photo.title || 'Event photo'}
-              className="w-full h-full object-cover"
+              className="w-full h-auto"
               loading="lazy"
             />
           </button>

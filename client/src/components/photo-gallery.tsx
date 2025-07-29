@@ -103,18 +103,18 @@ export function PhotoGallery({ photos, onAddToCart, onRemoveFromCart, onBuyNow, 
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
+      <div className="columns-1 sm:columns-2 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 sm:gap-6 space-y-4 sm:space-y-6">
         {photos.map((photo) => (
           <div
             key={photo.id}
-            className="group cursor-pointer touch-manipulation"
+            className="group cursor-pointer touch-manipulation break-inside-avoid mb-4 sm:mb-6"
             onClick={() => handlePhotoClick(photo)}
           >
-            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow aspect-square">
+            <div className="relative overflow-hidden rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow">
               <WatermarkedImage
                 src={photo.thumbnailUrl || photo.url}
                 alt={photo.title || 'Event photo'}
-                className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                className="w-full h-auto transition-transform group-hover:scale-105"
                 showWatermark={true}
                 watermarkText="Kieki"
               />
