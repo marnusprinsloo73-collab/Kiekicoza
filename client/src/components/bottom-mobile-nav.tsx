@@ -8,7 +8,10 @@ import { Badge } from "@/components/ui/badge";
 export function BottomMobileNav() {
   const [location] = useLocation();
   const { user, isAuthenticated, isPhotographer } = useAuth();
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin';
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isSchoolAdmin = user?.role === 'school';
+  const canUpload = isPhotographer || isAdmin || isSuperAdmin || isSchoolAdmin;
   const { totalItems } = useCart();
 
   const isActive = (href: string) => {
@@ -86,14 +89,12 @@ export function BottomMobileNav() {
           {/* Central Action Button - Context Aware */}
           {isAuthenticated && (
             <div className="flex flex-col items-center justify-center">
-              {isPhotographer ? (
-                <CreateEventModal
-                  trigger={
-                    <div className="w-14 h-14 bg-[#F39C12] hover:bg-[#F39C12]/90 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-105">
-                      <Plus className="w-7 h-7 text-white" />
-                    </div>
-                  }
-                />
+              {canUpload ? (
+                <CreateEventModal>
+                  <div className="w-14 h-14 bg-[#F39C12] hover:bg-[#F39C12]/90 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-105">
+                    <Plus className="w-7 h-7 text-white" />
+                  </div>
+                </CreateEventModal>
               ) : (
                 <Link href="/search">
                   <div className={`w-14 h-14 bg-[#F39C12] hover:bg-[#F39C12]/90 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-105 ${
@@ -104,7 +105,7 @@ export function BottomMobileNav() {
                 </Link>
               )}
               <span className="text-xs font-medium text-[#F39C12] mt-1">
-                {isPhotographer ? 'Create' : 'Search'}
+                {canUpload ? 'Create' : 'Search'}
               </span>
             </div>
           )}
@@ -115,13 +116,15 @@ export function BottomMobileNav() {
           <div className="absolute bottom-full left-0 right-0 transform translate-y-2 opacity-0 hover:opacity-100 hover:translate-y-0 transition-all duration-300 pointer-events-none hover:pointer-events-auto">
             <div className="flex justify-center mb-2">
               <div className="flex items-center gap-3 bg-white rounded-full shadow-lg border border-gray-100 px-4 py-2">
-                <Link href="/upload">
-                  <div className={`p-3 rounded-full transition-colors ${
-                    isActive("/upload") ? 'bg-[#F39C12] text-white' : 'text-gray-500 hover:text-[#F39C12] hover:bg-gray-50'
-                  }`}>
-                    <Upload className="w-5 h-5" />
-                  </div>
-                </Link>
+                {canUpload && (
+                  <Link href="/upload">
+                    <div className={`p-3 rounded-full transition-colors ${
+                      isActive("/upload") ? 'bg-[#F39C12] text-white' : 'text-gray-500 hover:text-[#F39C12] hover:bg-gray-50'
+                    }`}>
+                      <Upload className="w-5 h-5" />
+                    </div>
+                  </Link>
+                )}
                 
                 {isAdmin && (
                   <Link href="/admin/dashboard">

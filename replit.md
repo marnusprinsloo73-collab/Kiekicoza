@@ -251,6 +251,9 @@ Comprehensive photography event marketplace with advanced collaboration features
 - **NEW**: PhotoDetail page component for direct photo sharing links with event context
 - **ENHANCED**: Social sharing components updated to fetch proper URLs from server with slug information
 - **NEW**: Database migration adds slug field to events table with unique constraint and indexing
+- **ENHANCED**: Upload button visibility restricted to authorized users only - hidden for regular buyers (January 29, 2025)
+- **IMPROVED**: Desktop header upload icon and create event button now only visible to photographers, school admins, and super admins
+- **IMPROVED**: Mobile bottom navigation upload functionality restricted to authorized users with proper role-based access control
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components

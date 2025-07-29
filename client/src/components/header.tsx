@@ -19,6 +19,9 @@ export function Header() {
 
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isSchoolAdmin = user?.role === 'school';
+  const canUpload = isPhotographer || isAdmin || isSuperAdmin || isSchoolAdmin;
   const { totalItems } = useCart();
 
   // Fetch schools list for dropdown
@@ -118,8 +121,8 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
             
-            {/* Upload icon and Create Event button for authenticated users - Hidden per user request */}
-            {false && isAuthenticated && (
+            {/* Upload icon and Create Event button for authorized users only */}
+            {isAuthenticated && canUpload && (
               <div className="flex items-center space-x-2">
                 <Button asChild variant="ghost" size="sm" className="p-2" title="Upload Photos">
                   <Link href="/upload">
