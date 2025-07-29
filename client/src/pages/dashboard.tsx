@@ -45,6 +45,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import WhatsAppService from "@/lib/whatsapp";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { PhotographerProfilePrompt } from "@/components/photographer-profile-prompt";
+import { SchoolProfileSetup } from "@/components/school-profile-setup";
 import { ProfileCompletionDialog } from "@/components/profile-completion-dialog";
 import { CreateEventModal } from "@/components/create-event-modal";
 
@@ -502,13 +503,32 @@ export default function Dashboard() {
     }
   };
 
+  // Show school profile setup for school users without a profile
+  if (user?.role === 'school' && !photographerProfile && !profileLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-[#2C3E50] mb-2">
+              Welcome to Kieki
+            </h1>
+            <p className="text-[#6C757D]">
+              Complete your school profile to get started with event photography management.
+            </p>
+          </div>
+          <SchoolProfileSetup onComplete={() => window.location.reload()} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-[#2C3E50] mb-2">
-              Photographer Dashboard
+              {user?.role === 'school' ? 'School Dashboard' : 'Photographer Dashboard'}
             </h1>
             <p className="text-[#6C757D]">
               Welcome back, {user?.firstName || user?.email}!

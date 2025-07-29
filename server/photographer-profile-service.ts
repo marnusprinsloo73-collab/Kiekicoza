@@ -2,6 +2,7 @@ import { db } from "./db";
 import { 
   photographerProfiles, 
   users,
+  schools,
   photos, 
   photographerSales,
   notifications
@@ -26,7 +27,7 @@ export class PhotographerProfileService {
       });
 
       if (!profile) {
-        // Create initial profile for new photographers
+        // Create initial profile for new photographers/schools
         const user = await db.query.users.findFirst({
           where: eq(users.id, userId)
         });
@@ -35,15 +36,34 @@ export class PhotographerProfileService {
           throw new Error("User not found");
         }
 
+        let displayName: string | undefined;
+        
+        // For school accounts, try to get school name first
+        if (user.role === 'school') {
+          try {
+            const school = await db.query.schools.findFirst({
+              where: eq(schools.userId, userId)
+            });
+            displayName = school?.schoolName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || undefined;
+          } catch (error) {
+            console.error("Error fetching school for display name:", error);
+            displayName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || undefined;
+          }
+        } else {
+          displayName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || undefined;
+        }
+
         const newProfile: InsertPhotographerProfile = {
           userId,
-          displayName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || undefined,
+          displayName,
           specialties: [],
           equipmentList: [],
           servicesOffered: [],
           portfolioUrls: [],
           completionPercentage: 0,
-          isAvailableForBooking: true
+          isAvailableForBooking: true,
+          termsAccepted: false,
+          privacyPolicyAccepted: false
         };
 
         const [created] = await db
@@ -92,16 +112,16 @@ export class PhotographerProfileService {
    */
   async uploadImage(userId: number, file: Express.Multer.File, type: 'profile' | 'cover'): Promise<string | null> {
     try {
-      const uploadResult = await cloudStorage.uploadPhoto(file, type);
+      const uploadResult = await cloudStorage.uploadPhoto(file, type === 'profile' ? 'photo' : 'cover');
       
       const updateData = type === 'profile' 
         ? { 
             profileImageUrl: uploadResult.url,
-            profileImageKey: uploadResult.key 
+            profileImageKey: uploadResult.storageKey 
           }
         : { 
             coverImageUrl: uploadResult.url,
-            coverImageKey: uploadResult.key 
+            coverImageKey: uploadResult.storageKey 
           };
 
       await db
@@ -250,7 +270,7 @@ export class PhotographerProfileService {
       await db
         .update(photographerProfiles)
         .set({
-          totalSales: Number(sales.totalEarnings) || 0,
+          totalSales: String(sales.totalEarnings || 0),
           totalPhotos: Number(photoCount) || 0,
           updatedAt: new Date()
         })

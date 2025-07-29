@@ -10,6 +10,7 @@ const ConnectPgSimple = require('connect-pg-simple')(session);
 import { registerRoutes } from "./routes";
 import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerPhotographerProfileRoutes } from "./photographer-profile-routes";
+import { registerSchoolRoutes } from "./school-routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
@@ -182,6 +183,7 @@ app.use((req, res, next) => {
   // Register additional route modules
   registerPhotographerRoutes(app);
   registerPhotographerProfileRoutes(app);
+  registerSchoolRoutes(app);
 
   // Initialize email service and test connection
   await emailService.testConnection();
