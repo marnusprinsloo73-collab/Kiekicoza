@@ -3,7 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider } from "@/hooks/use-auth-fixed";
 import { CartProvider } from "@/hooks/use-cart";
 import { CurrencyProvider } from "@/hooks/use-currency";
 import { Header } from "@/components/header";
@@ -14,7 +14,7 @@ import { ScrollToTop } from "@/hooks/use-scroll-to-top";
 import { PWAInstallButton } from "@/components/pwa-install-button";
 import { PWAUpdateNotification } from "@/components/pwa-update-notification";
 import { OfflineIndicator } from "@/components/offline-indicator";
-import { MobileToastContainer, useMobileToast } from "@/components/mobile-toast";
+import { MobileToastContainer } from "@/components/mobile-toast";
 import Home from "@/pages/home";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
@@ -49,8 +49,6 @@ import SchoolPage from "@/pages/school-page";
 import PhotoDetail from "@/pages/photo-detail";
 
 function Router() {
-  const { toasts, removeToast } = useMobileToast();
-
   return (
     <div className="min-h-screen flex flex-col">
       <ScrollToTop />
@@ -95,7 +93,7 @@ function Router() {
       <Footer />
       <BottomMobileNav />
       <NotificationToast />
-      <MobileToastContainer toasts={toasts} onRemove={removeToast} />
+      {/* <MobileToastContainer /> */}
       <PWAInstallButton />
       <PWAUpdateNotification />
       <OfflineIndicator />

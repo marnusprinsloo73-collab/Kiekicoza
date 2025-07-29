@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from "@/hooks/use-auth-fixed";
 import { apiRequest } from '@/lib/queryClient';
 import type { Photo, Cart } from '@shared/schema';
 

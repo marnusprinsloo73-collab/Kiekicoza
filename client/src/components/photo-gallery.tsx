@@ -8,7 +8,7 @@ import { EventSocialShare } from "@/components/event-social-share";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { useScreenshotProtection } from "@/hooks/use-screenshot-protection";
 import { useCurrency } from "@/hooks/use-currency";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth-fixed";
 import type { Photo } from "@shared/schema";
 
 interface PhotoGalleryProps {
