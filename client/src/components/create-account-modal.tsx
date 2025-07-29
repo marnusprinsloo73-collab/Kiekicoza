@@ -7,7 +7,7 @@ import { useLocation } from "wouter";
 interface CreateAccountModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onProceedWithoutAccount: () => void;
+  onProceedWithoutAccount?: () => void;
 }
 
 export function CreateAccountModal({ isOpen, onOpenChange, onProceedWithoutAccount }: CreateAccountModalProps) {
@@ -15,12 +15,9 @@ export function CreateAccountModal({ isOpen, onOpenChange, onProceedWithoutAccou
 
   const handleCreateAccount = () => {
     onOpenChange(false);
-    setLocation('/auth?mode=signup');
-  };
-
-  const handleProceedWithoutAccount = () => {
-    onOpenChange(false);
-    onProceedWithoutAccount();
+    // Store current page URL for redirect after signup
+    localStorage.setItem('kieki_signup_redirect', window.location.href);
+    setLocation('/auth?mode=signup&redirect=true');
   };
 
   return (
@@ -35,17 +32,21 @@ export function CreateAccountModal({ isOpen, onOpenChange, onProceedWithoutAccou
         
         <div className="space-y-4 py-4">
           <div className="text-center space-y-3">
-            <p className="text-[#6C757D]">
-              Great choice! This photo is completely free to download.
+            <p className="text-[#2C3E50] font-medium">
+              Account Required for Free Downloads
+            </p>
+            <p className="text-[#6C757D] text-sm">
+              To download this free photo, please create a quick account. Your download will start automatically after registration.
             </p>
             
             <div className="bg-gradient-to-br from-[#F39C12]/10 to-[#F39C12]/20 rounded-lg p-4 border border-[#F39C12]/20">
               <p className="text-sm text-[#2C3E50] font-medium mb-2">
-                💡 Create a free account to:
+                Benefits of your free account:
               </p>
               <ul className="text-sm text-[#6C757D] space-y-1">
-                <li>• Keep track of your downloaded photos</li>
-                <li>• Get notified of new photos from events</li>
+                <li>• Download free photos instantly</li>
+                <li>• Track your downloaded photos</li>
+                <li>• Get notified of new event photos</li>
                 <li>• Access your purchase history</li>
                 <li>• Save your favorite photographers</li>
               </ul>
@@ -58,16 +59,16 @@ export function CreateAccountModal({ isOpen, onOpenChange, onProceedWithoutAccou
               className="w-full bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
               <UserPlus className="w-4 h-4 mr-2" />
-              Create Free Account
+              Create Account & Download
             </Button>
             
             <Button
               variant="outline"
-              onClick={handleProceedWithoutAccount}
+              onClick={() => onOpenChange(false)}
               className="w-full border-gray-300 text-[#6C757D] hover:bg-gray-50"
             >
               <X className="w-4 h-4 mr-2" />
-              Download Without Account
+              Cancel
             </Button>
           </div>
           

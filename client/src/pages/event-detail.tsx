@@ -300,21 +300,23 @@ export default function EventDetail() {
       const data = await response.json();
       
       if (data.success && data.downloadUrl) {
-        // Check cooldown period for unauthenticated users
+        // For unauthenticated users, require account creation
         if (!data.isAuthenticated && !isAuthenticated) {
-          const lastModalShown = localStorage.getItem('kieki_createAccountModal_lastShown');
-          const thirtyMinutesAgo = Date.now() - (30 * 60 * 1000);
-          
-          // Show modal only if cooldown period has passed
-          if (!lastModalShown || parseInt(lastModalShown) < thirtyMinutesAgo) {
-            setPendingDownload({ url: data.downloadUrl, filename: data.filename });
-            setShowCreateAccountModal(true);
-            localStorage.setItem('kieki_createAccountModal_lastShown', Date.now().toString());
-            return;
-          }
+          // Store pending download with photo info for post-signup processing
+          const pendingDownloadInfo = {
+            url: data.downloadUrl,
+            filename: data.filename,
+            photoId: photo.id,
+            photoTitle: photo.title,
+            eventUrl: window.location.href
+          };
+          localStorage.setItem('kieki_pending_download', JSON.stringify(pendingDownloadInfo));
+          setPendingDownload({ url: data.downloadUrl, filename: data.filename });
+          setShowCreateAccountModal(true);
+          return;
         }
         
-        // Proceed with download for authenticated users or during cooldown period
+        // Proceed with download for authenticated users
         await downloadFile(data.downloadUrl, data.filename);
         
         toast({
@@ -379,18 +381,7 @@ export default function EventDetail() {
     }
   };
 
-  const handleProceedWithoutAccount = async () => {
-    if (pendingDownload) {
-      await downloadFile(pendingDownload.url, pendingDownload.filename);
-      setPendingDownload(null);
-      toast({
-        title: "Download Started",
-        description: "Your free photo is downloading",
-        variant: "success"
-      });
-    }
-    setShowCreateAccountModal(false);
-  };
+
 
   const cartTotal = cart.reduce((sum, photo) => sum + parseFloat(photo.price), 0);
 
@@ -800,7 +791,6 @@ export default function EventDetail() {
       <CreateAccountModal
         isOpen={showCreateAccountModal}
         onOpenChange={setShowCreateAccountModal}
-        onProceedWithoutAccount={handleProceedWithoutAccount}
       />
     </div>
   );

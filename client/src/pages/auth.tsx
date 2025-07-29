@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,45 @@ export default function Auth() {
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
+  // Download helper function for automatic downloads after registration
+  const downloadFile = async (url: string, filename: string) => {
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { 'Cache-Control': 'no-cache' }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status}`);
+      }
+      
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (error) {
+      console.error('Download error:', error);
+      // Fallback to direct link
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
   // Get redirect URL from query parameters
   const getRedirectUrl = () => {
     const params = new URLSearchParams(window.location.search);
@@ -29,7 +68,14 @@ export default function Auth() {
       return redirect;
     }
     
-    return '/';
+    // Check for stored redirect URL for signup flow with downloads
+    const storedRedirect = localStorage.getItem('kieki_signup_redirect');
+    if (storedRedirect) {
+      localStorage.removeItem('kieki_signup_redirect');
+      return storedRedirect;
+    }
+    
+    return '/dashboard';
   };
 
   const [loginData, setLoginData] = useState({
@@ -60,6 +106,9 @@ export default function Auth() {
         description: "Successfully logged in!",
         variant: "success"
       });
+      
+      // Check for pending download after login
+      await handlePostAuthDownload();
       
       // Redirect to intended page or dashboard
       const redirectUrl = getRedirectUrl();
@@ -103,6 +152,9 @@ export default function Auth() {
         variant: "success"
       });
       
+      // Check for pending download after registration
+      await handlePostAuthDownload();
+      
       // Redirect to intended page or dashboard
       const redirectUrl = getRedirectUrl();
       setLocation(redirectUrl);
@@ -117,8 +169,38 @@ export default function Auth() {
     }
   };
 
-  // Check if coming from collaboration invite
+  // Handle pending download after authentication
+  const handlePostAuthDownload = async () => {
+    const pendingDownloadStr = localStorage.getItem('kieki_pending_download');
+    if (pendingDownloadStr) {
+      try {
+        const pendingDownload = JSON.parse(pendingDownloadStr);
+        await downloadFile(pendingDownload.url, pendingDownload.filename);
+        
+        toast({
+          title: "Download Started",
+          description: `${pendingDownload.photoTitle || 'Your free photo'} is downloading`,
+          variant: "success"
+        });
+        
+        // Clear the pending download
+        localStorage.removeItem('kieki_pending_download');
+      } catch (error) {
+        console.error('Error processing pending download:', error);
+      }
+    }
+  };
+
+  // Check if coming from collaboration invite or signup flow
   const isFromCollaborationInvite = window.location.search.includes('accept-invite');
+  const isSignupRedirect = window.location.search.includes('redirect=true');
+  
+  // Check for default tab based on URL parameters
+  const getDefaultTab = () => {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    return mode === 'signup' ? 'register' : 'login';
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
@@ -133,6 +215,11 @@ export default function Auth() {
                 <p className="font-semibold text-[#F39C12]">Collaboration Invitation</p>
                 <p className="text-[#2C3E50] mt-1">Please sign in with the email address that received the invitation</p>
               </div>
+            ) : isSignupRedirect ? (
+              <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg text-sm">
+                <p className="font-semibold text-green-600">Free Download Pending</p>
+                <p className="text-[#2C3E50] mt-1">Create your account to automatically download your free photo</p>
+              </div>
             ) : (
               "Sign in to your account or create a new one"
             )}
@@ -140,7 +227,7 @@ export default function Auth() {
         </CardHeader>
 
         <CardContent>
-          <Tabs defaultValue="login" className="space-y-4">
+          <Tabs defaultValue={getDefaultTab()} className="space-y-4">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Sign In</TabsTrigger>
               <TabsTrigger value="register">Sign Up</TabsTrigger>
