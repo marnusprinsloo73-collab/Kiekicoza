@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SchoolOnboarding } from "@/components/school-onboarding";
-import { SchoolDashboard } from "@/components/school-dashboard";
+import { SchoolDashboard } from "@/components/school-dashboard-enhanced";
 import { School, User, ArrowLeft } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -48,10 +48,10 @@ export default function SchoolSetupTest() {
             <Card>
               <CardHeader className="text-center">
                 <CardTitle className="text-3xl text-[#2C3E50]">
-                  Phase 1: School Account Features
+                  School Account System - Phase 1 & 2 Complete
                 </CardTitle>
                 <p className="text-[#6C757D] text-lg mt-2">
-                  Test the enhanced school onboarding process with email verification and hero image uploads
+                  Test the comprehensive school management system with enhanced onboarding, admin dashboard, and multi-admin support
                 </p>
               </CardHeader>
               <CardContent>
@@ -76,7 +76,7 @@ export default function SchoolSetupTest() {
                         <div className="flex items-center text-sm text-[#6C757D]">
                           ✅ Step 2: Hero image uploads (up to 10)
                         </div>
-                        <div className="flex items-center text-sm text-[#6757D]">
+                        <div className="flex items-center text-sm text-[#6C757D]">
                           ✅ Step 3: Page customization with colors
                         </div>
                         <div className="flex items-center text-sm text-[#6C757D]">
@@ -113,16 +113,19 @@ export default function SchoolSetupTest() {
                           ✅ Profile completion tracking
                         </div>
                         <div className="flex items-center text-sm text-[#6C757D]">
-                          ✅ Quick action buttons
+                          ✅ Analytics dashboard with event tracking
                         </div>
                         <div className="flex items-center text-sm text-[#6C757D]">
-                          ✅ Event management overview
+                          ✅ Photo approval workflow management
                         </div>
                         <div className="flex items-center text-sm text-[#6C757D]">
-                          ✅ School page status tracking
+                          ✅ Multi-admin support with role permissions
                         </div>
                         <div className="flex items-center text-sm text-[#6C757D]">
-                          ✅ Email verification status
+                          ✅ Admin invitation system with email notifications
+                        </div>
+                        <div className="flex items-center text-sm text-[#6C757D]">
+                          ✅ Activity logging for all admin actions
                         </div>
                       </div>
                       
@@ -136,40 +139,55 @@ export default function SchoolSetupTest() {
                   </Card>
                 </div>
 
-                {/* Phase 1 Feature Summary */}
+                {/* Phase 1 & 2 Feature Summary */}
                 <Card className="mt-8 bg-green-50 border-green-200">
                   <CardHeader>
                     <CardTitle className="text-xl text-green-800">
-                      🎉 Phase 1 Implementation Complete
+                      🎉 Phase 1 & 2 Implementation Complete
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <div>
-                        <h4 className="font-semibold text-green-800 mb-2">Guided Onboarding Process</h4>
+                        <h4 className="font-semibold text-green-800 mb-2">Phase 1: Complete Account Setup</h4>
                         <ul className="text-sm text-green-700 space-y-1">
                           <li>• Step-by-step profile completion wizard</li>
                           <li>• Progress tracking with completion percentage</li>
-                          <li>• Required vs. optional fields clearly marked</li>
                           <li>• Email verification for school accounts</li>
+                          <li>• Hero image upload (up to 10 rotating images)</li>
+                          <li>• Custom school colors and branding</li>
+                          <li>• About section and contact management</li>
                         </ul>
                       </div>
                       
                       <div>
-                        <h4 className="font-semibold text-green-800 mb-2">School Page Customization</h4>
+                        <h4 className="font-semibold text-green-800 mb-2">Phase 2: Enhanced Management</h4>
                         <ul className="text-sm text-green-700 space-y-1">
-                          <li>• Hero image upload (up to 10 rotating images)</li>
-                          <li>• Custom school colors and branding</li>
-                          <li>• About section editing</li>
-                          <li>• Contact information management</li>
+                          <li>• Administrative dashboard with analytics</li>
+                          <li>• Multi-admin support with role permissions</li>
+                          <li>• Admin invitation system via email</li>
+                          <li>• Photo approval workflow management</li>
+                          <li>• Activity logging for admin actions</li>
+                          <li>• Event management tools</li>
+                        </ul>
+                      </div>
+                      
+                      <div>
+                        <h4 className="font-semibold text-green-800 mb-2">Role-Based Permissions</h4>
+                        <ul className="text-sm text-green-700 space-y-1">
+                          <li>• <strong>Admin:</strong> Full access to events and photos</li>
+                          <li>• <strong>Editor:</strong> Content editing and photo approval</li>
+                          <li>• <strong>Viewer:</strong> Read-only analytics access</li>
+                          <li>• Secure invitation and removal system</li>
+                          <li>• Comprehensive activity tracking</li>
                         </ul>
                       </div>
                     </div>
                     
                     <div className="mt-4 p-3 bg-white rounded-lg border border-green-200">
                       <p className="text-sm text-green-700">
-                        <strong>Ready for Phase 2:</strong> Enhanced School Management with multi-admin support, 
-                        analytics dashboard, and parent communication tools.
+                        <strong>Ready for Phase 3:</strong> Parent/Student Features with download codes, 
+                        family galleries, and enhanced communication tools.
                       </p>
                     </div>
                   </CardContent>

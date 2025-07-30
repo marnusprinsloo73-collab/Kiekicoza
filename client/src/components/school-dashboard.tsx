@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SchoolOnboarding } from "./school-onboarding";
+import { SchoolAdminDashboard } from "./school-admin-dashboard";
 import { 
   School, 
   Users, 
@@ -15,7 +17,8 @@ import {
   Camera,
   CheckCircle,
   AlertCircle,
-  ArrowRight
+  ArrowRight,
+  Shield
 } from "lucide-react";
 
 interface SchoolDashboardProps {
@@ -24,6 +27,7 @@ interface SchoolDashboardProps {
 
 export function SchoolDashboard({ user }: SchoolDashboardProps) {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
 
   // Get school profile data
   const { data: schoolProfile, isLoading } = useQuery({
@@ -112,6 +116,49 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
           </div>
         </div>
       </div>
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-8">
+            <TabsTrigger value="overview" className="flex items-center">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              School Overview
+            </TabsTrigger>
+            <TabsTrigger value="admin" className="flex items-center">
+              <Shield className="h-4 w-4 mr-2" />
+              Admin Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center">
+              <Settings className="h-4 w-4 mr-2" />
+              School Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">{/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-[#6C757D]">Total Events</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-[#2C3E50]">{events?.length || 0}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-[#6C757D]">Active Events</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-[#F39C12]">{activeEvents.length}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-[#6C757D]">Upcoming Events</CardTitle>
+            </CardHeader>
+            <CardContent>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Quick Stats */}
