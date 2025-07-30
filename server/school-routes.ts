@@ -117,4 +117,36 @@ export function registerSchoolRoutes(app: Express) {
       res.status(500).json({ error: "Failed to fetch school profile" });
     }
   });
+
+  // Setup or update school page customization
+  app.post('/api/schools/page-setup', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const { heroTitle, heroSubtitle, aboutContent, primaryColor, secondaryColor } = req.body;
+
+      // Get school record
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      // Update or create school page
+      const page = await schoolService.updateSchoolPage(school.id, {
+        heroTitle: heroTitle || `Welcome to ${school.schoolName}`,
+        heroSubtitle: heroSubtitle || "Capturing memories, creating lasting moments",
+        aboutContent: aboutContent || `${school.schoolName} is committed to providing exceptional educational experiences and memorable moments for our students.`,
+        primaryColor: primaryColor || "#f97316",
+        secondaryColor: secondaryColor || "#1e3a8a",
+        lastEditedBy: userId
+      });
+
+      res.json(page);
+    } catch (error) {
+      console.error("Error setting up school page:", error);
+      res.status(500).json({ error: "Failed to setup school page" });
+    }
+  });
 }

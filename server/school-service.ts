@@ -101,6 +101,44 @@ export class SchoolService {
   }
 
   /**
+   * Update or create school page
+   */
+  async updateSchoolPage(schoolId: number, updates: any): Promise<any> {
+    try {
+      // Check if page exists
+      const existingPage = await db.query.schoolPages.findFirst({
+        where: eq(schoolPages.schoolId, schoolId)
+      });
+
+      if (existingPage) {
+        // Update existing page
+        const [updatedPage] = await db
+          .update(schoolPages)
+          .set({
+            ...updates,
+            updatedAt: new Date()
+          })
+          .where(eq(schoolPages.schoolId, schoolId))
+          .returning();
+        return updatedPage;
+      } else {
+        // Create new page
+        const [newPage] = await db
+          .insert(schoolPages)
+          .values({
+            schoolId,
+            ...updates
+          })
+          .returning();
+        return newPage;
+      }
+    } catch (error) {
+      console.error("Error updating school page:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Create initial school page
    */
   private async createInitialSchoolPage(schoolId: number): Promise<void> {
