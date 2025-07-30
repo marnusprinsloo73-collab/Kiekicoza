@@ -1,0 +1,67 @@
+client:536 WebSocket connection to 'wss://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/?token=6RW8lCyiOEA4' failed: Error during WebSocket handshake: Unexpected response code: 400
+client:536 Uncaught (in promise) DOMException: Failed to construct 'WebSocket': The URL 'wss://localhost:undefined/?token=6RW8lCyiOEA4' is invalid.
+    at setupWebSocket (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/@vite/client:536:19)
+    at fallback (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/@vite/client:509:16)
+    at WebSocket.<anonymous> (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/@vite/client:555:7)
+chunk-RPCDYKBN.js?v=100734d9:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+chunk-RPCDYKBN.js?v=390e0efd:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+pwa.ts:61 Registering Service Worker...
+service-worker.ts:29 Registering Service Worker...
+2
+chunk-QCHXOAYK.js?v=390e0efd:136 Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+chunk-QCHXOAYK.js?v=390e0efd:1066 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=390e0efd:1066:29)
+    at AuthProvider (use-auth.tsx:25:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=100734d9:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=100734d9:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=100734d9:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-RPCDYKBN.js?v=100734d9:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-RPCDYKBN.js?v=100734d9:3699:24)
+    at invokeGuardedCallback (chunk-RPCDYKBN.js?v=100734d9:3733:39)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=100734d9:19765:15)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=100734d9:19198:20)
+2
+chunk-QCHXOAYK.js?v=390e0efd:136 Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+chunk-QCHXOAYK.js?v=390e0efd:1066 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=390e0efd:1066:29)
+    at AuthProvider (use-auth.tsx:25:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=100734d9:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=100734d9:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=100734d9:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-RPCDYKBN.js?v=100734d9:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-RPCDYKBN.js?v=100734d9:3699:24)
+    at invokeGuardedCallback (chunk-RPCDYKBN.js?v=100734d9:3733:39)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=100734d9:19765:15)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=100734d9:19198:20)
+chunk-RPCDYKBN.js?v=100734d9:14032 The above error occurred in the <AuthProvider> component:
+
+    at AuthProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/src/hooks/use-auth.tsx:20:32)
+    at QueryClientProvider (https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.d…rkspace/node_modules/.vite/deps/@tanstack_react-query.js?v=100734d9:2805:3)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+chunk-RPCDYKBN.js?v=100734d9:19413 Uncaught TypeError: Cannot read properties of null (reading 'useState')
+    at useState (chunk-QCHXOAYK.js?v=390e0efd:1066:29)
+    at AuthProvider (use-auth.tsx:25:27)
+    at renderWithHooks (chunk-RPCDYKBN.js?v=100734d9:11548:26)
+    at mountIndeterminateComponent (chunk-RPCDYKBN.js?v=100734d9:14926:21)
+    at beginWork (chunk-RPCDYKBN.js?v=100734d9:15914:22)
+    at beginWork$1 (chunk-RPCDYKBN.js?v=100734d9:19753:22)
+    at performUnitOfWork (chunk-RPCDYKBN.js?v=100734d9:19198:20)
+    at workLoopSync (chunk-RPCDYKBN.js?v=100734d9:19137:13)
+    at renderRootSync (chunk-RPCDYKBN.js?v=100734d9:19116:15)
+    at recoverFromConcurrentError (chunk-RPCDYKBN.js?v=100734d9:18736:28)
+pwa.ts:74 Service Worker registered successfully: 
+ServiceWorkerRegistration
+service-worker.ts:42 Service Worker registered successfully: https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/
+﻿
+
