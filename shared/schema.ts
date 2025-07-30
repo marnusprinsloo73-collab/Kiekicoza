@@ -793,3 +793,20 @@ export type InsertSchoolAdmin = z.infer<typeof insertSchoolAdminSchema>;
 
 export type SchoolPage = typeof schoolPages.$inferSelect;
 export type InsertSchoolPage = z.infer<typeof insertSchoolPageSchema>;
+
+// Parent notification preferences  
+export const parentNotifications = pgTable("parent_notifications", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  newPhotos: boolean("new_photos").default(true).notNull(),
+  newEvents: boolean("new_events").default(true).notNull(),
+  eventReminders: boolean("event_reminders").default(true).notNull(),
+  weeklyDigest: boolean("weekly_digest").default(false).notNull(),
+  schoolUpdates: boolean("school_updates").default(true).notNull(),
+  frequency: text("frequency").default("immediate").notNull(), // "immediate", "daily", "weekly"
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type ParentNotification = typeof parentNotifications.$inferSelect;
