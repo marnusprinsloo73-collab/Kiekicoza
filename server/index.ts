@@ -181,15 +181,18 @@ app.use((req, res, next) => {
     res.sendFile('manifest.json', { root: 'public' });
   });
   
+  // Register school routes FIRST to avoid conflicts
+  registerSchoolRoutes(app);
+  registerSchoolAdminRoutes(app);
+  registerParentNotificationRoutes(app);
+  registerEventProtectionRoutes(app);
+  
+  // Register main routes after school routes
   const server = await registerRoutes(app);
   
   // Register additional route modules
   registerPhotographerRoutes(app);
   registerPhotographerProfileRoutes(app);
-  registerSchoolRoutes(app);
-  registerSchoolAdminRoutes(app);
-  registerParentNotificationRoutes(app);
-  registerEventProtectionRoutes(app);
 
   // Initialize email service and test connection
   await emailService.testConnection();

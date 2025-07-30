@@ -3232,8 +3232,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // School API Routes
-  // Get all schools
+  // School API Routes - MOVED TO school-routes.ts
+  // Commented out to avoid conflicts with school-routes.ts
+  /*
   app.get("/api/schools", async (req, res) => {
     try {
       const schools = await storage.getAllSchools();
@@ -3243,6 +3244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to fetch schools" });
     }
   });
+  */
 
   // Create school account
   app.post("/api/schools", async (req, res) => {
@@ -3275,7 +3277,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get school by code (for public school pages)
+  // Get school by code (for public school pages) - MOVED TO school-routes.ts  
+  // Commented out to avoid conflicts with school-routes.ts
+  /*
   app.get("/api/schools/:schoolCode", async (req, res) => {
     try {
       const { schoolCode } = req.params;
@@ -3303,6 +3307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to fetch school page" });
     }
   });
+  */
 
   // Update school (requires school owner or admin)
   app.put("/api/schools/:id", requireAuth, async (req, res) => {

@@ -11,19 +11,51 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
-function requireSchoolAdmin(req: any, res: any, next: any) {
+async function requireSchoolAdmin(req: any, res: any, next: any) {
+  console.log('requireSchoolAdmin middleware called for:', req.path, 'User ID:', req.session.userId);
+  
   if (!req.session.userId) {
+    console.log('No user ID in session');
     return res.status(401).json({ error: "Authentication required" });
   }
   
-  if (req.session.userRole !== "school" && req.session.userRole !== "admin") {
-    return res.status(403).json({ error: "School admin access required" });
+  try {
+    // Get user data to check role
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, req.session.userId),
+      columns: { role: true, email: true }
+    });
+    
+    console.log('User found:', user);
+    
+    if (!user) {
+      console.log('User not found in database');
+      return res.status(401).json({ error: "User not found" });
+    }
+    
+    // Allow school, admin, or super admin users
+    const allowedRoles = ['school', 'admin'];
+    const isSuperAdmin = user.role === 'admin' && ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(user.email);
+    
+    console.log('User role check:', user.role, 'Allowed:', allowedRoles.includes(user.role), 'Super admin:', isSuperAdmin);
+    
+    if (!allowedRoles.includes(user.role) && !isSuperAdmin) {
+      console.log('Access denied for user role:', user.role);
+      return res.status(403).json({ error: "School admin access required" });
+    }
+    
+    // Store user data in request for later use
+    req.user = user;
+    console.log('Middleware passed, continuing to route handler');
+    next();
+  } catch (error) {
+    console.error("Error checking school admin access:", error);
+    return res.status(500).json({ error: "Authorization error" });
   }
-  
-  next();
 }
 
 export function registerSchoolRoutes(app: Express) {
+  console.log('Registering school routes...');
   
   // Get all active schools for dropdown
   app.get('/api/schools', async (req, res) => {
@@ -36,10 +68,46 @@ export function registerSchoolRoutes(app: Express) {
     }
   });
 
-  // Get school by code for public page
+  // Get current user's school profile - MUST BE BEFORE dynamic routes
+  app.get('/api/schools/my-profile', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      console.log(`Getting school profile for user ID: ${userId}`);
+      
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      console.log(`School found:`, school ? 'Yes' : 'No');
+
+      if (!school) {
+        // Return empty profile for new schools to allow onboarding to start
+        console.log('Returning empty profile for new school account');
+        return res.json({
+          schoolName: "",
+          description: "",
+          phoneNumber: "",
+          address: "",
+          website: "",
+          establishedYear: null,
+          studentCount: null,
+          completionPercentage: 0,
+          isActive: false
+        });
+      }
+
+      res.json(school);
+    } catch (error) {
+      console.error("Error fetching school profile:", error);
+      res.status(500).json({ error: "Failed to fetch school profile" });
+    }
+  });
+
+  // Get school by code for public page - MUST BE AFTER specific routes
   app.get('/api/schools/:code', async (req, res) => {
     try {
       const { code } = req.params;
+      console.log('Getting school by code:', code);
       
       const school = await db.query.schools.findFirst({
         where: eq(schools.schoolCode, code)
@@ -60,63 +128,85 @@ export function registerSchoolRoutes(app: Express) {
   app.post('/api/schools/profile', requireSchoolAdmin, async (req: any, res) => {
     try {
       const userId = req.session.userId;
-      const { schoolName, description, phoneNumber, address, website } = req.body;
+      const { schoolName, description, phoneNumber, address, website, establishedYear, studentCount } = req.body;
 
-      if (!schoolName) {
+      if (!schoolName || !schoolName.trim()) {
         return res.status(400).json({ error: "School name is required" });
       }
 
-      // Get or create school record
-      let school = await schoolService.getOrCreateSchoolRecord(userId, schoolName);
-      
-      if (!school) {
-        return res.status(500).json({ error: "Failed to create school record" });
-      }
+      // Calculate completion percentage
+      const requiredFields = [schoolName, description, phoneNumber, address].filter(Boolean);
+      const optionalFields = [website, establishedYear, studentCount].filter(Boolean);
+      const completionPercentage = Math.round(
+        ((requiredFields.length * 20) + (optionalFields.length * 10)) / 1
+      );
 
-      // Update school information
-      const updated = await schoolService.updateSchool(userId, {
-        description,
-        phoneNumber,
-        address,
-        website,
-        completionPercentage: 75 // More complete profile
-      });
-
-      if (!updated) {
-        return res.status(500).json({ error: "Failed to update school" });
-      }
-
-      // Get updated school record
-      school = await db.query.schools.findFirst({
+      // Check if school exists
+      let school = await db.query.schools.findFirst({
         where: eq(schools.userId, userId)
       });
 
-      res.json(school);
+      if (school) {
+        // Update existing school
+        const [updatedSchool] = await db.update(schools)
+          .set({
+            schoolName: schoolName.trim(),
+            description: description?.trim() || null,
+            phoneNumber: phoneNumber?.trim() || null,
+            address: address?.trim() || null,
+            website: website?.trim() || null,
+            establishedYear: establishedYear ? parseInt(establishedYear) : null,
+            studentCount: studentCount ? parseInt(studentCount) : null,
+            completionPercentage,
+            isActive: completionPercentage >= 80,
+            updatedAt: new Date()
+          })
+          .where(eq(schools.userId, userId))
+          .returning();
+
+        res.json(updatedSchool);
+      } else {
+        // Create new school record
+        const schoolCode = schoolName.trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, '')
+          .replace(/\s+/g, '-')
+          .substring(0, 50);
+
+        // Get user email for school record
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, userId),
+          columns: { email: true }
+        });
+
+        if (!user) {
+          return res.status(404).json({ error: "User not found" });
+        }
+
+        const [newSchool] = await db.insert(schools).values({
+          userId: userId,
+          schoolName: schoolName.trim(),
+          schoolCode,
+          email: user.email,
+          description: description?.trim() || null,
+          phoneNumber: phoneNumber?.trim() || null,
+          address: address?.trim() || null,
+          website: website?.trim() || null,
+          establishedYear: establishedYear ? parseInt(establishedYear) : null,
+          studentCount: studentCount ? parseInt(studentCount) : null,
+          completionPercentage,
+          isActive: completionPercentage >= 80
+        }).returning();
+
+        res.json(newSchool);
+      }
     } catch (error) {
       console.error("Error updating school profile:", error);
       res.status(500).json({ error: "Failed to update school profile" });
     }
   });
 
-  // Get current user's school profile
-  app.get('/api/schools/my-profile', requireSchoolAdmin, async (req: any, res) => {
-    try {
-      const userId = req.session.userId;
-      
-      const school = await db.query.schools.findFirst({
-        where: eq(schools.userId, userId)
-      });
-
-      if (!school) {
-        return res.status(404).json({ error: "School profile not found" });
-      }
-
-      res.json(school);
-    } catch (error) {
-      console.error("Error fetching school profile:", error);
-      res.status(500).json({ error: "Failed to fetch school profile" });
-    }
-  });
+  // Duplicate route removed - moved to top of file before dynamic routes
 
   // Setup or update school page customization
   app.post('/api/schools/page-setup', requireSchoolAdmin, async (req: any, res) => {
