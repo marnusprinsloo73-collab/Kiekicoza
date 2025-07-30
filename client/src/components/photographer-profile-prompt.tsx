@@ -80,11 +80,14 @@ export function PhotographerProfilePrompt({
   const completionPercentage = Math.round((completedSteps / totalSteps) * 100);
 
   const handleStepClick = (step: any) => {
-    if (step.onboardingStep) {
-      setLocation(`/photographer-onboarding?step=${step.onboardingStep}`);
-    } else {
-      setLocation("/photographer-onboarding");
-    }
+    // Add a small delay to prevent conflicting navigation events
+    setTimeout(() => {
+      if (step.onboardingStep) {
+        setLocation(`/photographer-onboarding?step=${step.onboardingStep}`);
+      } else {
+        setLocation("/photographer-onboarding");
+      }
+    }, 100);
   };
 
   return (

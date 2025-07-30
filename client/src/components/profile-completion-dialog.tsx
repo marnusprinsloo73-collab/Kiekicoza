@@ -128,35 +128,38 @@ export function ProfileCompletionDialog({
   const handleStepClick = (step: ProfileCompletionStep) => {
     setIsOpen(false);
     
-    // Navigate to specific onboarding step based on the step type
-    switch (step.id) {
-      case 'personal-info':
-        setLocation("/photographer-onboarding?step=1");
-        break;
-      case 'bio-specialties':
-        setLocation("/photographer-onboarding?step=2");
-        break;
-      case 'profile-images':
-        setLocation("/photographer-onboarding?step=3");
-        break;
-      case 'location-contact':
-        setLocation("/photographer-onboarding?step=4");
-        break;
-      case 'banking-info':
-        setLocation("/photographer-onboarding?step=5");
-        break;
-      case 'terms-acceptance':
-        setLocation("/photographer-onboarding?step=5");
-        break;
-      case 'business-details':
-        setLocation("/photographer-onboarding?step=2");
-        break;
-      case 'social-media':
-        setLocation("/photographer-onboarding?step=3");
-        break;
-      default:
-        setLocation("/photographer-onboarding");
-    }
+    // Add a small delay to prevent conflicting navigation events
+    setTimeout(() => {
+      // Navigate to specific onboarding step based on the step type
+      switch (step.id) {
+        case 'personal-info':
+          setLocation("/photographer-onboarding?step=1");
+          break;
+        case 'bio-specialties':
+          setLocation("/photographer-onboarding?step=2");
+          break;
+        case 'profile-images':
+          setLocation("/photographer-onboarding?step=3");
+          break;
+        case 'location-contact':
+          setLocation("/photographer-onboarding?step=4");
+          break;
+        case 'banking-info':
+          setLocation("/photographer-onboarding?step=5");
+          break;
+        case 'terms-acceptance':
+          setLocation("/photographer-onboarding?step=5");
+          break;
+        case 'business-details':
+          setLocation("/photographer-onboarding?step=2");
+          break;
+        case 'social-media':
+          setLocation("/photographer-onboarding?step=3");
+          break;
+        default:
+          setLocation("/photographer-onboarding");
+      }
+    }, 100);
   };
 
   const getStepStatus = (step: ProfileCompletionStep) => {

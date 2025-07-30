@@ -150,7 +150,11 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
               <div className="flex flex-col gap-2">
                 <Button 
                   variant="outline"
-                  onClick={() => setLocation("/photographer-onboarding")}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setLocation("/photographer-onboarding");
+                  }}
                   className="mb-2"
                 >
                   <Edit className="w-4 h-4 mr-2" />
@@ -200,7 +204,11 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
             <Button 
               variant="outline" 
               size="sm"
-              onClick={() => setLocation(`/photographer/${userId}`)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setLocation(`/photographer/${userId}`);
+              }}
             >
               <ExternalLink className="w-4 h-4 mr-2" />
               View Public Page
@@ -284,7 +292,11 @@ function PhotographerProfileTab({ userId }: { userId: number }) {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => window.open(WhatsAppService.generateChatUrl(photographerProfile.whatsappNumber || '', 'Hi! I found your profile on Kieki and would like to discuss photography services.'), '_blank')}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.open(WhatsAppService.generateChatUrl(photographerProfile.whatsappNumber || '', 'Hi! I found your profile on Kieki and would like to discuss photography services.'), '_blank');
+                    }}
                   >
                     <MessageCircle className="w-4 h-4 mr-2" />
                     WhatsApp
@@ -409,7 +421,10 @@ export default function Dashboard() {
     if (user) {
       localStorage.setItem(`profile_prompt_${user.id}`, 'dismissed');
     }
-    setLocation('/photographer-onboarding');
+    // Add a small delay to prevent navigation conflicts
+    setTimeout(() => {
+      setLocation('/photographer-onboarding');
+    }, 100);
   };
 
   const handleProfilePromptDismiss = () => {
