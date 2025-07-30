@@ -708,12 +708,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Parallel queries for better performance
-      const [events, orders] = await Promise.all([
-        storage.getUserEvents(userId),
-        storage.getUserOrders(user.email)
-      ]);
-
+      // Get user's events
+      const events = await storage.getUserEvents(userId);
       const totalEvents = events.length;
       
       // Calculate total photos with parallel queries
@@ -721,15 +717,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const eventPhotos = await Promise.all(photoCountPromises);
       const totalPhotos = eventPhotos.reduce((sum, photos) => sum + photos.length, 0);
 
-      // Calculate sales stats
-      const photosSold = orders.reduce((total, order) => total + order.photoIds.length, 0);
-      const revenue = orders.reduce((total, order) => total + parseFloat(order.total), 0);
+      // Get actual photographer sales data from photographerSales table
+      const salesStats = await db
+        .select({
+          totalSales: sql<number>`COUNT(*)`,
+          totalRevenue: sql<number>`COALESCE(SUM(${photographerSales.saleAmount}), 0)`,
+          photographerEarnings: sql<number>`COALESCE(SUM(${photographerSales.photographerEarnings}), 0)`
+        })
+        .from(photographerSales)
+        .where(eq(photographerSales.photographerId, userId));
+
+      const salesData = salesStats[0] || { totalSales: 0, totalRevenue: 0, photographerEarnings: 0 };
 
       const stats = {
         totalEvents,
         totalPhotos,
-        photosSold,
-        revenue
+        photosSold: Number(salesData.totalSales) || 0,
+        revenue: Number(salesData.photographerEarnings) || 0 // Show photographer earnings, not total revenue
       };
 
       res.json(stats);
