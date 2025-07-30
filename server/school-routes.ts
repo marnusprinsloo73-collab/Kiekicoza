@@ -149,4 +149,62 @@ export function registerSchoolRoutes(app: Express) {
       res.status(500).json({ error: "Failed to setup school page" });
     }
   });
+
+  // Send email verification for school account
+  app.post('/api/schools/send-verification', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      
+      // Get user email
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId)
+      });
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // For now, simulate email verification being sent
+      // In production, this would send actual verification email
+      console.log(`Verification email would be sent to: ${user.email}`);
+      
+      res.json({ message: "Verification email sent successfully" });
+    } catch (error) {
+      console.error("Error sending verification email:", error);
+      res.status(500).json({ error: "Failed to send verification email" });
+    }
+  });
+
+  // Upload hero image for school page
+  app.post('/api/schools/upload-hero-image', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      // This endpoint would handle file upload to cloud storage
+      // For now, return mock response structure
+      const mockImage = {
+        url: "https://via.placeholder.com/800x450?text=Hero+Image",
+        key: `hero-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      };
+      
+      res.json(mockImage);
+    } catch (error) {
+      console.error("Error uploading hero image:", error);
+      res.status(500).json({ error: "Failed to upload hero image" });
+    }
+  });
+
+  // Verify email token (would be called from email link)
+  app.get('/api/schools/verify-email/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      // In production, this would verify the token and update user's email verification status
+      console.log(`Email verification token received: ${token}`);
+      
+      // For demonstration, redirect to success page
+      res.redirect('/auth?verified=true');
+    } catch (error) {
+      console.error("Error verifying email:", error);
+      res.redirect('/auth?verified=false');
+    }
+  });
 }

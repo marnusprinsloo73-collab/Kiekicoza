@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, School, Upload, Camera, Settings, Users } from "lucide-react";
+import { CheckCircle, School, Upload, Camera, Settings, Users, Mail, X, Plus, AlertCircle } from "lucide-react";
 
 interface SchoolOnboardingProps {
   onComplete?: () => void;
@@ -36,6 +37,11 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
     primaryColor: "#f97316",
     secondaryColor: "#1e3a8a"
   });
+
+  const [heroImages, setHeroImages] = useState<Array<{url: string, key: string, caption: string, order: number}>>([]);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Get existing school profile
   const { data: existingProfile } = useQuery({
@@ -127,9 +133,85 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
     }
   });
 
+  // Send email verification
+  const sendVerificationMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/schools/send-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to send verification email');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      setVerificationSent(true);
+      toast({
+        title: "Verification Email Sent",
+        description: "Please check your email and click the verification link.",
+        duration: 6000,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  });
+
+  // Upload hero image
+  const uploadHeroImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('heroImage', file);
+      
+      const response = await fetch('/api/schools/upload-hero-image', {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to upload hero image');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const newImage = {
+        url: data.url,
+        key: data.key,
+        caption: "",
+        order: heroImages.length
+      };
+      setHeroImages([...heroImages, newImage]);
+      
+      toast({
+        title: "Image Uploaded",
+        description: "Hero image uploaded successfully!",
+        duration: 4000,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload Failed",
+        description: error.message,
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  });
+
   // Customize school page
   const customizePageMutation = useMutation({
-    mutationFn: async (data: typeof pageCustomization) => {
+    mutationFn: async (data: typeof pageCustomization & { heroImages: typeof heroImages }) => {
       const response = await fetch('/api/schools/page-setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,14 +248,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
     {
       id: 1,
       title: "School Profile",
-      description: "Basic information about your school",
+      description: "Basic information and email verification",
       icon: School,
       required: true
     },
     {
       id: 2,
       title: "Page Customization",
-      description: "Customize your school's public page",
+      description: "Hero images, colors, and content",
       icon: Settings,
       required: false
     },
@@ -193,13 +275,53 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
 
   const handlePageCustomization = (e: React.FormEvent) => {
     e.preventDefault();
-    customizePageMutation.mutate(pageCustomization);
+    customizePageMutation.mutate({
+      ...pageCustomization,
+      heroImages
+    });
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (heroImages.length >= 10) {
+        toast({
+          title: "Upload Limit Reached",
+          description: "You can upload a maximum of 10 hero images.",
+          variant: "destructive",
+          duration: 4000,
+        });
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        toast({
+          title: "File Too Large",
+          description: "Please select an image smaller than 5MB.",
+          variant: "destructive",
+          duration: 4000,
+        });
+        return;
+      }
+
+      uploadHeroImageMutation.mutate(file);
+    }
+  };
+
+  const removeHeroImage = (index: number) => {
+    setHeroImages(heroImages.filter((_, i) => i !== index));
+  };
+
+  const updateImageCaption = (index: number, caption: string) => {
+    const updated = [...heroImages];
+    updated[index].caption = caption;
+    setHeroImages(updated);
   };
 
   const isStepComplete = (stepId: number) => {
     switch (stepId) {
       case 1:
-        return completionPercentage >= 70;
+        return completionPercentage >= 70 && isEmailVerified;
       case 2:
         return pageCustomization.heroTitle && pageCustomization.aboutContent;
       case 3:
@@ -303,35 +425,79 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
               <Progress value={completionPercentage} className="flex-1 mr-4" />
               <Badge variant="outline">{completionPercentage}% Complete</Badge>
             </div>
+
+            {/* Email Verification Status */}
+            {!isEmailVerified && (
+              <Alert className="mt-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <div className="flex items-center justify-between">
+                    <span>Email verification required to complete account setup</span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => sendVerificationMutation.mutate()}
+                      disabled={sendVerificationMutation.isPending || verificationSent}
+                      className="ml-2"
+                    >
+                      <Mail className="h-4 w-4 mr-1" />
+                      {verificationSent ? 'Email Sent' : 'Send Verification'}
+                    </Button>
+                  </div>
+                  {verificationSent && (
+                    <p className="text-sm text-[#6C757D] mt-2">
+                      Check your email and click the verification link. The page will automatically update once verified.
+                    </p>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {isEmailVerified && (
+              <Alert className="mt-4 border-green-200 bg-green-50">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-green-800">
+                  Email verified successfully! You can now complete your school profile.
+                </AlertDescription>
+              </Alert>
+            )}
           </CardHeader>
           <CardContent>
             <form onSubmit={handleProfileSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="schoolName">School Name *</Label>
+                  <Label htmlFor="schoolName" className="flex items-center">
+                    School Name <span className="text-red-500 ml-1">*</span>
+                  </Label>
                   <Input
                     id="schoolName"
                     placeholder="e.g., Westfield High School"
                     value={profileData.schoolName}
                     onChange={(e) => setProfileData({ ...profileData, schoolName: e.target.value })}
                     required
+                    className={!profileData.schoolName ? 'border-red-200 focus:border-red-400' : ''}
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="phoneNumber">Phone Number *</Label>
+                  <Label htmlFor="phoneNumber" className="flex items-center">
+                    Phone Number <span className="text-red-500 ml-1">*</span>
+                  </Label>
                   <Input
                     id="phoneNumber"
                     placeholder="e.g., +27 12 345 6789"
                     value={profileData.phoneNumber}
                     onChange={(e) => setProfileData({ ...profileData, phoneNumber: e.target.value })}
                     required
+                    className={!profileData.phoneNumber ? 'border-red-200 focus:border-red-400' : ''}
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">School Description *</Label>
+                <Label htmlFor="description" className="flex items-center">
+                  School Description <span className="text-red-500 ml-1">*</span>
+                </Label>
                 <Textarea
                   id="description"
                   placeholder="Describe your school's mission, values, and what makes it special..."
@@ -339,11 +505,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
                   onChange={(e) => setProfileData({ ...profileData, description: e.target.value })}
                   rows={4}
                   required
+                  className={!profileData.description ? 'border-red-200 focus:border-red-400' : ''}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="address">School Address *</Label>
+                <Label htmlFor="address" className="flex items-center">
+                  School Address <span className="text-red-500 ml-1">*</span>
+                </Label>
                 <Textarea
                   id="address"
                   placeholder="Full school address including city and postal code"
@@ -351,40 +520,44 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
                   onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
                   rows={2}
                   required
+                  className={!profileData.address ? 'border-red-200 focus:border-red-400' : ''}
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="website">Website (Optional)</Label>
-                  <Input
-                    id="website"
-                    placeholder="https://school-website.com"
-                    value={profileData.website}
-                    onChange={(e) => setProfileData({ ...profileData, website: e.target.value })}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="establishedYear">Established Year (Optional)</Label>
-                  <Input
-                    id="establishedYear"
-                    type="number"
-                    placeholder="e.g., 1985"
-                    value={profileData.establishedYear}
-                    onChange={(e) => setProfileData({ ...profileData, establishedYear: e.target.value })}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="studentCount">Number of Students (Optional)</Label>
-                  <Input
-                    id="studentCount"
-                    type="number"
-                    placeholder="e.g., 500"
-                    value={profileData.studentCount}
-                    onChange={(e) => setProfileData({ ...profileData, studentCount: e.target.value })}
-                  />
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-[#2C3E50] mb-3">Additional Information (Optional)</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="website" className="text-[#6C757D]">Website</Label>
+                    <Input
+                      id="website"
+                      placeholder="https://school-website.com"
+                      value={profileData.website}
+                      onChange={(e) => setProfileData({ ...profileData, website: e.target.value })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="establishedYear" className="text-[#6C757D]">Established Year</Label>
+                    <Input
+                      id="establishedYear"
+                      type="number"
+                      placeholder="e.g., 1985"
+                      value={profileData.establishedYear}
+                      onChange={(e) => setProfileData({ ...profileData, establishedYear: e.target.value })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="studentCount" className="text-[#6C757D]">Number of Students</Label>
+                    <Input
+                      id="studentCount"
+                      type="number"
+                      placeholder="e.g., 500"
+                      value={profileData.studentCount}
+                      onChange={(e) => setProfileData({ ...profileData, studentCount: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -419,11 +592,85 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
               Customize Your School Page
             </CardTitle>
             <p className="text-[#6C757D]">
-              Personalize how your school page looks to visitors and parents.
+              Add hero images, customize colors, and personalize content for your school's public page.
             </p>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handlePageCustomization} className="space-y-6">
+            <form onSubmit={handlePageCustomization} className="space-y-8">
+              
+              {/* Hero Images Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-medium">Hero Images (Up to 10)</Label>
+                  <Badge variant="outline">{heroImages.length}/10 Images</Badge>
+                </div>
+                <p className="text-sm text-[#6C757D]">
+                  Upload high-quality images that represent your school. These will rotate on your homepage hero section.
+                </p>
+                
+                {/* Image Upload Area */}
+                <div 
+                  className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#F39C12] transition-colors cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-lg font-medium text-gray-600 mb-2">Click to upload hero images</p>
+                  <p className="text-sm text-gray-500">PNG, JPG up to 5MB each</p>
+                  
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    disabled={heroImages.length >= 10}
+                  />
+                </div>
+
+                {/* Upload Progress */}
+                {uploadHeroImageMutation.isPending && (
+                  <div className="flex items-center justify-center p-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#F39C12] mr-3"></div>
+                    <span className="text-[#6C757D]">Uploading image...</span>
+                  </div>
+                )}
+
+                {/* Uploaded Images Grid */}
+                {heroImages.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {heroImages.map((image, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                          <img 
+                            src={image.url} 
+                            alt={`Hero image ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        
+                        {/* Image Caption */}
+                        <Input
+                          placeholder="Image caption (optional)"
+                          value={image.caption}
+                          onChange={(e) => updateImageCaption(index, e.target.value)}
+                          className="mt-2"
+                        />
+                        
+                        {/* Remove Button */}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => removeHeroImage(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="heroTitle">Hero Title</Label>

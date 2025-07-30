@@ -47,6 +47,7 @@ import LegalPage from "@/pages/legal";
 import NotFound from "@/pages/not-found";
 import SchoolPage from "@/pages/school-page";
 import PhotoDetail from "@/pages/photo-detail";
+import SchoolSetupTest from "@/pages/school-setup-test";
 
 function Router() {
   const { toasts, removeToast } = useMobileToast();
@@ -89,6 +90,7 @@ function Router() {
           <Route path="/price-management" component={PriceManagement} />
           <Route path="/legal" component={LegalPage} />
           <Route path="/schools/:schoolCode" component={SchoolPage} />
+          <Route path="/school-setup-test" component={SchoolSetupTest} />
           <Route component={NotFound} />
         </Switch>
       </main>
