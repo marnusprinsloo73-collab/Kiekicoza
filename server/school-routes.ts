@@ -33,8 +33,8 @@ async function requireSchoolAdmin(req: any, res: any, next: any) {
       return res.status(401).json({ error: "User not found" });
     }
     
-    // Allow school, admin, or super admin users
-    const allowedRoles = ['school', 'admin'];
+    // Allow school, school_admin, admin, or super admin users
+    const allowedRoles = ['school', 'school_admin', 'admin'];
     const isSuperAdmin = user.role === 'admin' && ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(user.email);
     
     console.log('User role check:', user.role, 'Allowed:', allowedRoles.includes(user.role), 'Super admin:', isSuperAdmin);

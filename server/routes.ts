@@ -151,8 +151,8 @@ async function requirePhotographer(req: any, res: any, next: any) {
       return res.status(401).json({ message: "User not found" });
     }
     
-    // Allow access for photographer, admin, school roles
-    const allowedRoles = ['photographer', 'admin', 'school'];
+    // Allow access for photographer, admin, school, school_admin roles
+    const allowedRoles = ['photographer', 'admin', 'school', 'school_admin'];
     const hasRoleAccess = allowedRoles.includes(user.role);
     
     // Also allow Super Admin users (specific email addresses with admin role)

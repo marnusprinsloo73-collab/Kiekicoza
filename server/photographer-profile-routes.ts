@@ -37,8 +37,8 @@ async function requirePhotographer(req: any, res: any, next: any) {
       return res.status(401).json({ error: 'User not found' });
     }
     
-    // Allow access for photographer, admin, school roles
-    const allowedRoles = ['photographer', 'admin', 'school'];
+    // Allow access for photographer, admin, school, school_admin roles
+    const allowedRoles = ['photographer', 'admin', 'school', 'school_admin'];
     const hasRoleAccess = allowedRoles.includes(user.role);
     
     // Also allow Super Admin users (specific email addresses with admin role)
@@ -81,8 +81,8 @@ export function registerPhotographerProfileRoutes(app: Express) {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Allow access for photographer, admin, school roles, or Super Admin users
-      const allowedRoles = ['photographer', 'admin', 'school'];
+      // Allow access for photographer, admin, school, school_admin roles, or Super Admin users
+      const allowedRoles = ['photographer', 'admin', 'school', 'school_admin'];
       const hasRoleAccess = allowedRoles.includes(photographer.role);
       const isSuperAdminUser = photographer.role === 'admin' && isSuperAdmin(photographer.email);
       

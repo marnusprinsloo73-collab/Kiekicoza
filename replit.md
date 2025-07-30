@@ -323,6 +323,10 @@ School accounts have full photographer privileges plus:
 - **IMPROVED**: Photo modal responsive sizing - reduced from max-w-6xl to max-w-4xl with 95vw width for optimal viewport usage
 - **OPTIMIZED**: Image grid supports up to 6 columns on ultra-wide displays for better space utilization
 - **ENHANCED**: Photo modal sidebar reduced from w-96 to w-80 to allocate more space for image display
+- **FIXED**: School account authorization issue - updated all photographer route middleware to include "school_admin" role (January 30, 2025)
+- **RESOLVED**: Dashboard Edit Profile button soft navigation issue with proper event handling and navigation delays
+- **ENHANCED**: Added school_admin role support across photographer-routes, photographer-profile-routes, collaboration-routes, and main routes
+- **TESTED**: School accounts (role: "school" and "school_admin") can now successfully access photographer profile endpoints and complete profile setup
 
 ## Project Architecture
 - **Frontend**: React 18 with PWA capabilities, Radix UI components
