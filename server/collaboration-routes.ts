@@ -141,7 +141,7 @@ export function registerCollaborationRoutes(app: Express) {
         const collaborator = await db.select().from(eventCollaborators)
           .where(and(
             eq(eventCollaborators.eventId, parseInt(eventId)),
-            eq(eventCollaborators.photographerId, inviterId)
+            eq(eventCollaborators.photographerId, inviterId!)
           )).limit(1);
 
         if (!collaborator.length) {
@@ -225,8 +225,8 @@ export function registerCollaborationRoutes(app: Express) {
         acceptUrl,
         expiresAt,
         eventDetails: {
-          description: eventData.description,
-          coverImageUrl: eventData.coverImageUrl,
+          description: eventData.description || undefined,
+          coverImageUrl: eventData.coverImageUrl || undefined,
           estimatedPhotos: 100 // Could be calculated from existing photos
         }
       };
@@ -536,7 +536,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
 
       const success = await photographerPartnershipsService.sendPartnershipRequest(
-        requesterId, 
+        requesterId!, 
         partnerEmail, 
         message
       );
@@ -548,7 +548,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
     } catch (error) {
       console.error("Error sending partnership request:", error);
-      res.status(500).json({ error: error.message || "Failed to send partnership request" });
+      res.status(500).json({ error: (error as Error).message || "Failed to send partnership request" });
     }
   });
 
@@ -565,7 +565,7 @@ export function registerCollaborationRoutes(app: Express) {
 
       const success = await photographerPartnershipsService.respondToPartnershipRequest(
         parseInt(requestId), 
-        userId, 
+        userId!, 
         response
       );
 
@@ -579,7 +579,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
     } catch (error) {
       console.error("Error responding to partnership request:", error);
-      res.status(500).json({ error: error.message || "Failed to respond to partnership request" });
+      res.status(500).json({ error: (error as Error).message || "Failed to respond to partnership request" });
     }
   });
 
@@ -587,7 +587,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.get('/api/partnerships', requirePhotographer, async (req, res) => {
     try {
       const userId = req.session.userId;
-      const partnerships = await photographerPartnershipsService.getPhotographerPartnerships(userId);
+      const partnerships = await photographerPartnershipsService.getPhotographerPartnerships(userId!);
       res.json(partnerships);
     } catch (error) {
       console.error("Error fetching partnerships:", error);
@@ -602,7 +602,7 @@ export function registerCollaborationRoutes(app: Express) {
       const { query, specialty, location } = req.query;
       
       const photographers = await photographerPartnershipsService.searchPhotographersForPartnership(
-        userId,
+        userId!,
         query as string,
         specialty as string,
         location as string
@@ -619,7 +619,7 @@ export function registerCollaborationRoutes(app: Express) {
   app.get('/api/partnerships/recommended', requirePhotographer, async (req, res) => {
     try {
       const userId = req.session.userId;
-      const recommended = await photographerPartnershipsService.getRecommendedPartners(userId);
+      const recommended = await photographerPartnershipsService.getRecommendedPartners(userId!);
       res.json(recommended);
     } catch (error) {
       console.error("Error fetching recommended partners:", error);
@@ -649,7 +649,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
 
       const success = await photographerPartnershipsService.invitePartnerToEvent(
-        inviterId,
+        inviterId!,
         partnerId,
         eventId,
         role,
@@ -664,7 +664,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
     } catch (error) {
       console.error("Error sending collaboration invite:", error);
-      res.status(500).json({ error: error.message || "Failed to send collaboration invite" });
+      res.status(500).json({ error: (error as Error).message || "Failed to send collaboration invite" });
     }
   });
 
@@ -681,7 +681,7 @@ export function registerCollaborationRoutes(app: Express) {
 
       const success = await photographerPartnershipsService.respondToCollaborationInvite(
         parseInt(inviteId),
-        userId,
+        userId!,
         response
       );
 
@@ -695,7 +695,7 @@ export function registerCollaborationRoutes(app: Express) {
       }
     } catch (error) {
       console.error("Error responding to collaboration invite:", error);
-      res.status(500).json({ error: error.message || "Failed to respond to collaboration invite" });
+      res.status(500).json({ error: (error as Error).message || "Failed to respond to collaboration invite" });
     }
   });
 
@@ -855,14 +855,14 @@ export function registerCollaborationRoutes(app: Express) {
         photoId,
         photographerId,
         orderId,
-        saleAmount: parseFloat(saleAmount),
-        commissionRate,
-        photographerEarnings,
-        platformCommission,
+        saleAmount: saleAmount,
+        commissionRate: commissionRate.toString(),
+        photographerEarnings: photographerEarnings.toString(),
+        platformCommission: platformCommission.toString(),
         eventId: photoData.eventId
       };
 
-      await db.insert(photographerSales).values(saleRecord);
+      await db.insert(photographerSales).values([saleRecord]);
 
       res.json({ 
         success: true, 
