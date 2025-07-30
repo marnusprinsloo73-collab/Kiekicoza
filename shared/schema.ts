@@ -810,3 +810,27 @@ export const parentNotifications = pgTable("parent_notifications", {
 });
 
 export type ParentNotification = typeof parentNotifications.$inferSelect;
+
+// Event protection settings for enhanced security
+export const eventProtection = pgTable("event_protection", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").references(() => events.id).notNull().unique(),
+  isProtected: boolean("is_protected").default(false).notNull(),
+  requiresPassword: boolean("requires_password").default(false).notNull(),
+  passwordHash: text("password_hash"), // Hashed password
+  allowsGuestAccess: boolean("allows_guest_access").default(true).notNull(),
+  passwordStrength: text("password_strength").default("medium").notNull(), // "weak", "medium", "strong"
+  accessLevel: text("access_level").default("public").notNull(), // "public", "restricted", "private"
+  allowedDomains: text("allowed_domains").array().default([]), // Email domains for restricted access
+  maxAttempts: integer("max_attempts").default(3).notNull(),
+  autoLockDuration: integer("auto_lock_duration").default(24).notNull(), // Hours
+  parentalConsent: boolean("parental_consent").default(false).notNull(),
+  ageVerification: boolean("age_verification").default(false).notNull(),
+  downloadRestrictions: boolean("download_restrictions").default(false).notNull(),
+  accessMessage: text("access_message"), // Custom message for protected events
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedBy: integer("updated_by").references(() => users.id), // Admin who last updated
+});
+
+export type EventProtection = typeof eventProtection.$inferSelect;

@@ -13,6 +13,7 @@ import { registerPhotographerProfileRoutes } from "./photographer-profile-routes
 import { registerSchoolRoutes } from "./school-routes";
 import { registerSchoolAdminRoutes } from "./school-admin-routes";
 import { registerParentNotificationRoutes } from "./parent-notification-routes";
+import { registerEventProtectionRoutes } from "./event-protection-routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
@@ -188,6 +189,7 @@ app.use((req, res, next) => {
   registerSchoolRoutes(app);
   registerSchoolAdminRoutes(app);
   registerParentNotificationRoutes(app);
+  registerEventProtectionRoutes(app);
 
   // Initialize email service and test connection
   await emailService.testConnection();
