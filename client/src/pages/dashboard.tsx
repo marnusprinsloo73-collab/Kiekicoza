@@ -710,10 +710,7 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {console.log('🟢 Rendering My Events section, events count:', ownEvents?.length)}
-                    {ownEvents.map((event: any) => {
-                      console.log('🟢 Rendering event card for:', event.id, event.name);
-                      return (
+                    {ownEvents.map((event: any) => (
                       <Card key={event.id} className="hover:shadow-lg transition-shadow">
                         <CardContent className="p-4 md:p-6">
                           <div className="space-y-4">
