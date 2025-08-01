@@ -64,22 +64,21 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
   };
 
   return (
-    <div data-testid="sales-report-button" style={{ border: '2px solid red', padding: '2px' }}>
+    <div data-testid="sales-report-button">
       <Button
         onClick={downloadReport}
         disabled={isDownloading}
         variant="outline"
         size="sm"
-        className="p-2 flex-shrink-0 border-blue-500 hover:bg-blue-50"
+        className="p-2 flex-shrink-0 border-[#F39C12] hover:bg-[#F39C12]/10 bg-white"
         title="Download Sales Report"
-        style={{ backgroundColor: isDownloading ? '#f0f8ff' : 'yellow' }}
       >
         {isDownloading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+          <Loader2 className="h-4 w-4 animate-spin text-[#F39C12]" />
         ) : (
-          <ScrollText className="h-4 w-4 text-red-500" />
+          <ScrollText className="h-4 w-4 text-[#F39C12]" />
         )}
-        <span className="ml-1 text-xs text-red-500">REPORT</span>
+        <span className="ml-1 text-xs text-[#F39C12] font-medium">REPORT</span>
       </Button>
     </div>
   );
