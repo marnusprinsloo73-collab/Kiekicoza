@@ -27,7 +27,7 @@ import {
   Shield,
   FileText
 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth-fixed";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { PhotographerProfile, InsertPhotographerProfile } from "@shared/schema";
