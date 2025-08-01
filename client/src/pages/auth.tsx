@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, User, Camera, GraduationCap } from "lucide-react";
 
 export default function Auth() {
   const [, setLocation] = useLocation();
@@ -315,9 +315,14 @@ export default function Auth() {
                         setCurrentStep(2);
                       }}
                     >
-                      <div>
-                        <div className="font-medium text-[#2C3E50]">Customer</div>
-                        <div className="text-sm text-[#6C757D]">Browse and purchase photos from events</div>
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-1">
+                          <User className="h-6 w-6 text-[#F39C12]" />
+                        </div>
+                        <div>
+                          <div className="font-medium text-[#2C3E50]">Customer</div>
+                          <div className="text-sm text-[#6C757D]">Browse and purchase photos from events</div>
+                        </div>
                       </div>
                     </Button>
                     
@@ -330,9 +335,14 @@ export default function Auth() {
                         setCurrentStep(2);
                       }}
                     >
-                      <div>
-                        <div className="font-medium text-[#2C3E50]">Photographer</div>
-                        <div className="text-sm text-[#6C757D]">Upload and sell photos from your events</div>
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-1">
+                          <Camera className="h-6 w-6 text-[#F39C12]" />
+                        </div>
+                        <div>
+                          <div className="font-medium text-[#2C3E50]">Photographer</div>
+                          <div className="text-sm text-[#6C757D]">Upload and sell photos from your events</div>
+                        </div>
                       </div>
                     </Button>
                     
@@ -345,9 +355,14 @@ export default function Auth() {
                         setCurrentStep(2);
                       }}
                     >
-                      <div>
-                        <div className="font-medium text-[#2C3E50]">School Account</div>
-                        <div className="text-sm text-[#6C757D]">Manage school events and photo access</div>
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-1">
+                          <GraduationCap className="h-6 w-6 text-[#F39C12]" />
+                        </div>
+                        <div>
+                          <div className="font-medium text-[#2C3E50]">School Account</div>
+                          <div className="text-sm text-[#6C757D]">Manage school events and photo access</div>
+                        </div>
                       </div>
                     </Button>
                   </div>

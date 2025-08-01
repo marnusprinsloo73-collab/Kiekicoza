@@ -80,8 +80,6 @@ export interface SchoolVerificationEmailData {
   schoolEmail: string;
   verificationUrl: string;
 }
-  expiresAt: Date;
-}
 
 export interface AbandonedCartEmailData {
   sessionId: string;
