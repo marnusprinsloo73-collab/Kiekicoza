@@ -243,9 +243,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         password: hashedPassword
       });
       
-      // Set session
+      // Set session and save it
       req.session.userId = user.id;
       req.session.userRole = user.role;
+      
+      // Save session before proceeding
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
       
       // Create photographer profile if user is a photographer
       if (user.role === 'photographer') {
@@ -320,9 +332,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
       
-      // Set session
+      // Set session and save it
       req.session.userId = user.id;
       req.session.userRole = user.role;
+      
+      // Save session before responding
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
       
       // Return user without password
       const { password: _, ...userWithoutPassword } = user;
