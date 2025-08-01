@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Folder, FolderOpen, Image, Plus, ChevronRight, Camera, User, Trash2, Edit3, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from "@/hooks/use-auth";
 import type { Folder as FolderType } from "@shared/schema";
 
 interface FolderGalleryTreeProps {

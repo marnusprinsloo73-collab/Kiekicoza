@@ -1,6 +1,16 @@
-import React from 'react';
+// Fixed AuthProvider with explicit React checks
+import * as React from 'react';
 
-const { createContext, useContext, useState, useEffect } = React;
+// Debug check
+if (!React) {
+  console.error('React is not available');
+  throw new Error('React is not available');
+}
+
+if (!React.useState) {
+  console.error('React.useState is not available', React);
+  throw new Error('React.useState is not available');
+}
 
 interface User {
   id: number;
@@ -21,11 +31,11 @@ interface AuthContextType {
   isAdmin: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = React.useState<User | null>(null);
+  const [loading, setLoading] = React.useState(true);
 
   const checkAuth = async () => {
     try {
@@ -53,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  useEffect(() => {
+  React.useEffect(() => {
     checkAuth();
   }, []);
 
@@ -97,18 +107,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async (): Promise<void> => {
     try {
-      await fetch('/api/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include'
       });
+      
+      if (response.ok) {
+        setUser(null);
+      }
     } catch (error) {
       console.error('Logout error:', error);
-    } finally {
       setUser(null);
     }
   };
 
-  const value: AuthContextType = {
+  const contextValue: AuthContextType = {
     user,
     login,
     register,
@@ -116,18 +129,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loading,
     isAuthenticated: !!user,
     isPhotographer: user?.role === 'photographer',
-    isAdmin: user?.role === 'admin' || user?.role === 'super_admin'
+    isAdmin: user?.role === 'admin'
   };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
+export function useAuth(): AuthContextType {
+  const context = React.useContext(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }

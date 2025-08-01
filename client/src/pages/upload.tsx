@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Upload as UploadIcon } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth-fixed";
+import { useAuth } from "@/hooks/use-auth";
 import { HierarchicalFolderSelector } from "@/components/hierarchical-folder-selector";
 import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
 
