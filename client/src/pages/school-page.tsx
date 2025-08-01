@@ -110,7 +110,7 @@ export default function SchoolPage() {
   }
 
   const { school, page, events } = schoolData;
-  const upcomingEvents = events.filter(event => event.status === "upcoming" || event.status === "In Progress");
+  const upcomingEvents = events?.filter(event => event.status === "upcoming" || event.status === "In Progress") || [];
 
   return (
     <div className="min-h-screen bg-gray-50">

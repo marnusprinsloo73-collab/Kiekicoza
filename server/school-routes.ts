@@ -118,7 +118,20 @@ export function registerSchoolRoutes(app: Express) {
         return res.status(404).json({ error: "School not found" });
       }
 
-      res.json(school);
+      // Return school data in the format expected by SchoolPage component
+      const schoolData = {
+        school: school,
+        page: {
+          heroTitle: `Welcome to ${school.schoolName}`,
+          heroSubtitle: "Capturing memories, creating lasting moments",
+          aboutTitle: "About Our School",
+          aboutContent: school.description || `${school.schoolName} is committed to providing exceptional educational experiences.`,
+          showUpcomingEvents: true
+        },
+        events: [] // TODO: Fetch actual events for this school
+      };
+
+      res.json(schoolData);
     } catch (error) {
       console.error("Error fetching school:", error);
       res.status(500).json({ error: "Failed to fetch school" });
@@ -167,12 +180,21 @@ export function registerSchoolRoutes(app: Express) {
 
         res.json(updatedSchool);
       } else {
-        // Create new school record
-        const schoolCode = schoolName.trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, '')
-          .replace(/\s+/g, '-')
-          .substring(0, 50);
+        // Create new school record - use a simple, short school code
+        // Extract initials or abbreviation from school name
+        const words = schoolName.trim().split(/\s+/);
+        let schoolCode = '';
+        
+        if (words.length >= 2) {
+          // Use initials (e.g., "OMS Primary School" -> "oms")
+          schoolCode = words.map((word: string) => word.charAt(0)).join('').toLowerCase();
+        } else {
+          // Single word, use first 3-5 characters
+          schoolCode = schoolName.trim().toLowerCase().substring(0, 5);
+        }
+        
+        // Clean the code and ensure it's URL-friendly
+        schoolCode = schoolCode.replace(/[^a-z0-9]/g, '').substring(0, 10);
 
         // Get user email for school record
         const user = await db.query.users.findFirst({
