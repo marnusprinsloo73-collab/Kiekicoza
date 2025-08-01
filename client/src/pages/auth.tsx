@@ -15,6 +15,7 @@ export default function Auth() {
   const { login, register } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -63,8 +64,8 @@ export default function Auth() {
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect');
     
-    if (redirect) {
-      // Return the actual redirect URL to complete the collaboration flow
+    // Only redirect to specific URLs for collaboration invites or critical flows
+    if (redirect && (redirect.includes('accept-invite') || redirect.includes('collaboration'))) {
       return redirect;
     }
     
@@ -75,6 +76,7 @@ export default function Auth() {
       return storedRedirect;
     }
     
+    // Always redirect to dashboard for normal logins
     return '/dashboard';
   };
 
@@ -110,7 +112,13 @@ export default function Auth() {
       // Check for pending download after login
       await handlePostAuthDownload();
       
-      // Redirect to intended page or dashboard
+      // Show redirecting state
+      setIsRedirecting(true);
+      
+      // Show success feedback briefly before redirect
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // Redirect to dashboard (or specific redirect URL for invites)
       const redirectUrl = getRedirectUrl();
       setLocation(redirectUrl);
     } catch (error) {
@@ -119,7 +127,6 @@ export default function Auth() {
         description: "Invalid email or password",
         variant: "destructive"
       });
-    } finally {
       setIsLoading(false);
     }
   };
@@ -155,6 +162,12 @@ export default function Auth() {
       // Check for pending download after registration
       await handlePostAuthDownload();
       
+      // Show redirecting state
+      setIsRedirecting(true);
+      
+      // Show success feedback briefly before redirect
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
       // Redirect to intended page or dashboard
       const redirectUrl = getRedirectUrl();
       setLocation(redirectUrl);
@@ -164,8 +177,8 @@ export default function Auth() {
         description: "Failed to create account",
         variant: "destructive"
       });
-    } finally {
       setIsLoading(false);
+      setIsRedirecting(false);
     }
   };
 
@@ -281,7 +294,7 @@ export default function Auth() {
                   disabled={isLoading}
                 >
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Sign In
+                  {isRedirecting ? "Redirecting to Dashboard..." : "Sign In"}
                 </Button>
                 
                 <div className="text-center">
