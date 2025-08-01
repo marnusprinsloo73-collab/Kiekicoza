@@ -47,7 +47,7 @@ export class SchoolService {
         await this.createInitialSchoolPage(school.id);
       }
 
-      return school;
+      return school || null;
     } catch (error) {
       console.error("Error getting/creating school record:", error);
       return null;

@@ -1,8 +1,9 @@
 import { Express } from "express";
 import { schoolService } from "./school-service";
 import { db } from "./db";
-import { schools, users } from "@shared/schema";
+import { schools, users, passwordResetTokens } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { randomBytes } from "crypto";
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
@@ -245,18 +246,33 @@ export function registerSchoolRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       
-      // Get user email
+      // Get user and school data
       const user = await db.query.users.findFirst({
         where: eq(users.id, userId)
       });
 
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      if (!user || !school) {
+        return res.status(404).json({ error: "User or school not found" });
       }
 
-      // For now, simulate email verification being sent
-      // In production, this would send actual verification email
-      console.log(`Verification email would be sent to: ${user.email}`);
+      // Generate verification token
+      const verificationToken = randomBytes(32).toString('hex');
+      const verificationUrl = `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/api/schools/verify-email?token=${verificationToken}&schoolId=${school.id}`;
+      
+      // Store verification token with expiry (24 hours)
+      await db.insert(passwordResetTokens).values({
+        userId: user.id,
+        token: verificationToken,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+      });
+
+      // Send verification email
+      const emailService = require('./email-service');
+      await emailService.sendSchoolVerificationEmail(user.email, school.schoolName, verificationUrl);
       
       res.json({ message: "Verification email sent successfully" });
     } catch (error) {
@@ -268,33 +284,192 @@ export function registerSchoolRoutes(app: Express) {
   // Upload hero image for school page
   app.post('/api/schools/upload-hero-image', requireSchoolAdmin, async (req: any, res) => {
     try {
-      // This endpoint would handle file upload to cloud storage
-      // For now, return mock response structure
-      const mockImage = {
-        url: "https://via.placeholder.com/800x450?text=Hero+Image",
-        key: `hero-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-      };
+      const userId = req.session.userId;
       
-      res.json(mockImage);
+      // Get school record
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      // Handle file upload using multer and cloudinary
+      const multer = require('multer');
+      const cloudinary = require('cloudinary').v2;
+      
+      const storage = multer.memoryStorage();
+      const upload = multer({
+        storage,
+        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+        fileFilter: (req: any, file: any, cb: any) => {
+          if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+          } else {
+            cb(new Error('Only image files are allowed'), false);
+          }
+        }
+      });
+
+      upload.single('heroImage')(req, res, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ error: err.message });
+        }
+
+        if (!req.file) {
+          return res.status(400).json({ error: "No file uploaded" });
+        }
+
+        try {
+          // Upload to Cloudinary
+          const result = await new Promise((resolve, reject) => {
+            cloudinary.uploader.upload_stream(
+              {
+                folder: `schools/${school.schoolCode}/hero-images`,
+                transformation: [
+                  { width: 1200, height: 600, crop: 'fill', quality: 'auto' }
+                ]
+              },
+              (error: any, result: any) => {
+                if (error) reject(error);
+                else resolve(result);
+              }
+            ).end(req.file.buffer);
+          });
+
+          const uploadResult = result as any;
+          
+          res.json({
+            url: uploadResult.secure_url,
+            key: uploadResult.public_id
+          });
+        } catch (uploadError: any) {
+          console.error('Cloudinary upload error:', uploadError);
+          res.status(500).json({ error: 'Failed to upload image to cloud storage' });
+        }
+      });
     } catch (error) {
       console.error("Error uploading hero image:", error);
       res.status(500).json({ error: "Failed to upload hero image" });
     }
   });
 
-  // Verify email token (would be called from email link)
-  app.get('/api/schools/verify-email/:token', async (req, res) => {
+  // Verify email token (called from email link)
+  app.get('/api/schools/verify-email', async (req, res) => {
     try {
-      const { token } = req.params;
+      const { token, schoolId } = req.query;
       
-      // In production, this would verify the token and update user's email verification status
-      console.log(`Email verification token received: ${token}`);
+      if (!token || !schoolId) {
+        return res.redirect('/auth?verified=false&error=invalid_token');
+      }
+
+      // Verify token and update school verification status
+      const tokenRecord = await db.query.passwordResetTokens.findFirst({
+        where: eq(passwordResetTokens.token, token as string)
+      });
+
+      if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
+        return res.redirect('/auth?verified=false&error=expired_token');
+      }
+
+      // Update school verification status
+      await db.update(schools)
+        .set({ isVerified: true, updatedAt: new Date() })
+        .where(eq(schools.id, parseInt(schoolId as string)));
+
+      // Mark token as used
+      await db.update(passwordResetTokens)
+        .set({ usedAt: new Date() })
+        .where(eq(passwordResetTokens.id, tokenRecord.id));
       
-      // For demonstration, redirect to success page
       res.redirect('/auth?verified=true');
     } catch (error) {
       console.error("Error verifying email:", error);
-      res.redirect('/auth?verified=false');
+      res.redirect('/auth?verified=false&error=server_error');
+    }
+  });
+
+  // Upload school logo
+  app.post('/api/schools/upload-logo', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      
+      // Get school record
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      // Handle file upload using multer and cloudinary
+      const multer = require('multer');
+      const cloudinary = require('cloudinary').v2;
+      
+      const storage = multer.memoryStorage();
+      const upload = multer({
+        storage,
+        limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit for logos
+        fileFilter: (req: any, file: any, cb: any) => {
+          if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+          } else {
+            cb(new Error('Only image files are allowed'), false);
+          }
+        }
+      });
+
+      upload.single('logo')(req, res, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ error: err.message });
+        }
+
+        if (!req.file) {
+          return res.status(400).json({ error: "No file uploaded" });
+        }
+
+        try {
+          // Upload to Cloudinary
+          const result = await new Promise((resolve, reject) => {
+            cloudinary.uploader.upload_stream(
+              {
+                folder: `schools/${school.schoolCode}/logo`,
+                transformation: [
+                  { width: 200, height: 200, crop: 'fit', quality: 'auto' }
+                ]
+              },
+              (error: any, result: any) => {
+                if (error) reject(error);
+                else resolve(result);
+              }
+            ).end(req.file.buffer);
+          });
+
+          const uploadResult = result as any;
+          
+          // Update school record with logo information
+          await db.update(schools)
+            .set({
+              logoUrl: uploadResult.secure_url,
+              logoKey: uploadResult.public_id,
+              updatedAt: new Date()
+            })
+            .where(eq(schools.userId, userId));
+          
+          res.json({
+            url: uploadResult.secure_url,
+            key: uploadResult.public_id
+          });
+        } catch (uploadError: any) {
+          console.error('Cloudinary upload error:', uploadError);
+          res.status(500).json({ error: 'Failed to upload logo to cloud storage' });
+        }
+      });
+    } catch (error) {
+      console.error("Error uploading logo:", error);
+      res.status(500).json({ error: "Failed to upload logo" });
     }
   });
 }

@@ -73,6 +73,13 @@ export interface PasswordResetEmailData {
   userName: string;
   userEmail: string;
   resetUrl: string;
+}
+
+export interface SchoolVerificationEmailData {
+  schoolName: string;
+  schoolEmail: string;
+  verificationUrl: string;
+}
   expiresAt: Date;
 }
 
@@ -1302,6 +1309,128 @@ export class EmailService {
             </div>
             <p style="margin: 5px 0; font-weight: 600;">Professional Photo Marketplace</p>
             <p style="margin: 5px 0; opacity: 0.8;">📧 info@kieki.co.za | 🌐 kieki.co.za</p>
+        </div>
+    </div>
+</body>
+</html>`;
+  }
+
+  async sendSchoolVerificationEmail(email: string, schoolName: string, verificationUrl: string): Promise<boolean> {
+    if (!this.isConfigured || !this.transporter) {
+      console.error('Email service not properly configured');
+      return false;
+    }
+
+    try {
+      const data: SchoolVerificationEmailData = {
+        schoolName,
+        schoolEmail: email,
+        verificationUrl
+      };
+
+      const mailOptions = {
+        from: `"Kieki School Verification" <${process.env.SMTP_USER}>`,
+        to: email,
+        subject: `Verify Your School Account - ${schoolName}`,
+        html: this.generateSchoolVerificationHTML(data)
+      };
+
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log('School verification email sent:', info.messageId);
+      return true;
+    } catch (error) {
+      console.error('Error sending school verification email:', error);
+      return false;
+    }
+  }
+
+  private generateSchoolVerificationHTML(data: SchoolVerificationEmailData): string {
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Account Verification - Kieki</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8fafc; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 30px 20px; text-align: center; }
+        .logo-text { font-size: 28px; font-weight: bold; color: white; margin-right: 8px; }
+        .logo-icon { display: inline-block; width: 36px; height: 24px; background: #f97316; border-radius: 4px; position: relative; margin-left: 8px; vertical-align: middle; }
+        .content { padding: 30px; }
+        .school-info { background: linear-gradient(135deg, #fef3e2 0%, #fed7aa 100%); padding: 25px; border-radius: 12px; margin: 25px 0; border-left: 4px solid #f97316; }
+        .cta-button { display: inline-block; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 18px 36px; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: 600; font-size: 16px; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); }
+        .footer { background: #1e3a8a; color: white; padding: 25px; text-align: center; font-size: 14px; }
+        .important { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); border: 1px solid #22c55e; padding: 20px; border-radius: 8px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="margin-bottom: 15px;">
+                <span class="logo-text">kieki</span>
+                <span class="logo-icon"></span>
+            </div>
+            <h1 style="margin: 10px 0 5px 0; font-size: 24px;">🏫 School Account Verification</h1>
+            <p style="margin: 5px 0 0 0; opacity: 0.9;">Complete your school registration</p>
+        </div>
+        
+        <div class="content">
+            <h2 style="color: #1e3a8a; margin-top: 0;">Welcome to Kieki!</h2>
+            <p>Thank you for registering <strong style="color: #f97316;">${data.schoolName}</strong> with Kieki's School Account platform.</p>
+            
+            <div class="school-info">
+                <h3 style="color: #1e3a8a; margin-top: 0; display: flex; align-items: center;">
+                    🎓 ${data.schoolName}
+                </h3>
+                <p><strong>Account Email:</strong> ${data.schoolEmail}</p>
+                <p><strong>Account Type:</strong> School Administrator</p>
+            </div>
+
+            <div class="important">
+                <h4 style="color: #1e3a8a; margin-top: 0;">📋 To complete your school registration:</h4>
+                <ol style="margin: 10px 0; padding-left: 20px;">
+                    <li>Click the verification button below</li>
+                    <li>Complete your school profile setup</li>
+                    <li>Customize your school's public page</li>
+                    <li>Start creating and managing school events</li>
+                </ol>
+            </div>
+
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.verificationUrl}" class="cta-button">
+                    ✅ Verify School Account
+                </a>
+            </div>
+
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="color: #1e3a8a; margin-top: 0;">🎯 School Account Benefits:</h4>
+                <ul style="margin: 10px 0; padding-left: 20px;">
+                    <li><strong>Dedicated School Page:</strong> Showcase your school's events and activities</li>
+                    <li><strong>Event Management:</strong> Create and manage password-protected school events</li>
+                    <li><strong>Multi-Admin Support:</strong> Invite multiple staff members to help manage</li>
+                    <li><strong>Analytics Dashboard:</strong> Track event engagement and photo performance</li>
+                    <li><strong>Custom Branding:</strong> Personalize colors and content for your school</li>
+                    <li><strong>Secure Access:</strong> Child-safe, password-protected event access</li>
+                </ul>
+            </div>
+            
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+                <strong>Security Note:</strong> This verification link will expire in 24 hours. 
+                If you didn't create this account, please ignore this email or contact our support team.
+            </p>
+            
+            <p style="color: #6b7280;">Questions? Contact our school support team at <a href="mailto:schools@kieki.co.za" style="color: #f97316;">schools@kieki.co.za</a></p>
+        </div>
+        
+        <div class="footer">
+            <div style="margin-bottom: 10px;">
+                <span class="logo-text" style="font-size: 20px;">kieki</span>
+                <span class="logo-icon" style="width: 28px; height: 18px;"></span>
+            </div>
+            <p style="margin: 5px 0; font-weight: 600;">School Photo Management Platform</p>
+            <p style="margin: 5px 0; opacity: 0.8;">📧 schools@kieki.co.za | 🌐 kieki.co.za</p>
         </div>
     </div>
 </body>
