@@ -50,20 +50,37 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
       const response = await fetch('/api/schools/my-profile');
       if (response.ok) {
         const data = await response.json();
-        setProfileData({
-          schoolName: data.schoolName || "",
-          description: data.description || "",
-          phoneNumber: data.phoneNumber || "",
-          address: data.address || "",
-          website: data.website || "",
-          establishedYear: data.establishedYear?.toString() || "",
-          studentCount: data.studentCount?.toString() || ""
-        });
         return data;
       }
       return null;
     }
   });
+
+  // Update form data when existing profile is loaded
+  useEffect(() => {
+    if (existingProfile) {
+      setProfileData({
+        schoolName: existingProfile.schoolName || "",
+        description: existingProfile.description || "",
+        phoneNumber: existingProfile.phoneNumber || "",
+        address: existingProfile.address || "",
+        website: existingProfile.website || "",
+        establishedYear: existingProfile.establishedYear?.toString() || "",
+        studentCount: existingProfile.studentCount?.toString() || ""
+      });
+      
+      // Also update page customization if it exists
+      if (existingProfile.pageSettings) {
+        setPageCustomization({
+          heroTitle: existingProfile.pageSettings.heroTitle || "",
+          heroSubtitle: existingProfile.pageSettings.heroSubtitle || "",
+          aboutContent: existingProfile.pageSettings.aboutContent || "",
+          primaryColor: existingProfile.pageSettings.primaryColor || "#f97316",
+          secondaryColor: existingProfile.pageSettings.secondaryColor || "#1e3a8a"
+        });
+      }
+    }
+  }, [existingProfile]);
 
   // Calculate completion percentage
   const calculateCompletion = () => {
