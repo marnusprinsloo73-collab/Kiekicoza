@@ -1,16 +1,4 @@
-// Fixed AuthProvider with explicit React checks
-import * as React from 'react';
-
-// Debug check
-if (!React) {
-  console.error('React is not available');
-  throw new Error('React is not available');
-}
-
-if (!React.useState) {
-  console.error('React.useState is not available', React);
-  throw new Error('React.useState is not available');
-}
+import { useState, useContext, useEffect, createContext, ReactNode } from 'react';
 
 interface User {
   id: number;
@@ -31,11 +19,11 @@ interface AuthContextType {
   isAdmin: boolean;
 }
 
-const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = React.useState<User | null>(null);
-  const [loading, setLoading] = React.useState(true);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const checkAuth = async () => {
     try {
@@ -63,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     checkAuth();
   }, []);
 
@@ -140,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth(): AuthContextType {
-  const context = React.useContext(AuthContext);
+  const context = useContext(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
