@@ -84,7 +84,7 @@ export class ReportGenerator {
         businessName: photographerProfiles.businessName,
         businessAddress: photographerProfiles.businessAddress,
         businessType: photographerProfiles.businessType,
-        businessRegistration: photographerProfiles.businessRegistration,
+        taxId: photographerProfiles.taxId,
         bankAccountName: photographerProfiles.bankAccountName,
         bankName: photographerProfiles.bankName,
         bankAccountNumber: photographerProfiles.bankAccountNumber,
@@ -220,7 +220,7 @@ export class ReportGenerator {
         email: photographer[0].email,
         businessName: photographer[0].businessName || undefined,
         businessAddress: photographer[0].businessAddress || undefined,
-        businessRegistration: photographer[0].businessRegistration || undefined,
+        businessRegistration: photographer[0].taxId || undefined,
         bankDetails: photographer[0].bankAccountName ? {
           accountHolder: photographer[0].bankAccountName,
           bankName: photographer[0].bankName || '',
@@ -456,7 +456,7 @@ export class ReportGenerator {
                 <p><strong>Name:</strong> ${reportData.photographer.name}</p>
                 <p><strong>Email:</strong> ${reportData.photographer.email}</p>
                 ${reportData.photographer.businessName ? `<p><strong>Business:</strong> ${reportData.photographer.businessName}</p>` : ''}
-                ${reportData.photographer.taxNumber ? `<p><strong>Tax Number:</strong> ${reportData.photographer.taxNumber}</p>` : ''}
+                ${reportData.photographer.businessRegistration ? `<p><strong>Tax Number:</strong> ${reportData.photographer.businessRegistration}</p>` : ''}
             </div>
         </div>
     </div>
