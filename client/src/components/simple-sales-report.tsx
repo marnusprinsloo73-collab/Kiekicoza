@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Download, FileText, Loader2, ScrollText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface SimpleSalesReportProps {
   eventId: number;
@@ -37,20 +39,72 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
       }
 
       const htmlContent = await response.text();
-      const blob = new Blob([htmlContent], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `sales-report-${eventName.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      
+      // Create a temporary div to render the HTML content
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = htmlContent;
+      tempDiv.style.cssText = `
+        position: absolute;
+        left: -9999px;
+        top: -9999px;
+        width: 210mm;
+        background: white;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        padding: 20px;
+        box-sizing: border-box;
+      `;
+      document.body.appendChild(tempDiv);
 
-      toast({
-        title: "Report Downloaded",
-        description: `Sales report for ${eventName} has been downloaded. You can print this as a PDF if needed.`,
-      });
+      try {
+        // Convert the HTML to canvas
+        const canvas = await html2canvas(tempDiv, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: 794, // A4 width in pixels at 96 DPI
+          height: 1123, // A4 height in pixels at 96 DPI
+        });
+
+        // Create PDF
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4',
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = 210; // A4 width in mm
+        const pageHeight = 295; // A4 height in mm
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+
+        let position = 0;
+
+        // Add first page
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        // Add additional pages if needed
+        while (heightLeft >= 0) {
+          position = heightLeft - imgHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+
+        // Download the PDF
+        const fileName = `sales-report-${eventName.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.pdf`;
+        pdf.save(fileName);
+
+        toast({
+          title: "PDF Downloaded",
+          description: `Sales report for ${eventName} has been downloaded as PDF.`,
+        });
+      } finally {
+        // Clean up the temporary div
+        document.body.removeChild(tempDiv);
+      }
     } catch (error) {
       console.error('Download error:', error);
       toast({
@@ -71,14 +125,14 @@ export function SimpleSalesReport({ eventId, eventName }: SimpleSalesReportProps
         variant="outline"
         size="sm"
         className="p-2 flex-shrink-0 border-[#F39C12] hover:bg-[#F39C12]/10 bg-white"
-        title="Download Sales Report"
+        title="Download PDF Report"
       >
         {isDownloading ? (
           <Loader2 className="h-4 w-4 animate-spin text-[#F39C12]" />
         ) : (
           <ScrollText className="h-4 w-4 text-[#F39C12]" />
         )}
-        <span className="ml-1 text-xs text-[#F39C12] font-medium">REPORT</span>
+        <span className="ml-1 text-xs text-[#F39C12] font-medium">PDF</span>
       </Button>
     </div>
   );

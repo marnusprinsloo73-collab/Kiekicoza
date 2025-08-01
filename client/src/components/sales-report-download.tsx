@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCurrency } from '@/hooks/use-currency';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface SalesReportProps {
   eventId: number;
@@ -94,14 +96,15 @@ export function SalesReportDownload({
     try {
       setIsDownloading(true);
       
-      const response = await fetch(`/api/reports/sales/${eventId}?format=${format}`);
+      const response = await fetch(`/api/reports/sales/${eventId}?format=html`);
       if (!response.ok) {
         throw new Error('Failed to generate report');
       }
 
+      const htmlContent = await response.text();
+
       if (format === 'html') {
         // For HTML, create a blob and download directly
-        const htmlContent = await response.text();
         const blob = new Blob([htmlContent], { type: 'text/html' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -111,30 +114,78 @@ export function SalesReportDownload({
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      } else {
-        // For PDF, we'd need to use a PDF generation library
-        // For now, download as HTML and suggest printing to PDF
-        const data = await response.json();
-        const blob = new Blob([data.htmlContent], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = data.filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
         
         toast({
-          title: "Report Downloaded",
-          description: "Open the file and use your browser's Print → Save as PDF option for a PDF version.",
+          title: "HTML Report Downloaded",
+          description: `Sales report for ${eventName} has been downloaded as HTML.`,
         });
-      }
+      } else {
+        // Generate PDF using html2canvas and jsPDF
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = htmlContent;
+        tempDiv.style.cssText = `
+          position: absolute;
+          left: -9999px;
+          top: -9999px;
+          width: 210mm;
+          background: white;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          padding: 20px;
+          box-sizing: border-box;
+        `;
+        document.body.appendChild(tempDiv);
 
-      toast({
-        title: "Report Downloaded Successfully",
-        description: `Sales report for ${eventName} has been downloaded.`,
-      });
+        try {
+          // Convert the HTML to canvas
+          const canvas = await html2canvas(tempDiv, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            width: 794, // A4 width in pixels at 96 DPI
+            height: 1123, // A4 height in pixels at 96 DPI
+          });
+
+          // Create PDF
+          const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4',
+          });
+
+          const imgData = canvas.toDataURL('image/png');
+          const imgWidth = 210; // A4 width in mm
+          const pageHeight = 295; // A4 height in mm
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+          let heightLeft = imgHeight;
+
+          let position = 0;
+
+          // Add first page
+          pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+
+          // Add additional pages if needed
+          while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+          }
+
+          // Download the PDF
+          const fileName = `sales-report-${eventName.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.pdf`;
+          pdf.save(fileName);
+
+          toast({
+            title: "PDF Downloaded",
+            description: `Sales report for ${eventName} has been downloaded as PDF.`,
+          });
+        } finally {
+          // Clean up the temporary div
+          document.body.removeChild(tempDiv);
+        }
+      }
     } catch (error) {
       console.error('Download error:', error);
       toast({
