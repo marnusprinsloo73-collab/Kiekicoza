@@ -517,8 +517,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Fixed: Show all events on home page regardless of school affiliation
   app.get("/api/events", async (req, res) => {
     try {
-      const { isPublic, schoolAffiliation } = req.query;
+      const { isPublic, schoolAffiliation, organizerId } = req.query;
       let events = await storage.getEvents(isPublic === "true" ? true : undefined);
+      
+      // Filter by organizer ID if specified (for dashboard views)
+      if (organizerId) {
+        const organizer = parseInt(organizerId as string);
+        if (!isNaN(organizer)) {
+          events = events.filter(event => event.organizerId === organizer);
+        }
+      }
       
       // Only filter by school affiliation if specifically requested
       if (schoolAffiliation && schoolAffiliation !== 'all') {
