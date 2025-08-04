@@ -161,34 +161,36 @@ export function UploadZone({
     
     if (folderEntries.length > 1) {
       // Multiple folders detected - offer options
-      if (onMultipleFoldersSelected) {
-        // Process all folders for batch upload
-        const processedFolders = folderEntries.map(([folderName, files]) => {
-          const validFiles = files.filter(file => {
-            const fileName = file.name.toLowerCase();
-            const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
-              fileName.endsWith(ext)
-            );
-            
-            const isValidImageType = acceptedFileTypes.includes(file.type) || 
-                                    file.type.startsWith('image/') ||
-                                    hasImageExtension;
-            
-            return isValidImageType && file.size > 0;
-          });
+      // Always process multiple folders when detected
+      const processedFolders = folderEntries.map(([folderName, files]) => {
+        const validFiles = files.filter(file => {
+          const fileName = file.name.toLowerCase();
+          const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+            fileName.endsWith(ext)
+          );
           
-          return { folderName, files: validFiles };
-        }).filter(folder => folder.files.length > 0);
+          const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                                  file.type.startsWith('image/') ||
+                                  hasImageExtension;
+          
+          return isValidImageType && file.size > 0;
+        });
         
-        if (processedFolders.length === 0) {
-          setError("No valid image files found in any of the uploaded folders");
-          return;
-        }
-        
+        return { folderName, files: validFiles };
+      }).filter(folder => folder.files.length > 0);
+      
+      if (processedFolders.length === 0) {
+        setError("No valid image files found in any of the uploaded folders");
+        return;
+      }
+      
+      // Use multi-folder handler if available, otherwise process first folder only  
+      if (onMultipleFoldersSelected) {
         onMultipleFoldersSelected(processedFolders);
-      } else {
-        const folderNames = folderEntries.map(([name]) => name).join(', ');
-        setError(`Multiple folders detected: ${folderNames}. Please drop one folder at a time for better organization.`);
+      } else if (onFolderSelected && processedFolders.length > 0) {
+        // Fallback to single folder processing (use first folder)
+        const firstFolder = processedFolders[0];
+        onFolderSelected(firstFolder);
       }
       return;
     }

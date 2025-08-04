@@ -201,7 +201,7 @@ export default function Upload() {
       return;
     }
 
-    console.log('📂 Folder preview initiated:', folderData);
+    console.log('📂 Single folder preview initiated:', folderData);
     
     // Set up preview folders and show preview system
     setPreviewFolders([{
@@ -209,6 +209,37 @@ export default function Upload() {
       files: folderData.files,
       status: 'pending'
     }]);
+    setShowUploadPreview(true);
+  };
+
+  const handleMultipleFoldersSelected = async (folders: Array<{ folderName: string; files: File[] }>) => {
+    if (!selectedEventId) {
+      toast({
+        title: "Error", 
+        description: "Please select an event first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Prevent duplicate uploads
+    if (isFolderUploading) {
+      toast({
+        title: "Upload in progress", 
+        description: "Please wait for the current folder upload to complete",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    console.log('📂 Multiple folders preview initiated:', folders);
+    
+    // Set up preview folders and show preview system
+    setPreviewFolders(folders.map(folder => ({
+      folderName: folder.folderName,
+      files: folder.files,
+      status: 'pending' as const
+    })));
     setShowUploadPreview(true);
   };
 
@@ -508,6 +539,7 @@ export default function Upload() {
                   uploadProgress={uploadProgress}
                   supportFolderUpload={true}
                   onFolderSelected={handleFolderSelected}
+                  onMultipleFoldersSelected={handleMultipleFoldersSelected}
                   uploading={isFolderUploading}
                 />
                 
