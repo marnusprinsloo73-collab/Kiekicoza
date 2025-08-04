@@ -66,19 +66,16 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
     // Check if user is organizer, collaborator, or super admin
     const isOrganizer = event.organizerId === userId;
     
-    // Check collaboration status
+    // Check collaboration status using direct query
     const { db } = await import('./storage');
-    const { eventCollaborators } = await import('../shared/schema');
-    const { and, eq } = await import('drizzle-orm');
     
-    const isCollaborator = await db.select()
-      .from(eventCollaborators)
-      .where(and(
-        eq(eventCollaborators.eventId, parseInt(eventId)),
-        eq(eventCollaborators.photographerId, userId),
-        eq(eventCollaborators.status, "active")
-      ))
-      .limit(1);
+    const collaboratorQuery = `
+      SELECT * FROM event_collaborators 
+      WHERE event_id = $1 AND photographer_id = $2 AND status = 'active' 
+      LIMIT 1
+    `;
+    
+    const isCollaborator = await db.execute(collaboratorQuery, [parseInt(eventId), userId]);
 
     // Super admin has access to all functionality
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
@@ -87,22 +84,23 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
       userId,
       eventId: parseInt(eventId),
       isOrganizer,
-      isCollaborator: isCollaborator.length > 0,
+      isCollaborator: isCollaborator.rows?.length > 0,
       isSuperAdmin,
       userRole,
       organizerId: event.organizerId
     });
 
-    const hasPermission = isOrganizer || isCollaborator.length > 0 || isSuperAdmin;
+    const hasPermission = isOrganizer || (isCollaborator.rows?.length > 0) || isSuperAdmin;
 
     if (!hasPermission) {
       console.error(`❌ Access denied for chunked upload:`, {
         userId,
         eventId: parseInt(eventId),
         isOrganizer,
-        isCollaborator: isCollaborator.length > 0,
+        isCollaborator: isCollaborator.rows?.length > 0,
         isSuperAdmin,
-        userRole
+        userRole,
+        organizerId: event.organizerId
       });
       return res.status(403).json({ error: 'Access denied - only event organizers and collaborators can upload' });
     }
