@@ -1,53 +1,25 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { UploadZone } from "@/components/upload-zone";
 import { SimpleUploadZone } from "@/components/simple-upload-zone";
-// UploadPreviewSystem removed - now uploading directly
-import { useResilientUploadHandler } from "@/components/resilient-upload-handler";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Upload as UploadIcon } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { HierarchicalFolderSelector } from "@/components/hierarchical-folder-selector";
-import type { Event, Folder, InsertFolder, InsertPhoto } from "@shared/schema";
+import type { Event, Folder } from "@shared/schema";
 
 export default function Upload() {
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
-  const [defaultPrice, setDefaultPrice] = useState("250.00");
-  const [defaultTags, setDefaultTags] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const [failedUploads, setFailedUploads] = useState<{file: File, error: string}[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isFolderUploading, setIsFolderUploading] = useState(false);
-  
-  // Upload preview system removed - now uploading directly
-
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Initialize resilient upload handler
-  const resilientUploadHandler = useResilientUploadHandler({
-    onProgress: (progress) => {
-      // Update progress for current folder
-      setUploadProgress(prev => ({
-        ...prev,
-        current: progress.uploaded / progress.total * 100
-      }));
-    }
-    // onFolderComplete callback removed since we handle completion directly in handleFolderSelected
-  });
 
   // Fetch both owned events and collaboration events
   const { data: ownedEvents = [] } = useQuery<Event[]>({
@@ -412,200 +384,34 @@ export default function Upload() {
               </div>
             )}
 
-            {/* Simple Upload Zone */}
-            {selectedEventId && (
-              <div className="space-y-4">
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <h4 className="font-medium text-blue-900 mb-2">🚀 New: Simplified Folder Upload</h4>
-                  <p className="text-sm text-blue-700">
-                    Try our improved upload system that handles everything in one request - more reliable and faster!
-                  </p>
-                </div>
-                
-                <SimpleUploadZone 
-                  eventId={parseInt(selectedEventId)}
-                  onUploadComplete={(result) => {
-                    toast({
-                      title: "Upload Complete!",
-                      description: `Gallery "${result.folder.name}" created with ${result.summary.successful} photos`,
-                    });
-                    // Refresh data
-                    queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
-                    queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
-                  }}
-                />
-                
-                <div className="text-center text-sm text-gray-500">
-                  OR use the legacy upload system below
-                </div>
-              </div>
-            )}
-            
-            {/* Legacy workflow Instructions */}
-            {selectedEventId && (
-              <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <h4 className="font-medium text-yellow-900 mb-2">📁 Legacy Folder Upload</h4>
-                <p className="text-sm text-yellow-700">
-                  Drop a folder to create a gallery and upload photos using the legacy multi-step process.
-                </p>
-              </div>
-            )}
 
-            {/* File Upload */}
+
+            {/* Main Upload Area - Folder Only */}
             <div className="space-y-2">
-              <Label>Select Photos</Label>
-              <div className="relative">
-                <UploadZone
-                  onFilesSelected={handleFilesSelected}
-                  selectedFiles={files}
-                  uploadProgress={uploadProgress}
-                  supportFolderUpload={true}
-                  onFolderSelected={handleFolderSelected}
-                  uploading={isFolderUploading}
-                />
-                
-                {/* Folder Upload Loading Overlay */}
-                {isFolderUploading && (
-                  <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center z-50 rounded-lg border-2 border-dashed border-[#F39C12]">
-                    <div className="text-center p-8">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
-                      <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
-                        Creating Gallery
-                      </h3>
-                      <p className="text-[#6C757D]">
-                        Uploading photos and creating gallery...
-                      </p>
-                      <p className="text-sm text-[#6C757D] mt-2">
-                        This will complete automatically
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Upload Button */}
-            {files.length > 0 && (
-              <div className="flex justify-center">
-                <Button
-                  onClick={handleUpload}
-                  disabled={isUploading || !selectedEventId}
-                  className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white px-8 py-3 text-lg"
-                >
-                  {isUploading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Uploading {files.length} photos...
-                    </>
-                  ) : (
-                    <>
-                      <UploadIcon className="w-5 h-5 mr-2" />
-                      Upload {files.length} Photos
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-
-            {/* Batch Settings */}
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="price">Default Price (per photo)</Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6C757D]">
-                    R
-                  </span>
-                  <Input
-                    id="price"
-                    type="number"
-                    value={defaultPrice}
-                    onChange={(e) => setDefaultPrice(e.target.value)}
-                    className="pl-8"
-                    min="0"
-                    step="0.01"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tags">Tags (comma separated)</Label>
-                <Input
-                  id="tags"
-                  value={defaultTags}
-                  onChange={(e) => setDefaultTags(e.target.value)}
-                  placeholder="wedding, portrait, outdoor"
-                />
-              </div>
-            </div>
-
-            {/* Failed Uploads Display */}
-            {failedUploads.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-medium text-red-600">Failed Uploads ({failedUploads.length})</h4>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFailedUploads([])}
-                    className="text-xs"
-                  >
-                    Clear Failed
-                  </Button>
-                </div>
-                <div className="space-y-2 max-h-40 overflow-y-auto">
-                  {failedUploads.map((failed, index) => (
-                    <div
-                      key={`failed-${index}`}
-                      className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-red-800 truncate">{failed.file.name}</p>
-                        <p className="text-sm text-red-600 truncate">{failed.error}</p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          // Re-add file to queue for retry
-                          setFiles(prev => [...prev, failed.file]);
-                          setFailedUploads(prev => prev.filter((_, i) => i !== index));
-                        }}
-                        className="text-red-600 hover:text-red-800 ml-2"
-                      >
-                        Retry
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Upload Actions */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-end pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setFiles([]);
-                  setUploadProgress({});
-                  setFailedUploads([]);
+              <Label>Upload Event Photos</Label>
+              <SimpleUploadZone 
+                eventId={parseInt(selectedEventId)}
+                onUploadComplete={(result) => {
+                  toast({
+                    title: "Upload Complete!",
+                    description: `Gallery "${result.folder.name}" created with ${result.summary.successful} photos`,
+                  });
+                  // Refresh data
+                  queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
+                  queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
                 }}
-                disabled={files.length === 0 && failedUploads.length === 0}
-              >
-                Clear All
-              </Button>
-              <Button
-                onClick={handleUpload}
-                disabled={
-                  !selectedEventId || 
-                  files.length === 0 || 
-                  isUploading
-                }
-                className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-              >
-                <UploadIcon className="w-4 h-4 mr-2" />
-                {isUploading ? "Uploading..." : "Upload Photos"}
-              </Button>
+              />
+            </div>
+
+            {/* Upload Instructions */}
+            <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+              <h4 className="font-medium text-green-900 mb-2">📁 How to Upload</h4>
+              <div className="text-sm text-green-700 space-y-1">
+                <p>• Select your event above</p>
+                <p>• Drop a folder containing your photos</p>
+                <p>• Gallery will be created automatically using the folder name</p>
+                <p>• All photos will be uploaded with default pricing (R25.00)</p>
+              </div>
             </div>
           </CardContent>
         </Card>
