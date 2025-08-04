@@ -88,8 +88,17 @@ const uploadLimiter = rateLimit({
 // app.use('/api/photos/upload', uploadLimiter);
 
 // Unlimited folder uploads - only individual file size limits (15MB per file)
-app.use(express.json({ limit: '500mb' }));
-app.use(express.urlencoded({ extended: false, limit: '500mb' }));
+app.use(express.json({ limit: '1gb' }));
+app.use(express.urlencoded({ extended: false, limit: '1gb' }));
+
+// Add explicit payload size handling for multipart/form-data
+app.use((req, res, next) => {
+  // Set very high limits for upload routes
+  if (req.path.includes('/upload')) {
+    res.setTimeout(300000); // 5 minutes timeout for large uploads
+  }
+  next();
+});
 
 // Validate required environment variables
 if (!process.env.SESSION_SECRET) {

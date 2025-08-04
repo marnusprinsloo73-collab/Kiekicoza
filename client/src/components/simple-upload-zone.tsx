@@ -16,44 +16,25 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
   const [uploadResult, setUploadResult] = useState<any>(null);
 
   const uploadFolder = async (files: File[], folderName: string) => {
-    console.log('🚀 Starting simple upload:', { folderName, fileCount: files.length, eventId });
+    console.log('🚀 Starting smart upload:', { folderName, fileCount: files.length, eventId });
     
     setIsUploading(true);
     setUploadProgress(0);
     setUploadResult(null);
 
+    // Calculate total size to determine upload strategy
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+    const sizeMB = totalSize / (1024 * 1024);
+    const useChunkedUpload = sizeMB > 100 || files.length > 50; // Use chunks for large folders
+    
+    console.log(`📊 Upload strategy: ${useChunkedUpload ? 'CHUNKED' : 'SIMPLE'} (${sizeMB.toFixed(1)}MB, ${files.length} files)`);
+
     try {
-      const formData = new FormData();
-      formData.append('eventId', eventId.toString());
-      formData.append('folderName', folderName);
-      
-      // Add all files
-      files.forEach((file) => {
-        formData.append('photos', file);
-      });
-
-      console.log('📤 Sending upload request...');
-      
-      const response = await fetch('/api/upload/folder', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include'
-      });
-
-      console.log('📥 Upload response:', response.status, response.statusText);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Upload failed: ${response.status} - ${errorText}`);
+      if (useChunkedUpload) {
+        await uploadFolderInChunks(files, folderName);
+      } else {
+        await uploadFolderSimple(files, folderName);
       }
-
-      const result = await response.json();
-      console.log('✅ Upload successful:', result);
-      
-      setUploadResult(result);
-      setUploadProgress(100);
-      onUploadComplete?.(result);
-
     } catch (error) {
       console.error('❌ Upload failed:', error);
       setUploadResult({
@@ -63,6 +44,118 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const uploadFolderSimple = async (files: File[], folderName: string) => {
+    const formData = new FormData();
+    formData.append('eventId', eventId.toString());
+    formData.append('folderName', folderName);
+    
+    // Add all files
+    files.forEach((file) => {
+      formData.append('photos', file);
+    });
+
+    console.log('📤 Sending simple upload request...');
+    
+    const response = await fetch('/api/upload/folder', {
+      method: 'POST',
+      body: formData,
+      credentials: 'include'
+    });
+
+    console.log('📥 Simple upload response:', response.status, response.statusText);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Simple upload successful:', result);
+    
+    setUploadResult(result);
+    setUploadProgress(100);
+    onUploadComplete?.(result);
+  };
+
+  const uploadFolderInChunks = async (files: File[], folderName: string) => {
+    const CHUNK_SIZE = 25; // Files per chunk
+    const chunks = [];
+    
+    // Split files into chunks
+    for (let i = 0; i < files.length; i += CHUNK_SIZE) {
+      chunks.push(files.slice(i, i + CHUNK_SIZE));
+    }
+    
+    console.log(`🔄 Chunked upload: ${chunks.length} chunks of ${CHUNK_SIZE} files each`);
+    
+    let folderId: number | null = null;
+    let totalSuccessful = 0;
+    let totalFailed = 0;
+    
+    for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex++) {
+      const chunk = chunks[chunkIndex];
+      console.log(`📦 Uploading chunk ${chunkIndex + 1}/${chunks.length} (${chunk.length} files)`);
+      
+      const formData = new FormData();
+      formData.append('eventId', eventId.toString());
+      formData.append('folderName', folderName);
+      formData.append('chunkIndex', chunkIndex.toString());
+      formData.append('totalChunks', chunks.length.toString());
+      if (folderId) {
+        formData.append('folderId', folderId.toString());
+      }
+      
+      // Add chunk files
+      chunk.forEach((file) => {
+        formData.append('photos', file);
+      });
+
+      const response = await fetch('/api/upload/chunk', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Chunk ${chunkIndex + 1} failed: ${response.status} - ${errorText}`);
+      }
+
+      const chunkResult = await response.json();
+      console.log(`✅ Chunk ${chunkIndex + 1} complete:`, chunkResult.summary);
+      
+      // Store folder ID from first chunk
+      if (chunkIndex === 0) {
+        folderId = chunkResult.folder.id;
+      }
+      
+      totalSuccessful += chunkResult.summary.successful;
+      totalFailed += chunkResult.summary.failed;
+      
+      // Update progress
+      const progress = ((chunkIndex + 1) / chunks.length) * 100;
+      setUploadProgress(progress);
+    }
+    
+    console.log('🎉 Chunked upload complete:', { totalSuccessful, totalFailed });
+    
+    setUploadResult({
+      success: true,
+      folder: { id: folderId, name: folderName },
+      summary: {
+        total: files.length,
+        successful: totalSuccessful,
+        failed: totalFailed
+      }
+    });
+    
+    setUploadProgress(100);
+    onUploadComplete?.({
+      folder: { id: folderId, name: folderName },
+      summary: { successful: totalSuccessful, failed: totalFailed }
+    });
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
