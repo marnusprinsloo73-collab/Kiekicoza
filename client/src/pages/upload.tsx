@@ -152,19 +152,14 @@ export default function Upload() {
     }
 
     try {
-      // Create the gallery first
-      const newGallery = await createFolderMutation.mutateAsync({
-        name: folderData.folderName,
-        eventId: parseInt(selectedEventId),
-        parentFolderId: parseInt(selectedFolderId),
-        type: "gallery",
-        isPublic: true,
-        depth: 1,
-        path: "",
-        sortOrder: 0
+      console.log('🗂️ Starting folder upload:', {
+        folderName: folderData.folderName,
+        fileCount: folderData.files.length,
+        eventId: selectedEventId,
+        parentFolderId: selectedFolderId
       });
 
-      // Then upload all the folder's files using the bulk API
+      // Use the bulk API to create gallery and upload photos in one request
       const formData = new FormData();
       folderData.files.forEach(file => {
         formData.append('photos', file);
@@ -175,6 +170,8 @@ export default function Upload() {
       formData.append('galleryName', folderData.folderName);
       formData.append('defaultPrice', defaultPrice);
 
+      console.log('📤 Sending bulk upload request...');
+
       const response = await fetch('/api/photos/upload-folder', {
         method: 'POST',
         body: formData,
@@ -183,10 +180,12 @@ export default function Upload() {
 
       if (!response.ok) {
         const errorData = await response.json();
+        console.error('❌ Bulk upload failed:', errorData);
         throw new Error(errorData.error || 'Failed to upload folder');
       }
 
       const result = await response.json();
+      console.log('✅ Bulk upload success:', result);
       
       toast({
         title: "Folder uploaded successfully!",
