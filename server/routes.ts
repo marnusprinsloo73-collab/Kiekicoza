@@ -212,6 +212,11 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Import simple upload handler
+  const { simpleUploadHandler, uploadMultiplePhotos } = await import('./simple-upload');
+  
+  // Simple folder upload endpoint - single request uploads folder + all photos
+  app.post("/api/upload/folder", uploadMultiplePhotos, simpleUploadHandler);
   // Serve uploaded files with robust error handling and fallback protection
   app.get('/uploads/:filename', (req, res) => {
     const filename = req.params.filename;

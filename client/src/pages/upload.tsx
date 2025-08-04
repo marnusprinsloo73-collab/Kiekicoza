@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
+import { SimpleUploadZone } from "@/components/simple-upload-zone";
 // UploadPreviewSystem removed - now uploading directly
 import { useResilientUploadHandler } from "@/components/resilient-upload-handler";
 import { Button } from "@/components/ui/button";
@@ -411,13 +412,41 @@ export default function Upload() {
               </div>
             )}
 
-            {/* Workflow Instructions */}
+            {/* Simple Upload Zone */}
             {selectedEventId && (
-              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <h4 className="font-medium text-green-900 mb-2">📁 Instant Folder Upload</h4>
-                <p className="text-sm text-green-700">
-                  Drop a folder to instantly create a gallery and upload all photos. 
-                  The gallery will use the folder name and be ready immediately after upload completes.
+              <div className="space-y-4">
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <h4 className="font-medium text-blue-900 mb-2">🚀 New: Simplified Folder Upload</h4>
+                  <p className="text-sm text-blue-700">
+                    Try our improved upload system that handles everything in one request - more reliable and faster!
+                  </p>
+                </div>
+                
+                <SimpleUploadZone 
+                  eventId={parseInt(selectedEventId)}
+                  onUploadComplete={(result) => {
+                    toast({
+                      title: "Upload Complete!",
+                      description: `Gallery "${result.folder.name}" created with ${result.summary.successful} photos`,
+                    });
+                    // Refresh data
+                    queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
+                    queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+                  }}
+                />
+                
+                <div className="text-center text-sm text-gray-500">
+                  OR use the legacy upload system below
+                </div>
+              </div>
+            )}
+            
+            {/* Legacy workflow Instructions */}
+            {selectedEventId && (
+              <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <h4 className="font-medium text-yellow-900 mb-2">📁 Legacy Folder Upload</h4>
+                <p className="text-sm text-yellow-700">
+                  Drop a folder to create a gallery and upload photos using the legacy multi-step process.
                 </p>
               </div>
             )}
