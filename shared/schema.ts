@@ -6,7 +6,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
-  role: text("role").notNull(), // "organizer", "photographer", "buyer", "admin", "school"
+  role: text("role").notNull(), // "organizer", "photographer", "buyer", "admin", "school", "super_admin"
   firstName: text("first_name"),
   lastName: text("last_name"),
   isBlocked: boolean("is_blocked").default(false),

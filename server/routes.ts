@@ -151,6 +151,11 @@ async function requirePhotographer(req: any, res: any, next: any) {
   }
   
   try {
+    // Super admin has all photographer privileges
+    if (req.session.userRole === 'super_admin') {
+      return next();
+    }
+    
     // Get user data to check email for Super Admin status
     const user = await storage.getUser(req.session.userId);
     if (!user) {
@@ -180,11 +185,12 @@ function requireAdmin(req: any, res: any, next: any) {
     return res.status(401).json({ message: "Authentication required" });
   }
   
-  if (req.session.userRole !== "admin") {
-    return res.status(403).json({ message: "Admin access required" });
+  // Super admin has all admin privileges
+  if (req.session.userRole === "admin" || req.session.userRole === "super_admin") {
+    return next();
   }
   
-  next();
+  return res.status(403).json({ message: "Admin access required" });
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -265,8 +271,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       });
       
-      // Create photographer profile if user is a photographer
-      if (user.role === 'photographer') {
+      // Create photographer profile if user is a photographer or super admin
+      if (user.role === 'photographer' || user.role === 'super_admin') {
         try {
           const { photographerProfileService } = await import('./photographer-profile-service');
           await photographerProfileService.getProfile(user.id);
@@ -3078,8 +3084,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
-      // Check if user can access this data (photographer themselves or admin)
-      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+      // Check if user can access this data (photographer themselves, admin, or super admin)
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin' && req.session.userRole !== 'super_admin') {
         return res.status(403).json({ error: "Access denied" });
       }
 
@@ -3115,7 +3121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
-      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin' && req.session.userRole !== 'super_admin') {
         return res.status(403).json({ error: "Access denied" });
       }
 
@@ -3148,7 +3154,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
-      if (req.session.userId !== photographerId && req.session.userRole !== 'admin') {
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin' && req.session.userRole !== 'super_admin') {
         return res.status(403).json({ error: "Access denied" });
       }
 
