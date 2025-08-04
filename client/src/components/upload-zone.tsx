@@ -112,14 +112,14 @@ export function UploadZone({
       item.kind === 'file' && (item as any).webkitGetAsEntry?.()?.isDirectory
     );
     
-    if (hasDirectory && supportFolderUpload && onFolderSelected) {
+    if (hasDirectory && supportFolderUpload) {
       // Handle directory drop
       await handleDirectoryDrop(items);
     } else {
       // Check if files are from a folder structure by examining webkitRelativePath
       const hasFolder = files.some(file => (file as any).webkitRelativePath);
       
-      if (hasFolder && supportFolderUpload && onFolderSelected) {
+      if (hasFolder && supportFolderUpload) {
         // Handle folder upload with structure preservation
         handleFolderDrop(files);
       } else {
@@ -130,7 +130,7 @@ export function UploadZone({
   }, [handleFilesChange, supportFolderUpload, onFolderSelected]);
 
   const handleDirectoryDrop = useCallback(async (items: DataTransferItem[]) => {
-    if (!onFolderSelected || !supportFolderUpload) return;
+    if (!supportFolderUpload) return;
 
     const folderMap = new Map<string, File[]>();
     
@@ -186,10 +186,12 @@ export function UploadZone({
       
       // Use multi-folder handler if available, otherwise process first folder only  
       if (onMultipleFoldersSelected) {
+        console.log(`📁 Processing ${processedFolders.length} folders via onMultipleFoldersSelected`);
         onMultipleFoldersSelected(processedFolders);
       } else if (onFolderSelected && processedFolders.length > 0) {
         // Fallback to single folder processing (use first folder)
         const firstFolder = processedFolders[0];
+        console.log(`📁 Processing single folder: ${firstFolder.folderName} (${firstFolder.files.length} files)`);
         onFolderSelected(firstFolder);
       }
       return;
@@ -217,10 +219,13 @@ export function UploadZone({
         return;
       }
 
-      onFolderSelected({
-        folderName,
-        files: validFiles
-      });
+      console.log(`📁 Processing single folder from directory drop: ${folderName} (${validFiles.length} files)`);
+      if (onFolderSelected) {
+        onFolderSelected({
+          folderName,
+          files: validFiles
+        });
+      }
     } else {
       setError("No folders found in the dropped items");
     }
@@ -258,49 +263,73 @@ export function UploadZone({
   }, []);
 
   const handleFolderDrop = useCallback((files: File[]) => {
-    if (!onFolderSelected || !supportFolderUpload) {
+    if (!supportFolderUpload) {
       // Fallback to regular file handling
       handleFilesChange(files);
       return;
     }
 
-    // Extract folder name from the first file's webkitRelativePath
-    const firstFile = files[0];
-    const relativePath = (firstFile as any).webkitRelativePath || '';
-    const folderName = relativePath.split('/')[0];
+    // Group files by their folder (using webkitRelativePath)
+    const folderMap = new Map<string, File[]>();
 
-    if (!folderName) {
+    files.forEach(file => {
+      const relativePath = (file as any).webkitRelativePath || '';
+      if (relativePath) {
+        const folderName = relativePath.split('/')[0];
+        if (folderName) {
+          // Filter valid image files with enhanced validation for folder uploads
+          const fileName = file.name.toLowerCase();
+          const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+            fileName.endsWith(ext)
+          );
+          
+          const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                                  file.type.startsWith('image/') ||
+                                  hasImageExtension;
+          
+          if (isValidImageType && file.size > 0) {
+            const existingFiles = folderMap.get(folderName) || [];
+            folderMap.set(folderName, [...existingFiles, file]);
+          }
+        }
+      }
+    });
+
+    const folderEntries = Array.from(folderMap.entries());
+
+    if (folderEntries.length === 0) {
+      setError("No valid image files found in the uploaded folders");
+      return;
+    }
+
+    // Process multiple folders
+    if (folderEntries.length > 1 && onMultipleFoldersSelected) {
+      const processedFolders = folderEntries.map(([folderName, files]) => ({
+        folderName,
+        files
+      }));
+      
+      console.log(`📁 Detected ${processedFolders.length} folders:`, processedFolders.map(f => `${f.folderName} (${f.files.length} files)`));
+      onMultipleFoldersSelected(processedFolders);
+    }
+    // Process single folder
+    else if (folderEntries.length === 1 && onFolderSelected) {
+      const [folderName, files] = folderEntries[0];
+      console.log(`📁 Detected single folder: ${folderName} (${files.length} files)`);
+      onFolderSelected({ folderName, files });
+    }
+    // Fallback to single folder handler if no multi-folder handler
+    else if (folderEntries.length > 1 && onFolderSelected) {
+      const [folderName, files] = folderEntries[0];
+      console.log(`📁 Using first folder only: ${folderName} (${files.length} files)`);
+      onFolderSelected({ folderName, files });
+    }
+    // No valid folders found
+    else {
       handleFilesChange(files);
-      return;
     }
 
-    // Filter valid image files with enhanced validation for folder uploads
-    const validFiles = files.filter(file => {
-      // For folder uploads, file.type might be empty, so rely more on file extensions
-      const fileName = file.name.toLowerCase();
-      const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
-        fileName.endsWith(ext)
-      );
-      
-      const isValidImageType = acceptedFileTypes.includes(file.type) || 
-                              file.type.startsWith('image/') ||
-                              hasImageExtension;
-      
-      return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
-    });
-
-    if (validFiles.length === 0) {
-      setError("No valid image files found in the uploaded folder");
-      return;
-    }
-
-    // Call the folder selection handler
-    onFolderSelected({
-      folderName,
-      files: validFiles
-    });
-
-  }, [onFolderSelected, supportFolderUpload, handleFilesChange, acceptedFileTypes, maxSizePerFile]);
+  }, [onFolderSelected, onMultipleFoldersSelected, supportFolderUpload, handleFilesChange, acceptedFileTypes]);
 
   const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -312,7 +341,7 @@ export function UploadZone({
     // Check if files have webkitRelativePath (folder structure)
     const hasFolder = files.some(file => (file as any).webkitRelativePath);
     
-    if ((isFolderInput || hasFolder) && supportFolderUpload && onFolderSelected) {
+    if ((isFolderInput || hasFolder) && supportFolderUpload) {
       handleFolderDrop(files);
     } else {
       handleFilesChange(files);
