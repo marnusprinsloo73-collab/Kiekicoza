@@ -59,9 +59,9 @@ const upload = multer({
     }
   }),
   limits: {
-    fileSize: 25 * 1024 * 1024, // 25MB per file limit
-    files: 100, // Max 100 files per request to prevent 413 errors
-    fieldSize: 100 * 1024 * 1024, // 100MB total request size
+    fileSize: Infinity, // No file size limit
+    files: 300, // Allow more files per request
+    fieldSize: Infinity, // No field size limit
   },
   fileFilter: (req, file, cb) => {
     const allowedMimes = [

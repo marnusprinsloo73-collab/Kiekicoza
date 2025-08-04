@@ -24,7 +24,7 @@ export function UploadZone({
   selectedFiles,
   uploadProgress,
   maxFiles = 300,
-  maxSizePerFile = 25 * 1024 * 1024, // 25MB
+  maxSizePerFile = Infinity, // No size limit
   acceptedFileTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'],
   supportFolderUpload = false,
   uploading = false,
@@ -53,9 +53,7 @@ export function UploadZone({
       if (!isValidImageType && file.size > 0) {
         errors.push(`${file.name}: Unsupported file type`);
       }
-      if (file.size > maxSizePerFile) {
-        errors.push(`${file.name}: File too large (max ${Math.round(maxSizePerFile / 1024 / 1024)}MB)`);
-      }
+      // No file size restriction
     });
 
     return errors;
@@ -176,7 +174,7 @@ export function UploadZone({
                                     file.type.startsWith('image/') ||
                                     hasImageExtension;
             
-            return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
+            return isValidImageType && file.size > 0;
           });
           
           return { folderName, files: validFiles };
@@ -209,7 +207,7 @@ export function UploadZone({
                                 file.type.startsWith('image/') ||
                                 hasImageExtension;
         
-        return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
+        return isValidImageType && file.size > 0;
       });
 
       if (validFiles.length === 0) {

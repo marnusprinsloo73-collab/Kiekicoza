@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
+import { UploadPreviewSystem } from "@/components/upload-preview-system";
+import { useResilientUploadHandler } from "@/components/resilient-upload-handler";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,10 +29,47 @@ export default function Upload() {
   const [failedUploads, setFailedUploads] = useState<{file: File, error: string}[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isFolderUploading, setIsFolderUploading] = useState(false);
+  
+  // New upload preview system state
+  const [showUploadPreview, setShowUploadPreview] = useState(false);
+  const [previewFolders, setPreviewFolders] = useState<Array<{
+    folderName: string;
+    files: File[];
+    status: 'pending' | 'uploading' | 'completed' | 'failed' | 'partial';
+    uploadedCount?: number;
+    failedFiles?: Array<{ file: File; error: string }>;
+  }>>([]);
 
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Initialize resilient upload handler
+  const resilientUploadHandler = useResilientUploadHandler({
+    onProgress: (progress) => {
+      // Update progress for current folder
+      setUploadProgress(prev => ({
+        ...prev,
+        current: progress.uploaded / progress.total * 100
+      }));
+    },
+    onFolderComplete: (result) => {
+      setPreviewFolders(prev => prev.map(folder => 
+        folder.folderName === result.folderName 
+          ? {
+              ...folder,
+              status: result.failedUploads.length === 0 
+                ? 'completed' 
+                : result.successfulUploads.length > 0 
+                  ? 'partial' 
+                  : 'failed',
+              uploadedCount: result.successfulUploads.length,
+              failedFiles: result.failedUploads.map(f => ({ file: f.file, error: f.error || 'Unknown error' }))
+            }
+          : folder
+      ));
+    }
+  });
 
   // Fetch both owned events and collaboration events
   const { data: ownedEvents = [] } = useQuery<Event[]>({
@@ -143,10 +182,10 @@ export default function Upload() {
   };
 
   const handleFolderSelected = async (folderData: { folderName: string; files: File[] }) => {
-    if (!selectedEventId || !selectedFolderId) {
+    if (!selectedEventId) {
       toast({
         title: "Error", 
-        description: "Please select an event and parent folder first",
+        description: "Please select an event first",
         variant: "destructive"
       });
       return;
@@ -162,80 +201,52 @@ export default function Upload() {
       return;
     }
 
+    console.log('📂 Folder preview initiated:', folderData);
+    
+    // Set up preview folders and show preview system
+    setPreviewFolders([{
+      folderName: folderData.folderName,
+      files: folderData.files,
+      status: 'pending'
+    }]);
+    setShowUploadPreview(true);
+  };
+
+  const handleApproveUpload = async (folders: typeof previewFolders) => {
+    if (!selectedEventId) return;
+    
+    setIsFolderUploading(true);
+    
     try {
-      setIsFolderUploading(true);
-      
-      console.log('🗂️ Starting folder upload:', {
-        folderName: folderData.folderName,
-        fileCount: folderData.files.length,
-        eventId: selectedEventId,
-        parentFolderId: selectedFolderId
-      });
+      for (const folder of folders) {
+        // Update folder status to uploading
+        setPreviewFolders(prev => prev.map(f => 
+          f.folderName === folder.folderName 
+            ? { ...f, status: 'uploading' }
+            : f
+        ));
 
-      // Check file count limit to prevent 413 errors
-      if (folderData.files.length > 50) {
-        throw new Error(`Too many files (${folderData.files.length}). Please upload folders with 50 or fewer images.`);
+        await resilientUploadHandler.uploadFolder(
+          folder.folderName,
+          folder.files,
+          parseInt(selectedEventId)
+        );
       }
-
-      // Calculate total size
-      const totalSize = folderData.files.reduce((sum, file) => sum + file.size, 0);
-      const maxSize = 80 * 1024 * 1024; // 80MB limit
-      if (totalSize > maxSize) {
-        throw new Error(`Total file size too large (${Math.round(totalSize / 1024 / 1024)}MB). Please keep total under 80MB.`);
-      }
-
-      // Use the bulk API to create gallery and upload photos in one request
-      const formData = new FormData();
-      folderData.files.forEach(file => {
-        formData.append('photos', file);
-      });
-      
-      formData.append('eventId', selectedEventId);
-      formData.append('parentFolderId', selectedFolderId);
-      formData.append('galleryName', folderData.folderName);
-      formData.append('defaultPrice', defaultPrice);
-
-      console.log('📤 Sending bulk upload request...');
-
-      const response = await fetch('/api/photos/upload-folder', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        let errorMessage = 'Failed to upload folder';
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch {
-          if (response.status === 413) {
-            errorMessage = 'Upload too large. Try uploading fewer or smaller images.';
-          } else {
-            errorMessage = `Upload failed (${response.status})`;
-          }
-        }
-        console.error('❌ Bulk upload failed:', errorMessage);
-        throw new Error(errorMessage);
-      }
-
-      const result = await response.json();
-      console.log('✅ Bulk upload success:', result);
-      
-      toast({
-        title: "Folder uploaded successfully!",
-        description: `Gallery "${result.gallery.name}" created with ${result.summary.successful} photos`,
-        variant: "success",
-      });
 
       // Refresh relevant data
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
 
-    } catch (error) {
-      console.error('Folder upload failed:', error);
       toast({
-        title: "Folder upload failed",
+        title: "Upload completed!",
+        description: `${folders.length} ${folders.length === 1 ? 'gallery' : 'galleries'} processed`,
+        variant: "success",
+      });
+
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast({
+        title: "Upload failed",
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive",
       });
@@ -243,6 +254,53 @@ export default function Upload() {
       setIsFolderUploading(false);
     }
   };
+
+  const handleRetryFailedFiles = async (folderId: string, files: File[]) => {
+    const folder = previewFolders.find(f => f.folderName === folderId);
+    if (!folder?.failedFiles) return;
+
+    try {
+      setPreviewFolders(prev => prev.map(f => 
+        f.folderName === folderId 
+          ? { ...f, status: 'uploading' }
+          : f
+      ));
+
+      // Find the folder ID for retry (would need to be stored from original upload)
+      // For now, we'll use the resilient handler to retry
+      const results = await resilientUploadHandler.retryFailedFiles(files, 0); // Placeholder folder ID
+      
+      // Update folder with retry results
+      const successCount = results.filter(r => r.success).length;
+      const failedResults = results.filter(r => !r.success);
+      
+      setPreviewFolders(prev => prev.map(f => 
+        f.folderName === folderId 
+          ? { 
+              ...f, 
+              status: failedResults.length === 0 ? 'completed' : 'partial',
+              uploadedCount: (f.uploadedCount || 0) + successCount,
+              failedFiles: failedResults.map(r => ({ file: r.file, error: r.error || 'Unknown error' }))
+            }
+          : f
+      ));
+
+    } catch (error) {
+      console.error('Retry failed:', error);
+      toast({
+        title: "Retry failed",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCancelUpload = () => {
+    setShowUploadPreview(false);
+    setPreviewFolders([]);
+  };
+
+
 
   const uploadFile = async (file: File): Promise<{success: boolean, url?: string, error?: string}> => {
     const formData = new FormData();
@@ -386,11 +444,24 @@ export default function Upload() {
           </p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[#2C3E50]">Upload Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+        {/* Upload Preview System */}
+        {showUploadPreview && (
+          <UploadPreviewSystem
+            folders={previewFolders}
+            onApproveUpload={handleApproveUpload}
+            onRetryFailedFiles={handleRetryFailedFiles}
+            onCancel={handleCancelUpload}
+            isUploading={resilientUploadHandler.isUploading || isFolderUploading}
+            className="mb-8"
+          />
+        )}
+
+        {!showUploadPreview && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-[#2C3E50]">Upload Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
             {/* Event Selection */}
             <div className="space-y-2">
               <Label htmlFor="event">Select Event</Label>
@@ -585,6 +656,7 @@ export default function Upload() {
             </div>
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );
