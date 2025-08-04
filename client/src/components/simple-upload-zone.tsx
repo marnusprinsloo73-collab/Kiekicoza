@@ -183,21 +183,57 @@ export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: 
       return;
     }
 
-    // Get folder name from first file's path or use timestamp
+    // Enhanced folder name extraction
     const firstFile = acceptedFiles[0];
     console.log('🔍 File path debug:', {
       fileName: firstFile.name,
       webkitRelativePath: firstFile.webkitRelativePath,
-      hasPath: !!firstFile.webkitRelativePath
+      hasPath: !!firstFile.webkitRelativePath,
+      allFiles: acceptedFiles.map(f => ({ name: f.name, path: f.webkitRelativePath }))
     });
     
-    const pathParts = firstFile.webkitRelativePath?.split('/') || [];
-    const folderName = pathParts.length > 1 ? pathParts[0] : `Upload_${Date.now()}`;
+    let folderName = `Upload_${Date.now()}`;
+    
+    // Try multiple methods to extract folder name
+    const firstFileWithPath = acceptedFiles.find(f => f.webkitRelativePath);
+    if (firstFileWithPath) {
+      const pathParts = firstFileWithPath.webkitRelativePath.split('/');
+      if (pathParts.length > 1) {
+        folderName = pathParts[0];
+        console.log('✅ Folder name extracted from webkitRelativePath:', folderName);
+      }
+    } else {
+      // Fallback: try to infer from common prefixes in filenames
+      const commonPrefix = getCommonPrefix(acceptedFiles.map(f => f.name));
+      if (commonPrefix && commonPrefix.length > 3) {
+        folderName = commonPrefix.replace(/[_\-\s]+$/, ''); // Clean trailing separators
+        console.log('✅ Folder name inferred from common prefix:', folderName);
+      } else {
+        console.log('⚠️ Using timestamp fallback for folder name');
+      }
+    }
 
-    console.log('📁 Detected folder name:', folderName, `(${acceptedFiles.length} files)`, 'pathParts:', pathParts);
+    console.log('📁 Final folder name:', folderName, `(${acceptedFiles.length} files)`);
     
     await uploadFolder(acceptedFiles, folderName);
   }, [eventId]);
+
+  // Helper function to find common prefix in filenames
+  const getCommonPrefix = (filenames: string[]): string => {
+    if (filenames.length === 0) return '';
+    if (filenames.length === 1) return filenames[0].split('.')[0]; // Remove extension
+    
+    let prefix = filenames[0];
+    for (let i = 1; i < filenames.length; i++) {
+      while (filenames[i].indexOf(prefix) !== 0) {
+        prefix = prefix.substring(0, prefix.length - 1);
+        if (prefix === '') return '';
+      }
+    }
+    
+    // Clean up the prefix - remove trailing numbers, underscores, hyphens
+    return prefix.replace(/[\d_\-\s]+$/, '').trim();
+  };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

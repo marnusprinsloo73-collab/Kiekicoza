@@ -101,6 +101,11 @@ export async function simpleUploadHandler(req: Request, res: Response) {
     }
 
     console.log('✅ Permission granted, creating folder...');
+    console.log('📁 Folder creation details:', {
+      folderName,
+      parentFolderId: parentFolderId ? parseInt(parentFolderId) : null,
+      willNestInParent: !!parentFolderId
+    });
 
     // Create folder
     const folderData = {
@@ -109,7 +114,7 @@ export async function simpleUploadHandler(req: Request, res: Response) {
       parentFolderId: parentFolderId ? parseInt(parentFolderId) : null,
       type: "gallery" as const,
       isPublic: true,
-      depth: 0,
+      depth: parentFolderId ? 1 : 0, // Set appropriate depth
       path: "",
       sortOrder: 0,
       isArchived: false,
@@ -117,7 +122,13 @@ export async function simpleUploadHandler(req: Request, res: Response) {
     };
 
     const folder = await storage.createFolder(folderData);
-    console.log('✅ Folder created:', folder.id);
+    console.log('✅ Folder created:', {
+      id: folder.id, 
+      name: folder.name,
+      parentFolderId: folder.parentFolderId,
+      eventId: folder.eventId,
+      nestedCorrectly: folder.parentFolderId === (parentFolderId ? parseInt(parentFolderId) : null)
+    });
 
     // Upload photos
     const uploadResults = [];

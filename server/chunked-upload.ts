@@ -101,13 +101,19 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
     let folder;
     if (!folderId && (parseInt(chunkIndex) || 0) === 0) {
       console.log('📁 Creating folder for first chunk...');
+      console.log('📁 Folder creation details:', {
+        folderName,
+        parentFolderId: parentFolderId ? parseInt(parentFolderId) : null,
+        willNestInParent: !!parentFolderId
+      });
+      
       const folderData = {
         name: folderName,
         eventId: parseInt(eventId),
         parentFolderId: parentFolderId ? parseInt(parentFolderId) : null,
         type: "gallery" as const,
         isPublic: true,
-        depth: 0,
+        depth: parentFolderId ? 1 : 0, // Set appropriate depth
         path: "",
         sortOrder: 0,
         isArchived: false,
@@ -115,7 +121,13 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
       };
 
       folder = await storage.createFolder(folderData);
-      console.log('✅ Folder created:', folder.id);
+      console.log('✅ Folder created:', {
+        id: folder.id, 
+        name: folder.name,
+        parentFolderId: folder.parentFolderId,
+        eventId: folder.eventId,
+        nestedCorrectly: folder.parentFolderId === (parentFolderId ? parseInt(parentFolderId) : null)
+      });
     } else if (folderId) {
       folder = await storage.getFolder(parseInt(folderId));
       console.log('📁 Using existing folder:', folder?.id);
