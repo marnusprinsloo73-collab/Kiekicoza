@@ -99,7 +99,7 @@ function requireAuth(req: any, res: any, next: any) {
 }
 
 // Helper function to check collaboration permissions
-async function checkCollaborationPermissions(eventId: number, userId: number) {
+async function checkCollaborationPermissions(eventId: number, userId: number, userRole?: string) {
   try {
     // Get event details
     const event = await storage.getEvent(eventId);
@@ -121,12 +121,16 @@ async function checkCollaborationPermissions(eventId: number, userId: number) {
       .limit(1);
 
     const isCollaborator = collaborators.length > 0;
+    
+    // Super admin has access to all functionality
+    const isSuperAdmin = userRole === 'super_admin';
 
     return {
       event,
       isOrganizer,
       isCollaborator,
-      hasPermission: isOrganizer || isCollaborator,
+      isSuperAdmin,
+      hasPermission: isOrganizer || isCollaborator || isSuperAdmin,
       collaboratorData: isCollaborator ? collaborators[0] : null
     };
   } catch (error) {
@@ -1093,12 +1097,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const parsedParentFolderId = parentFolderId ? parseInt(parentFolderId) : null;
 
       // Check permissions
-      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId);
+      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId, req.session.userRole);
       if (permissionCheck.error) {
         return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
       }
 
-      const { event, isOrganizer, isCollaborator } = permissionCheck;
+      const { event, isOrganizer, isCollaborator, isSuperAdmin } = permissionCheck;
 
       // Determine photographer ID
       let photographerId = userId;
@@ -1279,13 +1283,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Check permissions BEFORE uploading to cloud storage
-      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId);
+      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId, req.session.userRole);
       
       if (permissionCheck.error) {
         return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
       }
 
-      const { event, isOrganizer, isCollaborator, hasPermission } = permissionCheck;
+      const { event, isOrganizer, isCollaborator, hasPermission, isSuperAdmin } = permissionCheck;
 
       console.log(`📸 Photo upload permission check:`, {
         userId,
@@ -1294,6 +1298,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isOrganizer,
         isCollaborator,
         hasPermission,
+        isSuperAdmin,
         event: {
           id: event.id,
           name: event.name,
@@ -1301,7 +1306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         userRole: req.session.userRole
       });
-
+      
       if (!hasPermission) {
         return res.status(403).json({ 
           error: "Access denied - only event collaborators can upload photos",
@@ -1310,6 +1315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eventId: parsedEventId,
             isOrganizer,
             isCollaborator,
+            isSuperAdmin,
             organizerId: event?.organizerId,
             userRole: req.session.userRole,
             helpMessage: "You must be the event organizer or an active collaborator to upload photos to this event."
@@ -1616,7 +1622,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      // Check if user is organizer or collaborator
+      // Check if user is organizer, collaborator, or super admin
       const isOrganizer = event.organizerId === userId;
       const isCollaborator = await db.select()
         .from(eventCollaborators)
@@ -1627,7 +1633,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ))
         .limit(1);
 
-      if (!isOrganizer && isCollaborator.length === 0) {
+      // Super admin has access to all functionality
+      const isSuperAdmin = req.session.userRole === 'super_admin';
+
+      if (!isOrganizer && isCollaborator.length === 0 && !isSuperAdmin) {
         return res.status(403).json({ error: "Access denied - only event collaborators can create folders" });
       }
       
@@ -1658,9 +1667,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Folder not found" });
       }
 
-      // Check if user owns the folder or is the event organizer
+      // Check if user owns the folder, is the event organizer, or is super admin
       const event = await storage.getEvent(folder.eventId);
-      if (!event || (folder.photographerId !== userId && event.organizerId !== userId)) {
+      const isSuperAdmin = req.session.userRole === 'super_admin';
+      if (!event || (folder.photographerId !== userId && event.organizerId !== userId && !isSuperAdmin)) {
         return res.status(403).json({ error: "Access denied - can only modify your own folders" });
       }
 
@@ -2573,13 +2583,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { eventId } = req.params;
       const userId = req.session.userId!;
       
-      const permissionCheck = await checkCollaborationPermissions(parseInt(eventId), userId);
+      const permissionCheck = await checkCollaborationPermissions(parseInt(eventId), userId, req.session.userRole);
       
       if (permissionCheck.error) {
         return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
       }
 
-      const { event, isOrganizer, isCollaborator, hasPermission, collaboratorData } = permissionCheck;
+      const { event, isOrganizer, isCollaborator, hasPermission, isSuperAdmin, collaboratorData } = permissionCheck;
 
       // Get all collaborators for this event
       const allCollaborators = await db.select({
