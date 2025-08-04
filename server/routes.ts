@@ -1062,6 +1062,148 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk folder upload - creates gallery and uploads multiple photos
+  app.post("/api/photos/upload-folder", requireAuth, upload.array('photos', 500), async (req, res) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No photos uploaded" });
+      }
+
+      const userId = req.session.userId!;
+      const { eventId, parentFolderId, galleryName, defaultPrice } = req.body;
+
+      console.log('📁 Bulk folder upload started:', {
+        userId,
+        eventId,
+        parentFolderId,
+        galleryName,
+        fileCount: files.length,
+        userRole: req.session.userRole
+      });
+
+      // Validate inputs
+      if (!eventId || !galleryName) {
+        return res.status(400).json({ error: "Missing eventId or galleryName" });
+      }
+
+      const parsedEventId = parseInt(eventId);
+      const parsedParentFolderId = parentFolderId ? parseInt(parentFolderId) : null;
+
+      // Check permissions
+      const permissionCheck = await checkCollaborationPermissions(parsedEventId, userId);
+      if (permissionCheck.error) {
+        return res.status(permissionCheck.code || 500).json({ error: permissionCheck.error });
+      }
+
+      const { event, isOrganizer, isCollaborator } = permissionCheck;
+
+      // Determine photographer ID
+      let photographerId = userId;
+      if (parsedParentFolderId) {
+        const parentFolder = await storage.getFolder(parsedParentFolderId);
+        if (parentFolder && parentFolder.photographerId) {
+          photographerId = parentFolder.photographerId;
+        }
+      }
+
+      // Create the gallery
+      const newGallery = await storage.createFolder({
+        name: galleryName,
+        eventId: parsedEventId,
+        parentFolderId: parsedParentFolderId,
+        type: 'gallery',
+        photographerId,
+        isPublic: true,
+        isPrivate: false,
+        depth: parsedParentFolderId ? 1 : 0,
+        path: parsedParentFolderId ? `${parsedParentFolderId}/${galleryName}` : galleryName,
+        sortOrder: 0
+      });
+
+      console.log('✅ Gallery created:', newGallery);
+
+      // Upload all photos to the new gallery
+      const uploadResults = [];
+      const uploadErrors = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          console.log(`📤 Uploading file ${i + 1}/${files.length}: ${file.originalname}`);
+
+          // Upload to cloud storage
+          const uploadResult = await cloudStorage.uploadPhoto(file);
+          console.log(`☁️ Cloud upload successful for ${file.originalname}`);
+
+          // Create photo record
+          const photoData = {
+            title: file.originalname.replace(/\.[^/.]+$/, ""),
+            url: uploadResult.url,
+            thumbnailUrl: uploadResult.thumbnailUrl,
+            price: defaultPrice ? parseFloat(defaultPrice) : 25.00,
+            eventId: parsedEventId,
+            folderId: newGallery.id,
+            tags: [],
+            uploaderId: userId,
+            photographerId,
+            folderOwnerId: photographerId,
+            storageProvider: 'cloudinary',
+            storageKey: uploadResult.key,
+            thumbnailKey: uploadResult.thumbnailKey,
+            fileSize: file.size,
+            contentType: file.mimetype,
+            isAvailable: true,
+            validationStatus: 'approved'
+          };
+
+          const photo = await storage.createPhoto(photoData);
+          uploadResults.push({
+            filename: file.originalname,
+            photoId: photo.id,
+            success: true
+          });
+
+          console.log(`✅ Photo created: ${photo.id} for file ${file.originalname}`);
+
+        } catch (error) {
+          console.error(`❌ Failed to upload ${file.originalname}:`, error);
+          uploadErrors.push({
+            filename: file.originalname,
+            error: error instanceof Error ? error.message : 'Unknown upload error',
+            success: false
+          });
+        }
+
+        // Clean up temp file
+        try {
+          if (file.path && fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+        } catch (cleanupError) {
+          console.warn(`Failed to cleanup temp file ${file.path}:`, cleanupError);
+        }
+      }
+
+      // Note: Cache invalidation is handled on the client side
+
+      res.json({
+        gallery: newGallery,
+        uploadResults,
+        uploadErrors,
+        summary: {
+          total: files.length,
+          successful: uploadResults.length,
+          failed: uploadErrors.length
+        }
+      });
+
+    } catch (error) {
+      console.error("Bulk folder upload error:", error);
+      res.status(500).json({ error: "Failed to upload folder" });
+    }
+  });
+
   // Enhanced photo upload with cloud storage support and photographer attribution
   app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
     try {

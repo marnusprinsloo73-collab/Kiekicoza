@@ -129,6 +129,73 @@ export default function Upload() {
     setFiles(selectedFiles);
   };
 
+  const handleFolderSelected = async (folderData: { folderName: string; files: File[] }) => {
+    if (!selectedEventId || !selectedFolderId) {
+      toast({
+        title: "Error", 
+        description: "Please select an event and parent folder first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      // Create the gallery first
+      const newGallery = await createFolderMutation.mutateAsync({
+        name: folderData.folderName,
+        eventId: parseInt(selectedEventId),
+        parentFolderId: parseInt(selectedFolderId),
+        type: "gallery",
+        isPublic: true,
+        depth: 1,
+        path: "",
+        sortOrder: 0
+      });
+
+      // Then upload all the folder's files using the bulk API
+      const formData = new FormData();
+      folderData.files.forEach(file => {
+        formData.append('photos', file);
+      });
+      
+      formData.append('eventId', selectedEventId);
+      formData.append('parentFolderId', selectedFolderId);
+      formData.append('galleryName', folderData.folderName);
+      formData.append('defaultPrice', defaultPrice);
+
+      const response = await fetch('/api/photos/upload-folder', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to upload folder');
+      }
+
+      const result = await response.json();
+      
+      toast({
+        title: "Folder uploaded successfully!",
+        description: `Gallery "${result.gallery.name}" created with ${result.summary.successful} photos`,
+        variant: "success",
+      });
+
+      // Refresh relevant data
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/photos`] });
+
+    } catch (error) {
+      console.error('Folder upload failed:', error);
+      toast({
+        title: "Folder upload failed",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    }
+  };
+
   const uploadFile = async (file: File): Promise<{success: boolean, url?: string, error?: string}> => {
     const formData = new FormData();
     formData.append('photo', file);
@@ -319,6 +386,8 @@ export default function Upload() {
                 onFilesSelected={handleFilesSelected}
                 selectedFiles={files}
                 uploadProgress={uploadProgress}
+                supportFolderUpload={true}
+                onFolderSelected={handleFolderSelected}
               />
             </div>
 

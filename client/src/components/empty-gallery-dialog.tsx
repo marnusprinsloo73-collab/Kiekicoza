@@ -124,6 +124,7 @@ export function EmptyGalleryDialog({
                 defaultPrice={event.defaultPhotoPrice?.toString() || '25.00'}
                 onUploadComplete={handleUploadComplete}
                 onClose={onClose}
+                supportFolderUpload={true}
               />
             </div>
           )}

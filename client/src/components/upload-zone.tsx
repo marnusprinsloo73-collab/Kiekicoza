@@ -1,25 +1,29 @@
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { CloudUpload, X, FileImage, Camera, ImageIcon } from "lucide-react";
+import { CloudUpload, X, Folder, Camera, ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface UploadZoneProps {
   onFilesSelected: (files: File[]) => void;
+  onFolderSelected?: (folderData: { folderName: string; files: File[] }) => void;
   selectedFiles: File[];
   uploadProgress: Record<string, number>;
   maxFiles?: number;
   maxSizePerFile?: number; // in bytes
   acceptedFileTypes?: string[];
+  supportFolderUpload?: boolean;
 }
 
 export function UploadZone({
   onFilesSelected,
+  onFolderSelected,
   selectedFiles,
   uploadProgress,
   maxFiles = 300,
   maxSizePerFile = 25 * 1024 * 1024, // 25MB
   acceptedFileTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'],
+  supportFolderUpload = false,
 }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [error, setError] = useState<string>("");
@@ -94,15 +98,74 @@ export function UploadZone({
     setIsDragOver(false);
 
     const files = Array.from(e.dataTransfer.files);
-    handleFilesChange(files);
+    
+    // Check if files are from a folder structure by examining webkitRelativePath
+    const hasFolder = files.some(file => (file as any).webkitRelativePath);
+    
+    if (hasFolder) {
+      // Handle folder upload with structure preservation
+      handleFolderDrop(files);
+    } else {
+      // Handle individual files
+      handleFilesChange(files);
+    }
   }, [handleFilesChange]);
+
+  const handleFolderDrop = useCallback((files: File[]) => {
+    if (!onFolderSelected || !supportFolderUpload) {
+      // Fallback to regular file handling
+      handleFilesChange(files);
+      return;
+    }
+
+    // Extract folder name from the first file's webkitRelativePath
+    const firstFile = files[0];
+    const relativePath = (firstFile as any).webkitRelativePath || '';
+    const folderName = relativePath.split('/')[0];
+
+    if (!folderName) {
+      handleFilesChange(files);
+      return;
+    }
+
+    // Filter valid image files
+    const validFiles = files.filter(file => {
+      const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                              file.type.startsWith('image/') ||
+                              file.name.toLowerCase().endsWith('.heic') ||
+                              file.name.toLowerCase().endsWith('.heif');
+      return isValidImageType && file.size <= maxSizePerFile;
+    });
+
+    if (validFiles.length === 0) {
+      setError("No valid image files found in the uploaded folder");
+      return;
+    }
+
+    // Call the folder selection handler
+    onFolderSelected({
+      folderName,
+      files: validFiles
+    });
+
+  }, [onFolderSelected, supportFolderUpload, handleFilesChange, acceptedFileTypes, maxSizePerFile]);
 
   const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    handleFilesChange(files);
+    
+    // Check if this is a folder selection (webkitdirectory attribute)
+    const input = e.target;
+    const isDirectoryUpload = input.hasAttribute('webkitdirectory');
+    
+    if (isDirectoryUpload && files.length > 0) {
+      handleFolderDrop(files);
+    } else {
+      handleFilesChange(files);
+    }
+    
     // Reset input
     e.target.value = '';
-  }, [handleFilesChange]);
+  }, [handleFilesChange, handleFolderDrop]);
 
   const removeFile = (index: number) => {
     const newFiles = selectedFiles.filter((_, i) => i !== index);
@@ -151,6 +214,18 @@ export function UploadZone({
           className="hidden"
           key="camera-input"
         />
+        {supportFolderUpload && (
+          <input
+            type="file"
+            id="folder-input"
+            multiple
+            {...{ webkitdirectory: "" } as any}
+            accept="image/*,.heic,.heif"
+            onChange={handleFileInputChange}
+            className="hidden"
+            key="folder-input"
+          />
+        )}
         
         <div className="max-w-sm mx-auto">
           <CloudUpload className="w-12 h-12 md:w-16 md:h-16 text-[#F39C12] mx-auto mb-4" />
@@ -192,6 +267,23 @@ export function UploadZone({
               <Camera className="w-4 h-4" />
               Camera
             </Button>
+            {supportFolderUpload && (
+              <Button
+                type="button"
+                variant="outline"
+                className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const input = document.getElementById('folder-input') as HTMLInputElement;
+                  if (input) {
+                    input.click();
+                  }
+                }}
+              >
+                <Folder className="w-4 h-4" />
+                Upload Folder
+              </Button>
+            )}
           </div>
           
           <p className="text-xs text-[#6C757D] mt-3">
@@ -230,7 +322,7 @@ export function UploadZone({
                       onLoad={(e) => URL.revokeObjectURL((e.target as HTMLImageElement).src)}
                     />
                   ) : (
-                    <FileImage className="w-6 h-6 text-[#6C757D]" />
+                    <ImageIcon className="w-6 h-6 text-[#6C757D]" />
                   )}
                 </div>
                 

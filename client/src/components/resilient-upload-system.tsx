@@ -5,8 +5,10 @@ import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Upload, CheckCircle, XCircle, RotateCcw, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Upload, CheckCircle, XCircle, RotateCcw, AlertTriangle, Folder } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { UploadZone } from "./upload-zone";
 
 interface UploadFile {
   file: File;
@@ -23,6 +25,7 @@ interface ResilientUploadSystemProps {
   defaultPrice: string;
   onUploadComplete: (results: { successful: number; failed: number; total: number }) => void;
   onClose?: () => void;
+  supportFolderUpload?: boolean;
 }
 
 export function ResilientUploadSystem({
@@ -30,16 +33,90 @@ export function ResilientUploadSystem({
   folderId,
   defaultPrice,
   onUploadComplete,
-  onClose
+  onClose,
+  supportFolderUpload = false
 }: ResilientUploadSystemProps) {
   const [uploadFiles, setUploadFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [showResults, setShowResults] = useState(false);
+  const [pendingFolderUpload, setPendingFolderUpload] = useState<{folderName: string; files: File[]} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const generateFileId = (file: File) => `${file.name}_${file.size}_${Date.now()}`;
+
+  // Handle folder upload via API
+  const uploadFolderMutation = useMutation({
+    mutationFn: async (folderData: { folderName: string; files: File[] }) => {
+      const formData = new FormData();
+      
+      folderData.files.forEach(file => {
+        formData.append('photos', file);
+      });
+      
+      formData.append('eventId', eventId.toString());
+      formData.append('parentFolderId', folderId.toString());
+      formData.append('galleryName', folderData.folderName);
+      formData.append('defaultPrice', defaultPrice);
+
+      const response = await fetch('/api/photos/upload-folder', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to upload folder');
+      }
+
+      return response.json();
+    },
+    onSuccess: (result) => {
+      toast({
+        title: "Folder uploaded successfully!",
+        description: `Gallery "${result.gallery.name}" created with ${result.summary.successful} photos`,
+        variant: "success",
+      });
+      
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/folders`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/events/${eventId}/photos`] });
+      
+      // Call completion callback
+      onUploadComplete({
+        successful: result.summary.successful,
+        failed: result.summary.failed,
+        total: result.summary.total
+      });
+      
+      // Clear pending folder upload
+      setPendingFolderUpload(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Folder upload failed",
+        description: error.message || "Unknown error occurred",
+        variant: "destructive",
+      });
+      setPendingFolderUpload(null);
+    }
+  });
+
+  const handleFolderSelected = (folderData: { folderName: string; files: File[] }) => {
+    setPendingFolderUpload(folderData);
+  };
+
+  const confirmFolderUpload = () => {
+    if (pendingFolderUpload) {
+      uploadFolderMutation.mutate(pendingFolderUpload);
+    }
+  };
+
+  const cancelFolderUpload = () => {
+    setPendingFolderUpload(null);
+  };
 
   const handleFileSelect = (files: File[]) => {
     const newUploadFiles = files.map(file => ({
@@ -254,37 +331,55 @@ export function ResilientUploadSystem({
   const statusCounts = getStatusCounts();
 
   return (
-    <div className="space-y-4">
-      {/* File Selection */}
+    <>
+      {/* Folder Upload Confirmation Dialog */}
+      <Dialog open={!!pendingFolderUpload} onOpenChange={(open) => !open && cancelFolderUpload()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Folder className="w-5 h-5 text-[#F39C12]" />
+              Create Gallery from Folder
+            </DialogTitle>
+            <DialogDescription>
+              This will create a new gallery called "{pendingFolderUpload?.folderName}" and upload {pendingFolderUpload?.files.length} photos to it.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={cancelFolderUpload} disabled={uploadFolderMutation.isPending}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={confirmFolderUpload} 
+              disabled={uploadFolderMutation.isPending}
+              className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+            >
+              {uploadFolderMutation.isPending ? "Creating Gallery..." : "Create Gallery"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <Button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            variant="outline"
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            Add Photos
-          </Button>
-          
-          {uploadFiles.length > 0 && !isUploading && (
+        {/* Enhanced Upload Zone */}
+        <UploadZone
+          onFilesSelected={handleFileSelect}
+          onFolderSelected={supportFolderUpload ? handleFolderSelected : undefined}
+          selectedFiles={uploadFiles.map(f => f.file)}
+          uploadProgress={{}}
+          supportFolderUpload={supportFolderUpload}
+        />
+
+        {/* Upload Actions */}
+        {uploadFiles.length > 0 && !isUploading && (
+          <div className="flex justify-center">
             <Button
               onClick={() => uploadMutation.mutate()}
               className="bg-[#F39C12] hover:bg-[#F39C12]/90"
             >
               Upload {statusCounts.pending + statusCounts.failed} Photos
             </Button>
-          )}
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={handleFileInputChange}
-          className="hidden"
-        />
+          </div>
+        )}
       </div>
 
       {/* Upload Status Summary */}
@@ -419,6 +514,6 @@ export function ResilientUploadSystem({
           </AlertDescription>
         </Alert>
       )}
-    </div>
+    </>
   );
 }
