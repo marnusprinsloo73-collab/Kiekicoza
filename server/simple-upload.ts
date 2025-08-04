@@ -69,16 +69,9 @@ export async function simpleUploadHandler(req: Request, res: Response) {
     // Check if user is organizer, collaborator, or super admin
     const isOrganizer = event.organizerId === userId;
     
-    // Check collaboration status using direct query to avoid import issues
-    const { db } = await import('./storage');
-    
-    const collaboratorQuery = `
-      SELECT * FROM event_collaborators 
-      WHERE event_id = $1 AND photographer_id = $2 AND status = 'active' 
-      LIMIT 1
-    `;
-    
-    const isCollaborator = await db.execute(collaboratorQuery, [parseInt(eventId), userId]);
+    // Check collaboration status
+    const collaborators = await storage.getEventCollaborators(parseInt(eventId));
+    const isCollaborator = collaborators.some(c => c.photographerId === userId && c.status === 'active');
 
     // Super admin has access to all functionality
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
@@ -87,20 +80,20 @@ export async function simpleUploadHandler(req: Request, res: Response) {
       userId,
       eventId: parseInt(eventId),
       isOrganizer,
-      isCollaborator: isCollaborator.rows?.length > 0,
+      isCollaborator,
       isSuperAdmin,
       userRole,
       organizerId: event.organizerId
     });
 
-    const hasPermission = isOrganizer || (isCollaborator.rows?.length > 0) || isSuperAdmin;
+    const hasPermission = isOrganizer || isCollaborator || isSuperAdmin;
 
     if (!hasPermission) {
       console.error(`❌ Access denied for upload:`, {
         userId,
         eventId: parseInt(eventId),
         isOrganizer,
-        isCollaborator: isCollaborator.rows?.length > 0,
+        isCollaborator,
         isSuperAdmin,
         userRole,
         organizerId: event.organizerId
