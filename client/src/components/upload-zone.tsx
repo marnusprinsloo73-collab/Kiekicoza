@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { CloudUpload, X, Folder, Camera, ImageIcon } from "lucide-react";
+import { CloudUpload, X, ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface UploadZoneProps {
@@ -421,43 +421,11 @@ export function UploadZone({
               <ImageIcon className="w-4 h-4" />
               Gallery
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
-              disabled={uploading}
-              onClick={(e) => {
-                e.stopPropagation();
-                const input = document.getElementById('camera-input') as HTMLInputElement;
-                if (input) {
-                  input.click();
-                }
-              }}
-            >
-              <Camera className="w-4 h-4" />
-              Camera
-            </Button>
-            {supportFolderUpload && (
-              <Button
-                type="button"
-                className="bg-[#2C3E50] hover:bg-[#2C3E50]/90 text-white flex items-center gap-2"
-                disabled={uploading}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const input = document.getElementById('folder-input') as HTMLInputElement;
-                  if (input) {
-                    input.click();
-                  }
-                }}
-              >
-                <Folder className="w-4 h-4" />
-                Upload Folder
-              </Button>
-            )}
+
           </div>
           
           <p className="text-xs text-[#6C757D] mt-3">
-            Supports JPEG, PNG, WebP, HEIC (iPhone) up to {Math.round(maxSizePerFile / 1024 / 1024)}MB each
+            Supports JPEG, PNG, WebP, HEIC (iPhone) up to 15MB each
           </p>
         </div>
       </div>
