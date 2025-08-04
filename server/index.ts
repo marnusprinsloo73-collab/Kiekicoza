@@ -87,9 +87,9 @@ const uploadLimiter = rateLimit({
 
 // app.use('/api/photos/upload', uploadLimiter);
 
-// Increased limits for large folder uploads (15MB per file, multiple files)
-app.use(express.json({ limit: '200mb' }));
-app.use(express.urlencoded({ extended: false, limit: '200mb' }));
+// Unlimited folder uploads - only individual file size limits (15MB per file)
+app.use(express.json({ limit: '500mb' }));
+app.use(express.urlencoded({ extended: false, limit: '500mb' }));
 
 // Validate required environment variables
 if (!process.env.SESSION_SECRET) {

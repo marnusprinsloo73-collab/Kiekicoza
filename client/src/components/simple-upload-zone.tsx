@@ -133,7 +133,7 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
                 </p>
                 {!isUploading && (
                   <p className="text-xs text-gray-500">
-                    Maximum 15MB per photo • Up to 200 photos per folder
+                    Maximum 15MB per photo • No limit on folder size
                   </p>
                 )}
               </div>

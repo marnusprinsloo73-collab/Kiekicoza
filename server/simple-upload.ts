@@ -5,15 +5,15 @@ import { insertFolderSchema, insertPhotoSchema } from '../shared/schema';
 import multer from 'multer';
 import { z } from 'zod';
 
-// Simple memory storage for development - increased limits for large folders
+// Simple memory storage for development - unlimited folder size
 const upload = multer({ 
   storage: multer.memoryStorage(),
   limits: { 
     fileSize: 15 * 1024 * 1024, // 15MB per file
-    files: 200, // Allow up to 200 files
-    fieldSize: 25 * 1024 * 1024, // 25MB field size
-    fieldNameSize: 100,
-    fields: 10
+    files: undefined, // No limit on number of files
+    fieldSize: 50 * 1024 * 1024, // 50MB field size for large folders
+    fieldNameSize: 1000, // Increased for long file paths
+    fields: 100 // Allow more metadata fields
   }
 });
 
@@ -167,4 +167,4 @@ export async function simpleUploadHandler(req: Request, res: Response) {
   }
 }
 
-export const uploadMultiplePhotos = upload.array('photos', 200); // Allow up to 200 photos per folder
+export const uploadMultiplePhotos = upload.array('photos'); // No limit on number of photos
