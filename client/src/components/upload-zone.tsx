@@ -233,7 +233,7 @@ export function UploadZone({
             Upload your photos
           </h3>
           <p className="text-sm md:text-base text-[#6C757D] mb-4">
-            Select photos from your device
+            Select photos from your device{supportFolderUpload ? ' or upload entire folders' : ''}
           </p>
           
           {/* Mobile-optimized buttons */}
@@ -270,8 +270,7 @@ export function UploadZone({
             {supportFolderUpload && (
               <Button
                 type="button"
-                variant="outline"
-                className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
+                className="bg-[#2C3E50] hover:bg-[#2C3E50]/90 text-white flex items-center gap-2"
                 onClick={(e) => {
                   e.stopPropagation();
                   const input = document.getElementById('folder-input') as HTMLInputElement;

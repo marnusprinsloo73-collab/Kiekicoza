@@ -46,10 +46,22 @@ export default function Upload() {
   const events = [...ownedEvents, ...collaborationEvents];
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (isAuthenticated === false) {
       setLocation('/auth');
     }
   }, [isAuthenticated, setLocation]);
+
+  // Show loading while auth state is being determined
+  if (isAuthenticated === undefined) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+          <p className="text-[#6C757D]">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return null; // Will redirect to auth
