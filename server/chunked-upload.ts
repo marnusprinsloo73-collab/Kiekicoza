@@ -51,19 +51,60 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
       folderId
     });
 
-    // Verify event access
+    // Verify event access with collaborator support
     const event = await storage.getEvent(parseInt(eventId));
     if (!event) {
       return res.status(404).json({ error: 'Event not found' });
     }
 
-    // Permission check
-    const hasPermission = userRole === 'super_admin' || 
-                         userRole === 'admin' || 
-                         event.organizerId === userId;
+    console.log(`🔄 Event found:`, {
+      eventId: event.id,
+      organizerId: event.organizerId,
+      eventName: event.name
+    });
+
+    // Check if user is organizer, collaborator, or super admin
+    const isOrganizer = event.organizerId === userId;
+    
+    // Check collaboration status
+    const { db } = await import('./storage');
+    const { eventCollaborators } = await import('../shared/schema');
+    const { and, eq } = await import('drizzle-orm');
+    
+    const isCollaborator = await db.select()
+      .from(eventCollaborators)
+      .where(and(
+        eq(eventCollaborators.eventId, parseInt(eventId)),
+        eq(eventCollaborators.photographerId, userId),
+        eq(eventCollaborators.status, "active")
+      ))
+      .limit(1);
+
+    // Super admin has access to all functionality
+    const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
+
+    console.log(`🔄 Permission check:`, {
+      userId,
+      eventId: parseInt(eventId),
+      isOrganizer,
+      isCollaborator: isCollaborator.length > 0,
+      isSuperAdmin,
+      userRole,
+      organizerId: event.organizerId
+    });
+
+    const hasPermission = isOrganizer || isCollaborator.length > 0 || isSuperAdmin;
 
     if (!hasPermission) {
-      return res.status(403).json({ error: 'Access denied' });
+      console.error(`❌ Access denied for chunked upload:`, {
+        userId,
+        eventId: parseInt(eventId),
+        isOrganizer,
+        isCollaborator: isCollaborator.length > 0,
+        isSuperAdmin,
+        userRole
+      });
+      return res.status(403).json({ error: 'Access denied - only event organizers and collaborators can upload' });
     }
 
     // Create folder only on first chunk
