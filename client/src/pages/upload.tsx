@@ -246,6 +246,7 @@ export default function Upload() {
   const handleApproveUpload = async (folders: typeof previewFolders) => {
     if (!selectedEventId) return;
     
+    console.log(`🚀 Approve upload clicked! Event ID: ${selectedEventId}, Folders:`, folders);
     setIsFolderUploading(true);
     
     try {
@@ -257,10 +258,15 @@ export default function Upload() {
         files: f.files
       }));
 
-      await resilientUploadHandler.uploadMultipleFolders(
+      console.log('📁 Prepared folder data:', folderData);
+      console.log('🎯 About to call uploadMultipleFolders...');
+
+      const results = await resilientUploadHandler.uploadMultipleFolders(
         folderData,
         parseInt(selectedEventId)
       );
+
+      console.log('✅ Upload results:', results);
 
       // Refresh relevant data
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });

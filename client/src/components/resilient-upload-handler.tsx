@@ -93,6 +93,8 @@ export function useResilientUploadHandler({
     files: File[],
     eventId: number
   ): Promise<FolderUploadResult> => {
+    console.log(`🚀 Starting uploadFolder: ${folderName} with ${files.length} files for event ${eventId}`);
+    
     if (files.length === 0) {
       throw new Error('No files to upload');
     }
@@ -105,6 +107,7 @@ export function useResilientUploadHandler({
 
     try {
       // Create folder first
+      console.log(`📁 Creating gallery: ${folderName}`);
       const folderResponse = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -121,12 +124,17 @@ export function useResilientUploadHandler({
         })
       });
 
+      console.log(`📁 Gallery creation response status: ${folderResponse.status}`);
+      
       if (!folderResponse.ok) {
+        const errorText = await folderResponse.text();
+        console.error(`❌ Failed to create gallery: ${folderResponse.status} - ${errorText}`);
         throw new Error(`Failed to create folder: ${folderResponse.statusText}`);
       }
 
       const folderData = await folderResponse.json();
       const folderId = folderData.id;
+      console.log(`✅ Gallery created successfully! ID: ${folderId}`);
 
       const results: UploadResult[] = [];
       let uploadedCount = 0;
@@ -203,19 +211,29 @@ export function useResilientUploadHandler({
     folders: Array<{ folderName: string; files: File[] }>,
     eventId: number
   ): Promise<FolderUploadResult[]> => {
+    console.log('🎯 uploadMultipleFolders called with:', { foldersCount: folders.length, eventId });
     setIsUploading(true);
     const results: FolderUploadResult[] = [];
 
     try {
-      for (const folder of folders) {
+      for (let i = 0; i < folders.length; i++) {
+        const folder = folders[i];
+        console.log(`📁 Processing folder ${i + 1}/${folders.length}: ${folder.folderName} (${folder.files.length} files)`);
+        
         const result = await uploadFolder(folder.folderName, folder.files, eventId);
+        console.log(`✅ Folder ${folder.folderName} upload completed:`, result);
         results.push(result);
       }
 
+      console.log('🎉 All folders processed successfully:', results);
       return results;
+    } catch (error) {
+      console.error('❌ Error in uploadMultipleFolders:', error);
+      throw error;
     } finally {
       setIsUploading(false);
       setCurrentUpload(null);
+      console.log('🏁 uploadMultipleFolders cleanup completed');
     }
   }, [uploadFolder]);
 
