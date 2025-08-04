@@ -153,19 +153,22 @@ export function UploadZone({
   const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     
-    // Check if this is a folder selection (webkitdirectory attribute)
+    // Check if this is a folder input by checking the element's webkitdirectory attribute or ID
     const input = e.target;
-    const isDirectoryUpload = input.hasAttribute('webkitdirectory');
+    const isFolderInput = input.hasAttribute('webkitdirectory') || input.id === 'folder-input';
     
-    if (isDirectoryUpload && files.length > 0) {
+    // Check if files have webkitRelativePath (folder structure)
+    const hasFolder = files.some(file => (file as any).webkitRelativePath);
+    
+    if ((isFolderInput || hasFolder) && supportFolderUpload && onFolderSelected) {
       handleFolderDrop(files);
     } else {
       handleFilesChange(files);
     }
     
-    // Reset input
+    // Reset input value to allow selecting the same files again
     e.target.value = '';
-  }, [handleFilesChange, handleFolderDrop]);
+  }, [handleFilesChange, handleFolderDrop, supportFolderUpload, onFolderSelected]);
 
   const removeFile = (index: number) => {
     const newFiles = selectedFiles.filter((_, i) => i !== index);
@@ -219,7 +222,8 @@ export function UploadZone({
             type="file"
             id="folder-input"
             multiple
-            {...{ webkitdirectory: "" } as any}
+            webkitdirectory=""
+            directory=""
             accept="image/*,.heic,.heif"
             onChange={handleFileInputChange}
             className="hidden"
