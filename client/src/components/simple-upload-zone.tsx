@@ -246,6 +246,11 @@ export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: 
                     Maximum 15MB per photo • No limit on folder size
                   </p>
                 )}
+                {parentFolderId && !isUploading && (
+                  <p className="text-xs text-blue-600 font-medium">
+                    Will upload to selected parent folder (ID: {parentFolderId})
+                  </p>
+                )}
               </div>
 
               {!isUploading && (
