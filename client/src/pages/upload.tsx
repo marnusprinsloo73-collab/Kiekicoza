@@ -44,23 +44,8 @@ export default function Upload() {
         ...prev,
         current: progress.uploaded / progress.total * 100
       }));
-    },
-    onFolderComplete: (result) => {
-      setPreviewFolders(prev => prev.map(folder => 
-        folder.folderName === result.folderName 
-          ? {
-              ...folder,
-              status: result.failedUploads.length === 0 
-                ? 'completed' 
-                : result.successfulUploads.length > 0 
-                  ? 'partial' 
-                  : 'failed',
-              uploadedCount: result.successfulUploads.length,
-              failedFiles: result.failedUploads.map(f => ({ file: f.file, error: f.error || 'Unknown error' }))
-            }
-          : folder
-      ));
     }
+    // onFolderComplete callback removed since we handle completion directly in handleFolderSelected
   });
 
   // Fetch both owned events and collaboration events
