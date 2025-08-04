@@ -36,14 +36,18 @@ export function UploadZone({
     }
 
     files.forEach((file) => {
-      // Enhanced file type validation for mobile uploads
+      // Enhanced file type validation for mobile uploads and folder uploads
+      const fileName = file.name.toLowerCase();
+      const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+        fileName.endsWith(ext)
+      );
+      
       const isValidImageType = acceptedFileTypes.includes(file.type) || 
                               file.type.startsWith('image/') ||
-                              file.name.toLowerCase().endsWith('.heic') ||
-                              file.name.toLowerCase().endsWith('.heif');
+                              hasImageExtension;
       
-      if (!isValidImageType) {
-        errors.push(`${file.name}: Unsupported file type (${file.type})`);
+      if (!isValidImageType && file.size > 0) {
+        errors.push(`${file.name}: Unsupported file type`);
       }
       if (file.size > maxSizePerFile) {
         errors.push(`${file.name}: File too large (max ${Math.round(maxSizePerFile / 1024 / 1024)}MB)`);
@@ -128,13 +132,19 @@ export function UploadZone({
       return;
     }
 
-    // Filter valid image files
+    // Filter valid image files with enhanced validation for folder uploads
     const validFiles = files.filter(file => {
+      // For folder uploads, file.type might be empty, so rely more on file extensions
+      const fileName = file.name.toLowerCase();
+      const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+        fileName.endsWith(ext)
+      );
+      
       const isValidImageType = acceptedFileTypes.includes(file.type) || 
                               file.type.startsWith('image/') ||
-                              file.name.toLowerCase().endsWith('.heic') ||
-                              file.name.toLowerCase().endsWith('.heif');
-      return isValidImageType && file.size <= maxSizePerFile;
+                              hasImageExtension;
+      
+      return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
     });
 
     if (validFiles.length === 0) {
@@ -222,8 +232,7 @@ export function UploadZone({
             type="file"
             id="folder-input"
             multiple
-            webkitdirectory=""
-            directory=""
+            {...({ webkitdirectory: "" } as any)}
             accept="image/*,.heic,.heif"
             onChange={handleFileInputChange}
             className="hidden"
