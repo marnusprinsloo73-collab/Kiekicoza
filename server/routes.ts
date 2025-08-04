@@ -2295,7 +2295,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced photo deletion with cloud storage support
+  // Get individual photo with event data for shared links
+  app.get("/api/photos/:photoId", async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      if (isNaN(photoId)) {
+        return res.status(400).json({ error: "Invalid photo ID" });
+      }
+
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+
+      // Get event data for the photo
+      const event = await storage.getEvent(photo.eventId);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found for this photo" });
+      }
+
+      // Return photo with event data for navigation
+      res.json({
+        ...photo,
+        event: {
+          id: event.id,
+          name: event.name,
+          slug: event.slug,
+          organizerId: event.organizerId
+        }
+      });
+    } catch (error) {
+      console.error("Get photo error:", error);
+      res.status(500).json({ error: "Failed to get photo" });
+    }
+  });
+
   app.delete("/api/photos/:id", requireAuth, async (req, res) => {
     try {
       const photoId = parseInt(req.params.id);
