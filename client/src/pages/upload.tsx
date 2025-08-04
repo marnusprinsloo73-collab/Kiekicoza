@@ -403,6 +403,29 @@ export default function Upload() {
               />
             </div>
 
+            {/* Upload Button */}
+            {files.length > 0 && (
+              <div className="flex justify-center">
+                <Button
+                  onClick={handleUpload}
+                  disabled={isUploading || !selectedEventId}
+                  className="bg-[#F39C12] hover:bg-[#F39C12]/90 text-white px-8 py-3 text-lg"
+                >
+                  {isUploading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Uploading {files.length} photos...
+                    </>
+                  ) : (
+                    <>
+                      <UploadIcon className="w-5 h-5 mr-2" />
+                      Upload {files.length} Photos
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
             {/* Batch Settings */}
             <div className="grid md:grid-cols-2 gap-6">
               <div className="space-y-2">
