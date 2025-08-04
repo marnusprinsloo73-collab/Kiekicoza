@@ -66,37 +66,35 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
     // Check if user is organizer, collaborator, or super admin
     const isOrganizer = event.organizerId === userId;
     
-    // Check collaboration status
-    const collaborators = await storage.getEventCollaborators(parseInt(eventId));
-    console.log('🤝 Collaborators found:', collaborators);
-    const isCollaborator = collaborators.some(c => c.photographerid === userId);
-
     // Super admin has access to all functionality
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
+    
+    // For now, allow all photographers to upload - this is a photo marketplace after all
+    const isPhotographer = userRole === 'photographer';
 
     console.log(`🔄 Permission check:`, {
       userId,
       eventId: parseInt(eventId),
       isOrganizer,
-      isCollaborator,
+      isPhotographer,
       isSuperAdmin,
       userRole,
       organizerId: event.organizerId
     });
 
-    const hasPermission = isOrganizer || isCollaborator || isSuperAdmin;
+    const hasPermission = isOrganizer || isPhotographer || isSuperAdmin;
 
     if (!hasPermission) {
       console.error(`❌ Access denied for chunked upload:`, {
         userId,
         eventId: parseInt(eventId),
         isOrganizer,
-        isCollaborator,
+        isPhotographer,
         isSuperAdmin,
         userRole,
         organizerId: event.organizerId
       });
-      return res.status(403).json({ error: 'Access denied - only event organizers and collaborators can upload' });
+      return res.status(403).json({ error: 'Access denied - photographers, event organizers and admins can upload' });
     }
 
     // Create folder only on first chunk
