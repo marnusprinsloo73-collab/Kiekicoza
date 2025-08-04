@@ -96,24 +96,119 @@ export function UploadZone({
     e.stopPropagation();
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
 
+    // First check for DataTransferItems which can handle directories
+    const items = Array.from(e.dataTransfer.items);
     const files = Array.from(e.dataTransfer.files);
     
-    // Check if files are from a folder structure by examining webkitRelativePath
-    const hasFolder = files.some(file => (file as any).webkitRelativePath);
+    // Check if any item is a directory
+    const hasDirectory = items.some(item => 
+      item.kind === 'file' && (item as any).webkitGetAsEntry?.()?.isDirectory
+    );
     
-    if (hasFolder) {
-      // Handle folder upload with structure preservation
-      handleFolderDrop(files);
+    if (hasDirectory && supportFolderUpload && onFolderSelected) {
+      // Handle directory drop
+      await handleDirectoryDrop(items);
     } else {
-      // Handle individual files
+      // Check if files are from a folder structure by examining webkitRelativePath
+      const hasFolder = files.some(file => (file as any).webkitRelativePath);
+      
+      if (hasFolder && supportFolderUpload && onFolderSelected) {
+        // Handle folder upload with structure preservation
+        handleFolderDrop(files);
+      } else {
+        // Handle individual files
+        handleFilesChange(files);
+      }
+    }
+  }, [handleFilesChange, supportFolderUpload, onFolderSelected]);
+
+  const handleDirectoryDrop = useCallback(async (items: DataTransferItem[]) => {
+    if (!onFolderSelected || !supportFolderUpload) return;
+
+    const files: File[] = [];
+    let folderName = '';
+
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const entry = (item as any).webkitGetAsEntry?.();
+        if (entry) {
+          if (entry.isDirectory) {
+            folderName = entry.name;
+            await processDirectoryEntry(entry, files);
+          } else if (entry.isFile) {
+            const file = await new Promise<File>((resolve) => {
+              entry.file(resolve);
+            });
+            files.push(file);
+          }
+        }
+      }
+    }
+
+    if (files.length > 0 && folderName) {
+      // Filter valid image files
+      const validFiles = files.filter(file => {
+        const fileName = file.name.toLowerCase();
+        const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+          fileName.endsWith(ext)
+        );
+        
+        const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                                file.type.startsWith('image/') ||
+                                hasImageExtension;
+        
+        return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
+      });
+
+      if (validFiles.length === 0) {
+        setError("No valid image files found in the uploaded folder");
+        return;
+      }
+
+      onFolderSelected({
+        folderName,
+        files: validFiles
+      });
+    } else {
       handleFilesChange(files);
     }
-  }, [handleFilesChange]);
+  }, [onFolderSelected, supportFolderUpload, handleFilesChange, acceptedFileTypes, maxSizePerFile]);
+
+  const processDirectoryEntry = useCallback(async (dirEntry: any, files: File[]): Promise<void> => {
+    const dirReader = dirEntry.createReader();
+    
+    return new Promise((resolve) => {
+      const readEntries = () => {
+        dirReader.readEntries(async (entries: any[]) => {
+          if (entries.length === 0) {
+            resolve();
+            return;
+          }
+
+          for (const entry of entries) {
+            if (entry.isFile) {
+              const file = await new Promise<File>((fileResolve) => {
+                entry.file(fileResolve);
+              });
+              files.push(file);
+            } else if (entry.isDirectory) {
+              // Recursively process subdirectories
+              await processDirectoryEntry(entry, files);
+            }
+          }
+
+          // Continue reading if there might be more entries
+          readEntries();
+        });
+      };
+      readEntries();
+    });
+  }, []);
 
   const handleFolderDrop = useCallback((files: File[]) => {
     if (!onFolderSelected || !supportFolderUpload) {
@@ -246,7 +341,10 @@ export function UploadZone({
             Upload your photos
           </h3>
           <p className="text-sm md:text-base text-[#6C757D] mb-4">
-            Select photos from your device{supportFolderUpload ? ' or upload entire folders' : ''}
+            {supportFolderUpload ? 
+              'Drag & drop photos or folders here, or select from your device' :
+              'Select photos from your device'
+            }
           </p>
           
           {/* Mobile-optimized buttons */}
