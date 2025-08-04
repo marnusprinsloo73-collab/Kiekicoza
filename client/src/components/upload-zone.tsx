@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 interface UploadZoneProps {
   onFilesSelected: (files: File[]) => void;
   onFolderSelected?: (folderData: { folderName: string; files: File[] }) => void;
+  onMultipleFoldersSelected?: (folders: Array<{ folderName: string; files: File[] }>) => void;
   selectedFiles: File[];
   uploadProgress: Record<string, number>;
   maxFiles?: number;
@@ -19,6 +20,7 @@ interface UploadZoneProps {
 export function UploadZone({
   onFilesSelected,
   onFolderSelected,
+  onMultipleFoldersSelected,
   selectedFiles,
   uploadProgress,
   maxFiles = 300,
@@ -132,28 +134,71 @@ export function UploadZone({
   const handleDirectoryDrop = useCallback(async (items: DataTransferItem[]) => {
     if (!onFolderSelected || !supportFolderUpload) return;
 
-    const files: File[] = [];
-    let folderName = '';
-
+    const folderMap = new Map<string, File[]>();
+    
+    // Process each item and organize files by folder
     for (const item of items) {
       if (item.kind === 'file') {
         const entry = (item as any).webkitGetAsEntry?.();
         if (entry) {
           if (entry.isDirectory) {
-            folderName = entry.name;
-            await processDirectoryEntry(entry, files);
+            const folderFiles: File[] = [];
+            await processDirectoryEntry(entry, folderFiles);
+            if (folderFiles.length > 0) {
+              folderMap.set(entry.name, folderFiles);
+            }
           } else if (entry.isFile) {
+            // Handle individual files dropped alongside folders
             const file = await new Promise<File>((resolve) => {
               entry.file(resolve);
             });
-            files.push(file);
+            const existingFiles = folderMap.get('Individual Files') || [];
+            folderMap.set('Individual Files', [...existingFiles, file]);
           }
         }
       }
     }
 
-    if (files.length > 0 && folderName) {
-      // Filter valid image files
+    const folderEntries = Array.from(folderMap.entries());
+    
+    if (folderEntries.length > 1) {
+      // Multiple folders detected - offer options
+      if (onMultipleFoldersSelected) {
+        // Process all folders for batch upload
+        const processedFolders = folderEntries.map(([folderName, files]) => {
+          const validFiles = files.filter(file => {
+            const fileName = file.name.toLowerCase();
+            const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
+              fileName.endsWith(ext)
+            );
+            
+            const isValidImageType = acceptedFileTypes.includes(file.type) || 
+                                    file.type.startsWith('image/') ||
+                                    hasImageExtension;
+            
+            return isValidImageType && file.size <= maxSizePerFile && file.size > 0;
+          });
+          
+          return { folderName, files: validFiles };
+        }).filter(folder => folder.files.length > 0);
+        
+        if (processedFolders.length === 0) {
+          setError("No valid image files found in any of the uploaded folders");
+          return;
+        }
+        
+        onMultipleFoldersSelected(processedFolders);
+      } else {
+        const folderNames = folderEntries.map(([name]) => name).join(', ');
+        setError(`Multiple folders detected: ${folderNames}. Please drop one folder at a time for better organization.`);
+      }
+      return;
+    }
+
+    // Process single folder
+    if (folderEntries.length === 1) {
+      const [folderName, files] = folderEntries[0];
+      
       const validFiles = files.filter(file => {
         const fileName = file.name.toLowerCase();
         const hasImageExtension = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.gif'].some(ext => 
@@ -177,7 +222,7 @@ export function UploadZone({
         files: validFiles
       });
     } else {
-      handleFilesChange(files);
+      setError("No folders found in the dropped items");
     }
   }, [onFolderSelected, supportFolderUpload, handleFilesChange, acceptedFileTypes, maxSizePerFile]);
 
