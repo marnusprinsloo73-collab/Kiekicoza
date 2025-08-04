@@ -71,12 +71,23 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
       return;
     }
 
+    // Validate file sizes (15MB limit per file)
+    const oversizedFiles = acceptedFiles.filter(file => file.size > 15 * 1024 * 1024);
+    if (oversizedFiles.length > 0) {
+      console.error('❌ Files too large:', oversizedFiles.map(f => f.name));
+      setUploadResult({
+        success: false,
+        error: `${oversizedFiles.length} files exceed 15MB limit: ${oversizedFiles.map(f => f.name).join(', ')}`
+      });
+      return;
+    }
+
     // Get folder name from first file's path or use timestamp
     const firstFile = acceptedFiles[0];
     const pathParts = firstFile.webkitRelativePath?.split('/') || [];
     const folderName = pathParts.length > 1 ? pathParts[0] : `Upload_${Date.now()}`;
 
-    console.log('📁 Detected folder name:', folderName);
+    console.log('📁 Detected folder name:', folderName, `(${acceptedFiles.length} files)`);
     
     await uploadFolder(acceptedFiles, folderName);
   }, [eventId]);
@@ -120,6 +131,11 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
                     : 'Click to select a folder or drag and drop it here'
                   }
                 </p>
+                {!isUploading && (
+                  <p className="text-xs text-gray-500">
+                    Maximum 15MB per photo • Up to 200 photos per folder
+                  </p>
+                )}
               </div>
 
               {!isUploading && (

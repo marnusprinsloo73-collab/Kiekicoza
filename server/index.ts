@@ -78,17 +78,18 @@ const authLimiter = rateLimit({
 
 // app.use('/api/auth/', authLimiter);
 
-// Upload rate limiting
+// Upload rate limiting - relaxed for development and large folder uploads
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 50, // Limit each IP to 50 uploads per hour
+  max: 200, // Increased limit for folder uploads (was 50)
   message: 'Upload limit exceeded, please try again later.',
 });
 
 // app.use('/api/photos/upload', uploadLimiter);
 
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: false, limit: '25mb' }));
+// Increased limits for large folder uploads (15MB per file, multiple files)
+app.use(express.json({ limit: '200mb' }));
+app.use(express.urlencoded({ extended: false, limit: '200mb' }));
 
 // Validate required environment variables
 if (!process.env.SESSION_SECRET) {
