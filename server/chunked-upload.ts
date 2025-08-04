@@ -8,8 +8,8 @@ const chunkUpload = multer({
   storage: multer.memoryStorage(),
   limits: { 
     fileSize: 15 * 1024 * 1024, // 15MB per file
-    files: 50, // Process 50 files at a time
-    fieldSize: 100 * 1024 * 1024, // 100MB field size
+    files: 10, // Process 10 files at a time
+    fieldSize: 50 * 1024 * 1024, // 50MB field size
   }
 });
 

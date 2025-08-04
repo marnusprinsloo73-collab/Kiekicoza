@@ -25,7 +25,7 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
     // Calculate total size to determine upload strategy
     const totalSize = files.reduce((sum, file) => sum + file.size, 0);
     const sizeMB = totalSize / (1024 * 1024);
-    const useChunkedUpload = sizeMB > 100 || files.length > 50; // Use chunks for large folders
+    const useChunkedUpload = sizeMB > 50 || files.length > 20; // Lower threshold for Replit limits
     
     console.log(`📊 Upload strategy: ${useChunkedUpload ? 'CHUNKED' : 'SIMPLE'} (${sizeMB.toFixed(1)}MB, ${files.length} files)`);
 
@@ -80,7 +80,7 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
   };
 
   const uploadFolderInChunks = async (files: File[], folderName: string) => {
-    const CHUNK_SIZE = 25; // Files per chunk
+    const CHUNK_SIZE = 10; // Smaller chunks for Replit infrastructure
     const chunks = [];
     
     // Split files into chunks
