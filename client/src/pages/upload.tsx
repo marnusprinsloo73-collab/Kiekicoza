@@ -212,61 +212,26 @@ export default function Upload() {
     setShowUploadPreview(true);
   };
 
-  const handleMultipleFoldersSelected = async (folders: Array<{ folderName: string; files: File[] }>) => {
-    if (!selectedEventId) {
-      toast({
-        title: "Error", 
-        description: "Please select an event first",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Prevent duplicate uploads
-    if (isFolderUploading) {
-      toast({
-        title: "Upload in progress", 
-        description: "Please wait for the current folder upload to complete",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    console.log('📂 Multiple folders preview initiated:', folders);
-    
-    // Set up preview folders and show preview system
-    setPreviewFolders(folders.map(folder => ({
-      folderName: folder.folderName,
-      files: folder.files,
-      status: 'pending' as const
-    })));
-    setShowUploadPreview(true);
-  };
+  // Removed handleMultipleFoldersSelected as we now handle one folder at a time
 
   const handleApproveUpload = async (folders: typeof previewFolders) => {
-    if (!selectedEventId) return;
+    if (!selectedEventId || folders.length === 0) return;
     
-    console.log(`🚀 Approve upload clicked! Event ID: ${selectedEventId}, Folders:`, folders);
+    console.log(`🚀 Approve upload clicked! Event ID: ${selectedEventId}, Folder:`, folders[0]);
     setIsFolderUploading(true);
     
     try {
-      console.log(`🚀 Starting bulk gallery creation and upload for ${folders.length} folders...`);
+      // Process single folder upload
+      const folder = folders[0];
+      console.log(`🚀 Starting gallery creation and upload for: ${folder.folderName}`);
       
-      // Use the resilient upload handler to process multiple folders
-      const folderData = folders.map(f => ({
-        folderName: f.folderName,
-        files: f.files
-      }));
-
-      console.log('📁 Prepared folder data:', folderData);
-      console.log('🎯 About to call uploadMultipleFolders...');
-
-      const results = await resilientUploadHandler.uploadMultipleFolders(
-        folderData,
+      const result = await resilientUploadHandler.uploadFolder(
+        folder.folderName,
+        folder.files,
         parseInt(selectedEventId)
       );
 
-      console.log('✅ Upload results:', results);
+      console.log('✅ Upload result:', result);
 
       // Refresh relevant data
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
@@ -274,13 +239,15 @@ export default function Upload() {
 
       toast({
         title: "Upload completed!",
-        description: `${folders.length} ${folders.length === 1 ? 'gallery' : 'galleries'} created and uploaded`,
-        variant: "success",
+        description: `Gallery "${folder.folderName}" created with ${result.successfulUploads.length} photos`,
       });
 
-      // Hide preview after successful upload
+      // Clear preview and reset for next upload
       setShowUploadPreview(false);
       setPreviewFolders([]);
+      
+      // Keep the same event and destination folder selected for next upload
+      // This allows seamless sequential folder uploads
 
     } catch (error) {
       console.error('Upload failed:', error);
@@ -537,6 +504,17 @@ export default function Upload() {
               </div>
             )}
 
+            {/* Workflow Instructions */}
+            {selectedEventId && (
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h4 className="font-medium text-blue-900 mb-2">📁 Folder Upload Workflow</h4>
+                <p className="text-sm text-blue-700">
+                  Drop one folder at a time to create galleries. After upload completes, drop another folder for the next gallery. 
+                  Each folder becomes a separate gallery using the folder name.
+                </p>
+              </div>
+            )}
+
             {/* File Upload */}
             <div className="space-y-2">
               <Label>Select Photos</Label>
@@ -547,7 +525,6 @@ export default function Upload() {
                   uploadProgress={uploadProgress}
                   supportFolderUpload={true}
                   onFolderSelected={handleFolderSelected}
-                  onMultipleFoldersSelected={handleMultipleFoldersSelected}
                   uploading={isFolderUploading}
                 />
                 

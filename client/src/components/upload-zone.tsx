@@ -184,16 +184,8 @@ export function UploadZone({
         return;
       }
       
-      // Use multi-folder handler if available, otherwise process first folder only  
-      if (onMultipleFoldersSelected) {
-        console.log(`📁 Processing ${processedFolders.length} folders via onMultipleFoldersSelected`);
-        onMultipleFoldersSelected(processedFolders);
-      } else if (onFolderSelected && processedFolders.length > 0) {
-        // Fallback to single folder processing (use first folder)
-        const firstFolder = processedFolders[0];
-        console.log(`📁 Processing single folder: ${firstFolder.folderName} (${firstFolder.files.length} files)`);
-        onFolderSelected(firstFolder);
-      }
+      // Prompt user to select one folder at a time
+      setError(`Multiple folders detected (${processedFolders.length}). Please drop one folder at a time for the best experience.`);
       return;
     }
 
@@ -302,26 +294,15 @@ export function UploadZone({
       return;
     }
 
-    // Process multiple folders
-    if (folderEntries.length > 1 && onMultipleFoldersSelected) {
-      const processedFolders = folderEntries.map(([folderName, files]) => ({
-        folderName,
-        files
-      }));
-      
-      console.log(`📁 Detected ${processedFolders.length} folders:`, processedFolders.map(f => `${f.folderName} (${f.files.length} files)`));
-      onMultipleFoldersSelected(processedFolders);
+    // Handle multiple folders - prompt user to select one
+    if (folderEntries.length > 1) {
+      setError(`Multiple folders detected (${folderEntries.length}). Please drop one folder at a time for the best experience.`);
+      return;
     }
     // Process single folder
     else if (folderEntries.length === 1 && onFolderSelected) {
       const [folderName, files] = folderEntries[0];
       console.log(`📁 Detected single folder: ${folderName} (${files.length} files)`);
-      onFolderSelected({ folderName, files });
-    }
-    // Fallback to single folder handler if no multi-folder handler
-    else if (folderEntries.length > 1 && onFolderSelected) {
-      const [folderName, files] = folderEntries[0];
-      console.log(`📁 Using first folder only: ${folderName} (${files.length} files)`);
       onFolderSelected({ folderName, files });
     }
     // No valid folders found
@@ -418,7 +399,7 @@ export function UploadZone({
           </h3>
           <p className="text-sm md:text-base text-[#6C757D] mb-4">
             {supportFolderUpload ? 
-              'Drag & drop photos or folders here, or select from your device' :
+              'Drag & drop one folder at a time to create galleries, or select photos from your device' :
               'Select photos from your device'
             }
           </p>

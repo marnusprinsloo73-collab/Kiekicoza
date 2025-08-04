@@ -132,7 +132,7 @@ export function UploadPreviewSystem({
               Upload Preview
             </CardTitle>
             <p className="text-sm text-gray-600">
-              Review your folders before uploading. Each folder will become a separate gallery.
+              Review your folder before uploading. This folder will become a new gallery with the folder name.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -163,7 +163,7 @@ export function UploadPreviewSystem({
             <div className="pt-4 border-t">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-medium">Total Summary</span>
-                <Badge variant="outline">{totalFiles} photos across {folders.length} {folders.length === 1 ? 'gallery' : 'galleries'}</Badge>
+                <Badge variant="outline">{totalFiles} photos for new gallery</Badge>
               </div>
               <div className="flex gap-3">
                 <Button 
@@ -181,12 +181,12 @@ export function UploadPreviewSystem({
                   {isUploading ? (
                     <>
                       <Upload className="w-4 h-4 mr-2 animate-pulse" />
-                      Starting Upload...
+                      Creating Gallery...
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-2" />
-                      Approve & Upload
+                      Create Gallery & Upload
                     </>
                   )}
                 </Button>
