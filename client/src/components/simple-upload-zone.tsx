@@ -185,10 +185,16 @@ export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: 
 
     // Get folder name from first file's path or use timestamp
     const firstFile = acceptedFiles[0];
+    console.log('🔍 File path debug:', {
+      fileName: firstFile.name,
+      webkitRelativePath: firstFile.webkitRelativePath,
+      hasPath: !!firstFile.webkitRelativePath
+    });
+    
     const pathParts = firstFile.webkitRelativePath?.split('/') || [];
     const folderName = pathParts.length > 1 ? pathParts[0] : `Upload_${Date.now()}`;
 
-    console.log('📁 Detected folder name:', folderName, `(${acceptedFiles.length} files)`);
+    console.log('📁 Detected folder name:', folderName, `(${acceptedFiles.length} files)`, 'pathParts:', pathParts);
     
     await uploadFolder(acceptedFiles, folderName);
   }, [eventId]);
@@ -198,7 +204,10 @@ export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: 
     multiple: true,
     accept: {
       'image/*': ['.jpeg', '.jpg', '.png', '.webp', '.heic', '.heif']
-    }
+    },
+    // Force folder selection by making it clear this is for folders
+    noClick: false,
+    noDrag: false
   });
 
   return (
@@ -213,7 +222,7 @@ export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: 
               ${isUploading ? 'pointer-events-none opacity-50' : ''}
             `}
           >
-            <input {...getInputProps()} webkitdirectory="" />
+            <input {...getInputProps()} {...({webkitdirectory: "", directory: ""} as any)} multiple />
             
             <div className="flex flex-col items-center space-y-4">
               {isUploading ? (
