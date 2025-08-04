@@ -249,20 +249,18 @@ export default function Upload() {
     setIsFolderUploading(true);
     
     try {
-      for (const folder of folders) {
-        // Update folder status to uploading
-        setPreviewFolders(prev => prev.map(f => 
-          f.folderName === folder.folderName 
-            ? { ...f, status: 'uploading' }
-            : f
-        ));
+      console.log(`🚀 Starting bulk gallery creation and upload for ${folders.length} folders...`);
+      
+      // Use the resilient upload handler to process multiple folders
+      const folderData = folders.map(f => ({
+        folderName: f.folderName,
+        files: f.files
+      }));
 
-        await resilientUploadHandler.uploadFolder(
-          folder.folderName,
-          folder.files,
-          parseInt(selectedEventId)
-        );
-      }
+      await resilientUploadHandler.uploadMultipleFolders(
+        folderData,
+        parseInt(selectedEventId)
+      );
 
       // Refresh relevant data
       queryClient.invalidateQueries({ queryKey: [`/api/events/${selectedEventId}/folders`] });
@@ -270,9 +268,13 @@ export default function Upload() {
 
       toast({
         title: "Upload completed!",
-        description: `${folders.length} ${folders.length === 1 ? 'gallery' : 'galleries'} processed`,
+        description: `${folders.length} ${folders.length === 1 ? 'gallery' : 'galleries'} created and uploaded`,
         variant: "success",
       });
+
+      // Hide preview after successful upload
+      setShowUploadPreview(false);
+      setPreviewFolders([]);
 
     } catch (error) {
       console.error('Upload failed:', error);

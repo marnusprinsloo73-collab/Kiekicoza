@@ -15,6 +15,7 @@ interface FolderUploadResult {
   successfulUploads: UploadResult[];
   failedUploads: UploadResult[];
   folderId?: number;
+  galleryId?: number;
 }
 
 interface ResilientUploadHandlerProps {
@@ -107,10 +108,16 @@ export function useResilientUploadHandler({
       const folderResponse = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           name: folderName,
           eventId: eventId,
-          description: `Auto-created from folder upload: ${folderName}`
+          parentFolderId: null,
+          type: "gallery",
+          isPublic: true,
+          depth: 0,
+          path: "",
+          sortOrder: 0
         })
       });
 
@@ -165,7 +172,8 @@ export function useResilientUploadHandler({
         totalFiles: files.length,
         successfulUploads,
         failedUploads,
-        folderId
+        folderId,
+        galleryId: folderId
       };
 
       onFolderComplete?.(folderResult);
