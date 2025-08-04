@@ -68,7 +68,8 @@ export async function chunkedUploadHandler(req: Request, res: Response) {
     
     // Check collaboration status
     const collaborators = await storage.getEventCollaborators(parseInt(eventId));
-    const isCollaborator = collaborators.some(c => c.photographerId === userId && c.status === 'active');
+    console.log('🤝 Collaborators found:', collaborators);
+    const isCollaborator = collaborators.some(c => c.photographerid === userId);
 
     // Super admin has access to all functionality
     const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
