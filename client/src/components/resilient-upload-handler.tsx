@@ -46,21 +46,42 @@ export function useResilientUploadHandler({
     folderId: number, 
     retryCount: number = 0
   ): Promise<UploadResult> => {
+    console.log(`📷 Starting upload for file: ${file.name}`, {
+      fileName: file.name,
+      fileSize: file.size,
+      folderId,
+      retryCount
+    });
+    
     try {
       const formData = new FormData();
       formData.append('photos', file);
       formData.append('folderId', folderId.toString());
 
+      console.log(`📷 Sending upload request for ${file.name} to folder ${folderId}`);
       const response = await fetch(`/api/folders/${folderId}/photos`, {
         method: 'POST',
         body: formData,
       });
 
+      console.log(`📷 Upload response for ${file.name}:`, {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok
+      });
+
       if (!response.ok) {
-        throw new Error(`Upload failed: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        console.error(`❌ Upload failed for ${file.name}:`, {
+          status: response.status,
+          statusText: response.statusText,
+          errorText
+        });
+        throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
       const result = await response.json();
+      console.log(`✅ Upload successful for ${file.name}:`, result);
       
       return {
         success: true,
@@ -107,34 +128,58 @@ export function useResilientUploadHandler({
 
     try {
       // Create folder first
-      console.log(`📁 Creating gallery: ${folderName}`);
+      console.log(`📁 Creating gallery: ${folderName} for event ${eventId}`);
+      
+      const requestData = {
+        name: folderName,
+        eventId: eventId,
+        parentFolderId: null,
+        type: "gallery",
+        isPublic: true,
+        depth: 0,
+        path: "",
+        sortOrder: 0
+      };
+      
+      console.log(`📁 Sending folder creation request:`, {
+        url: '/api/folders',
+        method: 'POST',
+        data: requestData,
+        credentials: 'include'
+      });
+      
       const folderResponse = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          name: folderName,
-          eventId: eventId,
-          parentFolderId: null,
-          type: "gallery",
-          isPublic: true,
-          depth: 0,
-          path: "",
-          sortOrder: 0
-        })
+        body: JSON.stringify(requestData)
       });
 
-      console.log(`📁 Gallery creation response status: ${folderResponse.status}`);
+      console.log(`📁 Gallery creation response:`, {
+        status: folderResponse.status,
+        statusText: folderResponse.statusText,
+        headers: Object.fromEntries(folderResponse.headers.entries()),
+        url: folderResponse.url
+      });
       
       if (!folderResponse.ok) {
         const errorText = await folderResponse.text();
-        console.error(`❌ Failed to create gallery: ${folderResponse.status} - ${errorText}`);
-        throw new Error(`Failed to create folder: ${folderResponse.statusText}`);
+        console.error(`❌ Failed to create gallery:`, {
+          status: folderResponse.status,
+          statusText: folderResponse.statusText,
+          errorText,
+          requestData
+        });
+        throw new Error(`Failed to create folder: ${folderResponse.status} ${folderResponse.statusText} - ${errorText}`);
       }
 
       const folderData = await folderResponse.json();
       const folderId = folderData.id;
-      console.log(`✅ Gallery created successfully! ID: ${folderId}`);
+      console.log(`✅ Gallery created successfully!`, {
+        folderId,
+        folderName: folderData.name,
+        eventId: folderData.eventId
+      });
 
       const results: UploadResult[] = [];
       let uploadedCount = 0;

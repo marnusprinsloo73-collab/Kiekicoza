@@ -92,7 +92,25 @@ const upload = multer({
 });
 
 function requireAuth(req: any, res: any, next: any) {
+  console.log(`🔐 Auth check - ${req.method} ${req.path}:`, {
+    hasSession: !!req.session,
+    userId: req.session?.userId,
+    userRole: req.session?.userRole,
+    sessionId: req.sessionID,
+    cookies: req.headers.cookie ? 'present' : 'missing',
+    userAgent: req.headers['user-agent']?.substring(0, 50) + '...',
+    timestamp: new Date().toISOString()
+  });
+  
   if (!req.session.userId) {
+    console.error(`❌ Authentication failed - No userId in session:`, {
+      session: req.session,
+      sessionID: req.sessionID,
+      headers: {
+        cookie: req.headers.cookie,
+        authorization: req.headers.authorization
+      }
+    });
     return res.status(401).json({ error: "Authentication required" });
   }
   next();
@@ -1614,6 +1632,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/folders", requireAuth, async (req, res) => {
+    console.log(`📁 Folder creation started:`, {
+      userId: req.session.userId,
+      userRole: req.session.userRole,
+      requestBody: req.body,
+      timestamp: new Date().toISOString(),
+      sessionData: {
+        userId: req.session.userId,
+        userRole: req.session.userRole,
+        sessionID: req.sessionID
+      }
+    });
+    
     try {
       const userId = req.session.userId!;
       const folderData = insertFolderSchema.parse({
@@ -1622,11 +1652,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         photographerId: userId // Set photographer ID to current user
       });
       
+      console.log(`📁 Parsed folder data:`, folderData);
+      
       // Verify user owns the event or is a collaborator
       const event = await storage.getEvent(folderData.eventId);
       if (!event) {
+        console.error(`❌ Event not found:`, { eventId: folderData.eventId });
         return res.status(404).json({ error: "Event not found" });
       }
+
+      console.log(`📁 Event found:`, {
+        eventId: event.id,
+        organizerId: event.organizerId,
+        eventName: event.name
+      });
 
       // Check if user is organizer, collaborator, or super admin
       const isOrganizer = event.organizerId === userId;
@@ -1642,15 +1681,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Super admin has access to all functionality
       const isSuperAdmin = req.session.userRole === 'super_admin';
 
+      console.log(`📁 Permission check:`, {
+        userId,
+        eventId: folderData.eventId,
+        isOrganizer,
+        isCollaborator: isCollaborator.length > 0,
+        isSuperAdmin,
+        userRole: req.session.userRole,
+        organizerId: event.organizerId
+      });
+
       if (!isOrganizer && isCollaborator.length === 0 && !isSuperAdmin) {
+        console.error(`❌ Access denied for folder creation:`, {
+          userId,
+          eventId: folderData.eventId,
+          isOrganizer,
+          isCollaborator: isCollaborator.length > 0,
+          isSuperAdmin,
+          userRole: req.session.userRole
+        });
         return res.status(403).json({ error: "Access denied - only event collaborators can create folders" });
       }
       
+      console.log(`📁 Creating folder in database...`);
       const folder = await storage.createFolder(folderData);
+      
+      console.log(`✅ Folder created successfully:`, {
+        folderId: folder.id,
+        folderName: folder.name,
+        eventId: folder.eventId
+      });
+      
       res.status(201).json(folder);
     } catch (error) {
-      console.error("Folder creation error:", error);
+      console.error("❌ Folder creation error:", error);
       if (error instanceof z.ZodError) {
+        console.error("❌ Validation error details:", error.errors);
         return res.status(400).json({ error: "Invalid folder data", details: error.errors });
       }
       res.status(500).json({ error: "Failed to create folder" });
