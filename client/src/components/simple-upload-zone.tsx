@@ -7,10 +7,11 @@ import { Upload, Folder, CheckCircle, XCircle } from 'lucide-react';
 
 interface SimpleUploadZoneProps {
   eventId: number;
+  parentFolderId?: number;
   onUploadComplete?: (result: any) => void;
 }
 
-export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZoneProps) {
+export function SimpleUploadZone({ eventId, parentFolderId, onUploadComplete }: SimpleUploadZoneProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadResult, setUploadResult] = useState<any>(null);
@@ -51,6 +52,9 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
     const formData = new FormData();
     formData.append('eventId', eventId.toString());
     formData.append('folderName', folderName);
+    if (parentFolderId) {
+      formData.append('parentFolderId', parentFolderId.toString());
+    }
     
     // Add all files
     files.forEach((file) => {
@@ -106,6 +110,9 @@ export function SimpleUploadZone({ eventId, onUploadComplete }: SimpleUploadZone
       formData.append('totalChunks', chunks.length.toString());
       if (folderId) {
         formData.append('folderId', folderId.toString());
+      }
+      if (parentFolderId) {
+        formData.append('parentFolderId', parentFolderId.toString());
       }
       
       // Add chunk files

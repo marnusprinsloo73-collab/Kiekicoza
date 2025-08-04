@@ -424,6 +424,7 @@ export default function Upload() {
                 
                 <SimpleUploadZone 
                   eventId={parseInt(selectedEventId)}
+                  parentFolderId={selectedFolderId ? parseInt(selectedFolderId) : undefined}
                   onUploadComplete={(result) => {
                     toast({
                       title: "Upload Complete!",

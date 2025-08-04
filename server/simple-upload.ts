@@ -37,7 +37,7 @@ export async function simpleUploadHandler(req: Request, res: Response) {
     const userRole = req.session.userRole;
     
     // Parse request data
-    const { eventId, folderName } = req.body;
+    const { eventId, folderName, parentFolderId } = req.body;
     const files = req.files as Express.Multer.File[];
 
     if (!eventId || !folderName || !files || files.length === 0) {
@@ -106,7 +106,7 @@ export async function simpleUploadHandler(req: Request, res: Response) {
     const folderData = {
       name: folderName,
       eventId: parseInt(eventId),
-      parentFolderId: null,
+      parentFolderId: parentFolderId ? parseInt(parentFolderId) : null,
       type: "gallery" as const,
       isPublic: true,
       depth: 0,
