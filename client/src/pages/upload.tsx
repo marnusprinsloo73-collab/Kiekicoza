@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
-import { UploadPreviewSystem } from "@/components/upload-preview-system";
+// UploadPreviewSystem removed - now uploading directly
 import { useResilientUploadHandler } from "@/components/resilient-upload-handler";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,15 +30,7 @@ export default function Upload() {
   const [isUploading, setIsUploading] = useState(false);
   const [isFolderUploading, setIsFolderUploading] = useState(false);
   
-  // New upload preview system state
-  const [showUploadPreview, setShowUploadPreview] = useState(false);
-  const [previewFolders, setPreviewFolders] = useState<Array<{
-    folderName: string;
-    files: File[];
-    status: 'pending' | 'uploading' | 'completed' | 'failed' | 'partial';
-    uploadedCount?: number;
-    failedFiles?: Array<{ file: File; error: string }>;
-  }>>([]);
+  // Upload preview system removed - now uploading directly
 
 
   const { toast } = useToast();
@@ -201,33 +193,14 @@ export default function Upload() {
       return;
     }
 
-    console.log('📂 Single folder preview initiated:', folderData);
-    
-    // Set up preview folders and show preview system
-    setPreviewFolders([{
-      folderName: folderData.folderName,
-      files: folderData.files,
-      status: 'pending'
-    }]);
-    setShowUploadPreview(true);
-  };
-
-  // Removed handleMultipleFoldersSelected as we now handle one folder at a time
-
-  const handleApproveUpload = async (folders: typeof previewFolders) => {
-    if (!selectedEventId || folders.length === 0) return;
-    
-    console.log(`🚀 Approve upload clicked! Event ID: ${selectedEventId}, Folder:`, folders[0]);
+    console.log('📂 Starting immediate folder upload:', folderData);
     setIsFolderUploading(true);
     
     try {
-      // Process single folder upload
-      const folder = folders[0];
-      console.log(`🚀 Starting gallery creation and upload for: ${folder.folderName}`);
-      
+      // Upload folder immediately without preview
       const result = await resilientUploadHandler.uploadFolder(
-        folder.folderName,
-        folder.files,
+        folderData.folderName,
+        folderData.files,
         parseInt(selectedEventId)
       );
 
@@ -239,15 +212,17 @@ export default function Upload() {
 
       toast({
         title: "Upload completed!",
-        description: `Gallery "${folder.folderName}" created with ${result.successfulUploads.length} photos`,
+        description: `Gallery "${folderData.folderName}" created with ${result.successfulUploads.length} photos`,
       });
 
-      // Clear preview and reset for next upload
-      setShowUploadPreview(false);
-      setPreviewFolders([]);
-      
-      // Keep the same event and destination folder selected for next upload
-      // This allows seamless sequential folder uploads
+      // Show any failed uploads
+      if (result.failedUploads.length > 0) {
+        toast({
+          title: "Some uploads failed",
+          description: `${result.failedUploads.length} photos failed to upload`,
+          variant: "destructive",
+        });
+      }
 
     } catch (error) {
       console.error('Upload failed:', error);
@@ -261,50 +236,9 @@ export default function Upload() {
     }
   };
 
-  const handleRetryFailedFiles = async (folderId: string, files: File[]) => {
-    const folder = previewFolders.find(f => f.folderName === folderId);
-    if (!folder?.failedFiles) return;
+  // Removed preview system - now uploading directly when folder is dropped
 
-    try {
-      setPreviewFolders(prev => prev.map(f => 
-        f.folderName === folderId 
-          ? { ...f, status: 'uploading' }
-          : f
-      ));
-
-      // Find the folder ID for retry (would need to be stored from original upload)
-      // For now, we'll use the resilient handler to retry
-      const results = await resilientUploadHandler.retryFailedFiles(files, 0); // Placeholder folder ID
-      
-      // Update folder with retry results
-      const successCount = results.filter(r => r.success).length;
-      const failedResults = results.filter(r => !r.success);
-      
-      setPreviewFolders(prev => prev.map(f => 
-        f.folderName === folderId 
-          ? { 
-              ...f, 
-              status: failedResults.length === 0 ? 'completed' : 'partial',
-              uploadedCount: (f.uploadedCount || 0) + successCount,
-              failedFiles: failedResults.map(r => ({ file: r.file, error: r.error || 'Unknown error' }))
-            }
-          : f
-      ));
-
-    } catch (error) {
-      console.error('Retry failed:', error);
-      toast({
-        title: "Retry failed",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleCancelUpload = () => {
-    setShowUploadPreview(false);
-    setPreviewFolders([]);
-  };
+  // Retry and cancel functions removed - not needed for direct upload
 
 
 
@@ -450,19 +384,7 @@ export default function Upload() {
           </p>
         </div>
 
-        {/* Upload Preview System */}
-        {showUploadPreview && (
-          <UploadPreviewSystem
-            folders={previewFolders}
-            onApproveUpload={handleApproveUpload}
-            onRetryFailedFiles={handleRetryFailedFiles}
-            onCancel={handleCancelUpload}
-            isUploading={resilientUploadHandler.isUploading || isFolderUploading}
-            className="mb-8"
-          />
-        )}
-
-        {!showUploadPreview && (
+        {/* Upload system - direct upload without preview */}
           <Card>
             <CardHeader>
               <CardTitle className="text-[#2C3E50]">Upload Details</CardTitle>
@@ -506,11 +428,11 @@ export default function Upload() {
 
             {/* Workflow Instructions */}
             {selectedEventId && (
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <h4 className="font-medium text-blue-900 mb-2">📁 Folder Upload Workflow</h4>
-                <p className="text-sm text-blue-700">
-                  Drop one folder at a time to create galleries. After upload completes, drop another folder for the next gallery. 
-                  Each folder becomes a separate gallery using the folder name.
+              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                <h4 className="font-medium text-green-900 mb-2">📁 Instant Folder Upload</h4>
+                <p className="text-sm text-green-700">
+                  Drop a folder to instantly create a gallery and upload all photos. 
+                  The gallery will use the folder name and be ready immediately after upload completes.
                 </p>
               </div>
             )}
@@ -534,13 +456,13 @@ export default function Upload() {
                     <div className="text-center p-8">
                       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
                       <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
-                        Uploading Folder
+                        Creating Gallery
                       </h3>
                       <p className="text-[#6C757D]">
-                        Creating gallery and uploading images...
+                        Uploading photos and creating gallery...
                       </p>
                       <p className="text-sm text-[#6C757D] mt-2">
-                        Please wait, this may take a moment
+                        This will complete automatically
                       </p>
                     </div>
                   </div>
@@ -673,7 +595,6 @@ export default function Upload() {
             </div>
           </CardContent>
         </Card>
-        )}
       </div>
     </div>
   );
