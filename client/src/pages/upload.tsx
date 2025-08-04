@@ -26,6 +26,7 @@ export default function Upload() {
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [failedUploads, setFailedUploads] = useState<{file: File, error: string}[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [isFolderUploading, setIsFolderUploading] = useState(false);
 
 
   const { toast } = useToast();
@@ -151,13 +152,37 @@ export default function Upload() {
       return;
     }
 
+    // Prevent duplicate uploads
+    if (isFolderUploading) {
+      toast({
+        title: "Upload in progress", 
+        description: "Please wait for the current folder upload to complete",
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
+      setIsFolderUploading(true);
+      
       console.log('🗂️ Starting folder upload:', {
         folderName: folderData.folderName,
         fileCount: folderData.files.length,
         eventId: selectedEventId,
         parentFolderId: selectedFolderId
       });
+
+      // Check file count limit to prevent 413 errors
+      if (folderData.files.length > 50) {
+        throw new Error(`Too many files (${folderData.files.length}). Please upload folders with 50 or fewer images.`);
+      }
+
+      // Calculate total size
+      const totalSize = folderData.files.reduce((sum, file) => sum + file.size, 0);
+      const maxSize = 80 * 1024 * 1024; // 80MB limit
+      if (totalSize > maxSize) {
+        throw new Error(`Total file size too large (${Math.round(totalSize / 1024 / 1024)}MB). Please keep total under 80MB.`);
+      }
 
       // Use the bulk API to create gallery and upload photos in one request
       const formData = new FormData();
@@ -179,9 +204,19 @@ export default function Upload() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error('❌ Bulk upload failed:', errorData);
-        throw new Error(errorData.error || 'Failed to upload folder');
+        let errorMessage = 'Failed to upload folder';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          if (response.status === 413) {
+            errorMessage = 'Upload too large. Try uploading fewer or smaller images.';
+          } else {
+            errorMessage = `Upload failed (${response.status})`;
+          }
+        }
+        console.error('❌ Bulk upload failed:', errorMessage);
+        throw new Error(errorMessage);
       }
 
       const result = await response.json();
@@ -204,6 +239,8 @@ export default function Upload() {
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive",
       });
+    } finally {
+      setIsFolderUploading(false);
     }
   };
 
@@ -393,13 +430,34 @@ export default function Upload() {
             {/* File Upload */}
             <div className="space-y-2">
               <Label>Select Photos</Label>
-              <UploadZone
-                onFilesSelected={handleFilesSelected}
-                selectedFiles={files}
-                uploadProgress={uploadProgress}
-                supportFolderUpload={true}
-                onFolderSelected={handleFolderSelected}
-              />
+              <div className="relative">
+                <UploadZone
+                  onFilesSelected={handleFilesSelected}
+                  selectedFiles={files}
+                  uploadProgress={uploadProgress}
+                  supportFolderUpload={true}
+                  onFolderSelected={handleFolderSelected}
+                  uploading={isFolderUploading}
+                />
+                
+                {/* Folder Upload Loading Overlay */}
+                {isFolderUploading && (
+                  <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center z-50 rounded-lg border-2 border-dashed border-[#F39C12]">
+                    <div className="text-center p-8">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#F39C12] mx-auto mb-4"></div>
+                      <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">
+                        Uploading Folder
+                      </h3>
+                      <p className="text-[#6C757D]">
+                        Creating gallery and uploading images...
+                      </p>
+                      <p className="text-sm text-[#6C757D] mt-2">
+                        Please wait, this may take a moment
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Upload Button */}

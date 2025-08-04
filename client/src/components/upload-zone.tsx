@@ -13,6 +13,7 @@ interface UploadZoneProps {
   maxSizePerFile?: number; // in bytes
   acceptedFileTypes?: string[];
   supportFolderUpload?: boolean;
+  uploading?: boolean;
 }
 
 export function UploadZone({
@@ -24,6 +25,7 @@ export function UploadZone({
   maxSizePerFile = 25 * 1024 * 1024, // 25MB
   acceptedFileTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'],
   supportFolderUpload = false,
+  uploading = false,
 }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [error, setError] = useState<string>("");
@@ -352,6 +354,7 @@ export function UploadZone({
             <Button
               type="button"
               className="bg-[#F39C12] hover:bg-[#F39C12]/90 flex items-center gap-2"
+              disabled={uploading}
               onClick={(e) => {
                 e.stopPropagation();
                 const input = document.getElementById('file-input') as HTMLInputElement;
@@ -367,6 +370,7 @@ export function UploadZone({
               type="button"
               variant="outline"
               className="border-[#F39C12] text-[#F39C12] hover:bg-[#F39C12] hover:text-white flex items-center gap-2"
+              disabled={uploading}
               onClick={(e) => {
                 e.stopPropagation();
                 const input = document.getElementById('camera-input') as HTMLInputElement;
@@ -382,6 +386,7 @@ export function UploadZone({
               <Button
                 type="button"
                 className="bg-[#2C3E50] hover:bg-[#2C3E50]/90 text-white flex items-center gap-2"
+                disabled={uploading}
                 onClick={(e) => {
                   e.stopPropagation();
                   const input = document.getElementById('folder-input') as HTMLInputElement;
