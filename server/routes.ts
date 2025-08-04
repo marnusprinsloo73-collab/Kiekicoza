@@ -1258,8 +1258,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: file.size,
         mimetype: file.mimetype,
         hasBuffer: !!file.buffer,
-        fileExists: file.path ? fs.existsSync(file.path) : false
+        fileExists: file.path ? fs.existsSync(file.path) : false,
+        filenameStartsWithTemp: file.originalname.startsWith('tempimage')
       });
+
+      // Fix tempimage issue by preserving original filename
+      if (file.originalname.startsWith('tempimage') || file.originalname.startsWith('blob')) {
+        console.warn('⚠️ Detected temporary filename, attempting to preserve original name');
+        // Try to extract from filename if available
+        if (file.filename && !file.filename.startsWith('tempimage')) {
+          file.originalname = file.filename.replace(/^\d+-/, '');
+        }
+      }
 
       const userId = req.session.userId!;
       
