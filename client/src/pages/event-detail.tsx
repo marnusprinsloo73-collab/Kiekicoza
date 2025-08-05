@@ -8,7 +8,7 @@ import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users, Lock } from "lucide-react";
+import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users, Lock, ChevronDown, ChevronUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
@@ -42,6 +42,7 @@ export default function EventDetail() {
   const [isSchoolEventVerified, setIsSchoolEventVerified] = useState(false);
   const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
   const [pendingDownload, setPendingDownload] = useState<{url: string, filename: string} | null>(null);
+  const [showMobileFolders, setShowMobileFolders] = useState(false);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -603,7 +604,32 @@ export default function EventDetail() {
           {/* Left Side - Folder/Gallery Tree Navigation */}
           <div className="lg:w-80 xl:w-96">
             <div className="bg-white rounded-xl shadow-sm border sticky top-6">
-              <div className="p-4 border-b">
+              {/* Mobile Toggle Header */}
+              <div className="lg:hidden">
+                <Button
+                  variant="ghost"
+                  className="w-full p-4 border-b justify-between text-left"
+                  onClick={() => setShowMobileFolders(!showMobileFolders)}
+                >
+                  <div className="flex items-center gap-2">
+                    <FolderTree className="w-5 h-5" />
+                    <span className="text-lg font-semibold text-[#2C3E50]">
+                      {selectedFolderId ? "Gallery Selected" : "Event Galleries"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm text-[#6C757D]">
+                    <span>{showMobileFolders ? "Hide" : "Show"}</span>
+                    {showMobileFolders ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </div>
+                </Button>
+              </div>
+              
+              {/* Desktop Header */}
+              <div className="hidden lg:block p-4 border-b">
                 <h3 className="text-lg font-semibold text-[#2C3E50] flex items-center gap-2">
                   <FolderTree className="w-5 h-5" />
                   Event Galleries
@@ -612,10 +638,18 @@ export default function EventDetail() {
                   Select a gallery to view photos
                 </p>
               </div>
-              <div className="max-h-[70vh] overflow-y-auto">
+              
+              {/* Folder Tree - Always visible on desktop, collapsible on mobile */}
+              <div className={`max-h-[70vh] overflow-y-auto ${showMobileFolders ? 'block' : 'hidden lg:block'}`}>
                 <FolderGalleryTree
                   eventId={parseInt(id!)}
-                  onSelectGallery={(folderId) => setSelectedFolderId(folderId)}
+                  onSelectGallery={(folderId) => {
+                    setSelectedFolderId(folderId);
+                    // Auto-collapse on mobile when gallery is selected
+                    if (window.innerWidth < 1024 && folderId !== null) {
+                      setShowMobileFolders(false);
+                    }
+                  }}
                   isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
                   listView={true}
                   onUploadToFolder={handleUploadToFolder}
