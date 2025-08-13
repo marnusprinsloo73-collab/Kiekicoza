@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,6 +53,93 @@ import { PerformanceMonitor } from "@/components/performance-monitor";
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
 import { SimpleSalesReport } from "@/components/simple-sales-report";
 import { SchoolDashboard } from "@/components/school-dashboard-enhanced";
+
+// Delete Event Button Component
+function DeleteEventButton({ eventId, eventName }: { eventId: number; eventName: string }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const deleteEventMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/events/${eventId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to delete event: ${response.status} ${response.statusText}`);
+      }
+      
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Event Deleted",
+        description: `"${eventName}" has been permanently deleted.`,
+      });
+      // Invalidate and refetch events
+      queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/events`] });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to delete event. Please try again.",
+      });
+    },
+  });
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="p-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+          title="Delete Event"
+          disabled={deleteEventMutation.isPending}
+        >
+          <Trash2 className="w-4 h-4" />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Event</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-2">
+            <p>
+              Are you sure you want to delete <strong>"{eventName}"</strong>?
+            </p>
+            <p className="text-red-600 font-medium">
+              This action cannot be reversed. All photos, folders, and data associated with this event will be permanently deleted.
+            </p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => deleteEventMutation.mutate()}
+            disabled={deleteEventMutation.isPending}
+            className="bg-red-600 hover:bg-red-700"
+          >
+            {deleteEventMutation.isPending ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                Deleting...
+              </>
+            ) : (
+              'Delete Event'
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 // Photographer Profile Tab Component
 function PhotographerProfileTab({ userId }: { userId: number }) {
@@ -725,35 +813,39 @@ export default function Dashboard() {
                                   {event.status}
                                 </Badge>
                               </div>
-                              <CreateEventModal
-                                event={{
-                                  id: event.id,
-                                  name: event.name,
-                                  description: event.description,
-                                  location: event.location,
-                                  startDate: event.startDate,
-                                  endDate: event.endDate,
-                                  isPublic: event.isPublic ?? true,
-                                  category: event.category || "general",
-                                  schoolAffiliation: event.schoolAffiliation || "none",
-                                  tags: event.tags || [],
-                                  collaborators: event.collaborators || [],
-                                  coverImageUrl: event.coverImageUrl
-                                }}
-                                isEditing={true}
-                              >
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="p-2 flex-shrink-0"
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                <CreateEventModal
+                                  event={{
+                                    id: event.id,
+                                    name: event.name,
+                                    description: event.description,
+                                    location: event.location,
+                                    startDate: event.startDate,
+                                    endDate: event.endDate,
+                                    isPublic: event.isPublic ?? true,
+                                    category: event.category || "general",
+                                    schoolAffiliation: event.schoolAffiliation || "none",
+                                    tags: event.tags || [],
+                                    collaborators: event.collaborators || [],
+                                    coverImageUrl: event.coverImageUrl
+                                  }}
+                                  isEditing={true}
                                 >
-                                  <Settings className="w-4 h-4" />
-                                </Button>
-                              </CreateEventModal>
-                              <SimpleSalesReport 
-                                eventId={event.id}
-                                eventName={event.name}
-                              />
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="p-2"
+                                    title="Edit Event"
+                                  >
+                                    <Settings className="w-4 h-4" />
+                                  </Button>
+                                </CreateEventModal>
+                                <DeleteEventButton eventId={event.id} eventName={event.name} />
+                                <SimpleSalesReport 
+                                  eventId={event.id}
+                                  eventName={event.name}
+                                />
+                              </div>
                             </div>
                             
                             {event.description && (
@@ -873,6 +965,7 @@ export default function Dashboard() {
                                       <Settings className="w-4 h-4" />
                                     </Button>
                                   </CreateEventModal>
+                                  <DeleteEventButton eventId={event.id} eventName={event.name} />
                                   <Button
                                     variant="outline"
                                     size="sm"
