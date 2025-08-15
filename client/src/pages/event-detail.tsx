@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { EventSocialShare } from "@/components/event-social-share";
 import { FolderGalleryTree } from "@/components/folder-gallery-tree";
+import { FolderTiles } from "@/components/folder-tiles";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -610,67 +611,26 @@ export default function EventDetail() {
           </div>
         )}
 
-        {/* Event Structure and Photo Gallery - Two Column Layout */}
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Left Side - Folder/Gallery Tree Navigation */}
-          <div className="lg:w-80 xl:w-96">
-            <div className="bg-white rounded-xl shadow-sm border sticky top-6">
-              {/* Mobile Toggle Header */}
-              <div className="lg:hidden">
-                <Button
-                  variant="ghost"
-                  className="w-full p-4 border-b justify-between text-left"
-                  onClick={() => setShowMobileFolders(!showMobileFolders)}
-                >
-                  <div className="flex items-center gap-2">
-                    <FolderTree className="w-5 h-5" />
-                    <span className="text-lg font-semibold text-[#2C3E50]">
-                      {selectedFolderId ? "Gallery Selected" : "Event Galleries"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-sm text-[#6C757D]">
-                    <span>{showMobileFolders ? "Hide" : "Show"}</span>
-                    {showMobileFolders ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                  </div>
-                </Button>
-              </div>
-              
-              {/* Desktop Header */}
-              <div className="hidden lg:block p-4 border-b">
-                <h3 className="text-lg font-semibold text-[#2C3E50] flex items-center gap-2">
-                  <FolderTree className="w-5 h-5" />
-                  Event Galleries
-                </h3>
-                <p className="text-sm text-[#6C757D] mt-1">
-                  Select a gallery to view photos
-                </p>
-              </div>
-              
-              {/* Folder Tree - Always visible on desktop, collapsible on mobile */}
-              <div className={`max-h-[70vh] overflow-y-auto ${showMobileFolders ? 'block' : 'hidden lg:block'}`}>
-                <FolderGalleryTree
-                  eventId={parseInt(id!)}
-                  onSelectGallery={(folderId, shouldCloseDropdown = true) => {
-                    setSelectedFolderId(folderId);
-                    // Reset loadAllPhotos when a specific folder is selected
-                    if (folderId !== null) {
-                      setLoadAllPhotos(false);
-                    }
-                    // Auto-collapse on mobile based on the dropdown control logic
-                    if (window.innerWidth < 1024 && shouldCloseDropdown) {
-                      setShowMobileFolders(false);
-                    }
-                  }}
-                  isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
-                  listView={true}
-                  onUploadToFolder={handleUploadToFolder}
-                />
-              </div>
-            </div>
+        {/* Event Structure and Photo Gallery - Single Column Layout for Mobile */}
+        <div className="space-y-6">
+          {/* Folder Tiles - Always visible */}
+          <div className="bg-white rounded-xl shadow-sm border p-6">
+            <FolderTiles
+              eventId={parseInt(id!)}
+              onSelectFolder={(folderId: number | null) => {
+                setSelectedFolderId(folderId);
+                // Reset loadAllPhotos when a specific folder is selected
+                if (folderId !== null) {
+                  setLoadAllPhotos(false);
+                } else {
+                  // When selecting "All Photos", load all photos
+                  setLoadAllPhotos(true);
+                }
+              }}
+              selectedFolderId={selectedFolderId}
+              isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
+              onUploadToFolder={handleUploadToFolder}
+            />
           </div>
 
           {/* Right Side - Photo Gallery */}
