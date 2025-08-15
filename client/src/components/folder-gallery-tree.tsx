@@ -70,7 +70,15 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
   // Create folder/gallery mutation
   const createItemMutation = useMutation({
-    mutationFn: async (data: { name: string; type: "folder" | "gallery"; eventId: number; parentFolderId?: number }) => {
+    mutationFn: async (data: { 
+      name: string; 
+      description?: string;
+      type: "folder" | "gallery"; 
+      eventId: number; 
+      parentFolderId?: number;
+      isPublic?: boolean;
+      isPrivate?: boolean;
+    }) => {
       const response = await fetch('/api/folders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -116,6 +124,8 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
         description?: string; 
         type?: "folder" | "gallery";
         parentFolderId?: number | null;
+        isPublic?: boolean;
+        isPrivate?: boolean;
       }
     }) => {
       const response = await apiRequest("PUT", `/api/folders/${folderId}`, data);
@@ -276,7 +286,7 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
     setEditingFolder(folder);
     setNewItemName(folder.name);
     setNewItemDescription(folder.description || "");
-    setNewItemType(folder.type);
+    setNewItemType(folder.type as "folder" | "gallery");
     setParentFolderId(folder.parentFolderId);
     setIsPublic(folder.isPublic !== false);
     setIsPrivate(folder.isPrivate === true);
