@@ -654,14 +654,14 @@ export default function EventDetail() {
               <div className={`max-h-[70vh] overflow-y-auto ${showMobileFolders ? 'block' : 'hidden lg:block'}`}>
                 <FolderGalleryTree
                   eventId={parseInt(id!)}
-                  onSelectGallery={(folderId) => {
+                  onSelectGallery={(folderId, shouldCloseDropdown = true) => {
                     setSelectedFolderId(folderId);
                     // Reset loadAllPhotos when a specific folder is selected
                     if (folderId !== null) {
                       setLoadAllPhotos(false);
                     }
-                    // Auto-collapse on mobile when gallery is selected
-                    if (window.innerWidth < 1024 && folderId !== null) {
+                    // Auto-collapse on mobile based on the dropdown control logic
+                    if (window.innerWidth < 1024 && shouldCloseDropdown) {
                       setShowMobileFolders(false);
                     }
                   }}

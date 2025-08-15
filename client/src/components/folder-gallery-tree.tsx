@@ -15,7 +15,7 @@ import type { Folder as FolderType } from "@shared/schema";
 
 interface FolderGalleryTreeProps {
   eventId: number;
-  onSelectGallery?: (folderId: number | null) => void;
+  onSelectGallery?: (folderId: number | null, shouldCloseDropdown?: boolean) => void;
   isPhotographerView?: boolean;
   listView?: boolean;
   onUploadToFolder?: (folderId: number, folderName: string) => void;
@@ -209,13 +209,28 @@ export function FolderGalleryTree({ eventId, onSelectGallery, isPhotographerView
 
   const handleItemClick = (node: TreeNode, path: number[]) => {
     setSelectedPath(path);
-    // Always call onSelectGallery for both folders and galleries to enable filtering
-    if (onSelectGallery) {
-      onSelectGallery(node.id);
-    }
-    // For folders, also toggle expansion
+    
     if (node.type === 'folder') {
-      toggleExpanded(node.id);
+      const isCurrentlyExpanded = expandedNodes.has(node.id);
+      
+      if (isCurrentlyExpanded) {
+        // Folder is expanded -> contract it and keep dropdown open
+        toggleExpanded(node.id);
+        if (onSelectGallery) {
+          onSelectGallery(node.id, false); // Keep dropdown open
+        }
+      } else {
+        // Folder is contracted -> select it, expand it, and close dropdown
+        toggleExpanded(node.id);
+        if (onSelectGallery) {
+          onSelectGallery(node.id, true); // Close dropdown
+        }
+      }
+    } else {
+      // Gallery -> always select and close dropdown
+      if (onSelectGallery) {
+        onSelectGallery(node.id, true); // Close dropdown
+      }
     }
   };
 
