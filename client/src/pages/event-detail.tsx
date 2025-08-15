@@ -61,8 +61,11 @@ export default function EventDetail() {
     enabled: !!id,
   });
 
+  // Only load photos when a folder/gallery is selected or "All Photos" is requested
+  const [loadAllPhotos, setLoadAllPhotos] = useState(false);
+  
   const { data: photos = [], isLoading: photosLoading } = useQuery<Photo[]>({
-    queryKey: [`/api/events/${id}/photos`, selectedFolderId],
+    queryKey: [`/api/events/${id}/photos`, selectedFolderId, loadAllPhotos],
     queryFn: async () => {
       const url = selectedFolderId 
         ? `/api/events/${id}/photos?folderId=${selectedFolderId}`
@@ -78,7 +81,7 @@ export default function EventDetail() {
       
       return response.json();
     },
-    enabled: !!id,
+    enabled: !!id && (selectedFolderId !== null || loadAllPhotos),
   });
 
   const { data: folders = [] } = useQuery<Folder[]>({
@@ -653,6 +656,10 @@ export default function EventDetail() {
                   eventId={parseInt(id!)}
                   onSelectGallery={(folderId) => {
                     setSelectedFolderId(folderId);
+                    // Reset loadAllPhotos when a specific folder is selected
+                    if (folderId !== null) {
+                      setLoadAllPhotos(false);
+                    }
                     // Auto-collapse on mobile when gallery is selected
                     if (window.innerWidth < 1024 && folderId !== null) {
                       setShowMobileFolders(false);
@@ -680,8 +687,28 @@ export default function EventDetail() {
                 </div>
               )}
 
+              {/* "View All Photos" button when no folder is selected and photos haven't been loaded */}
+              {!selectedFolderId && !loadAllPhotos && (
+                <div className="text-center py-12">
+                  <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                    Ready to view photos
+                  </h3>
+                  <p className="text-[#6C757D] mb-6">
+                    Select a gallery from the left, or view all photos in this event
+                  </p>
+                  <Button 
+                    onClick={() => setLoadAllPhotos(true)}
+                    className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                  >
+                    <Image className="w-4 h-4 mr-2" />
+                    View All Photos
+                  </Button>
+                </div>
+              )}
+
               {/* Photo Gallery with Password Protection */}
-              {!canViewPhotos() ? (
+              {(selectedFolderId !== null || loadAllPhotos) && !canViewPhotos() ? (
                 /* Password Protection Overlay */
                 <div className="text-center py-16">
                   <div className="max-w-md mx-auto">
@@ -703,13 +730,13 @@ export default function EventDetail() {
                     </div>
                   </div>
                 </div>
-              ) : photosLoading ? (
+              ) : (selectedFolderId !== null || loadAllPhotos) && photosLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {Array.from({ length: 12 }, (_, i) => (
                     <div key={i} className="bg-gray-200 rounded-lg animate-pulse aspect-[4/3]"></div>
                   ))}
                 </div>
-              ) : photos.length === 0 ? (
+              ) : (selectedFolderId !== null || loadAllPhotos) && photos.length === 0 ? (
                 <>
                   {/* Show child galleries if they exist, otherwise show empty message */}
                   {selectedFolderId && childGalleries.length > 0 ? (
@@ -770,7 +797,7 @@ export default function EventDetail() {
                     </div>
                   )}
                 </>
-              ) : (
+              ) : (selectedFolderId !== null || loadAllPhotos) && (
                 <PhotoGallery
                   photos={photos}
                   onAddToCart={handleAddToCart}
