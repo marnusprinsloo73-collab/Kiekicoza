@@ -8,7 +8,7 @@ import { PullToRefresh } from "@/components/pull-to-refresh";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users, Lock, ChevronDown, ChevronUp } from "lucide-react";
+import { Calendar, MapPin, Image, ArrowLeft, Upload, FolderTree, Users, Lock, ChevronDown, ChevronUp, Camera } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
@@ -88,6 +88,14 @@ export default function EventDetail() {
 
   // Get selected folder data for empty gallery dialog
   const selectedFolder = folders.find(folder => folder.id === selectedFolderId);
+
+  // Get child galleries for the selected folder
+  const childGalleries = selectedFolderId 
+    ? folders.filter(folder => 
+        folder.parentFolderId === selectedFolderId && 
+        folder.type === 'gallery'
+      )
+    : [];
 
   // Check subscription status
   const { data: subscriptionStatus } = useQuery({
@@ -702,30 +710,66 @@ export default function EventDetail() {
                   ))}
                 </div>
               ) : photos.length === 0 ? (
-                <div className="text-center py-12">
-                  <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
-                    {selectedFolderId ? "No photos in this gallery" : "No photos available"}
-                  </h3>
-                  <p className="text-[#6C757D] mb-6">
-                    {selectedFolderId 
-                      ? "This gallery is empty. Photos will appear here once uploaded."
-                      : "Photos will be available once they are uploaded by the photographer."
-                    }
-                  </p>
-                  {selectedFolderId && selectedFolder && (
-                    <Button 
-                      onClick={handleEmptyGalleryAction}
-                      className="bg-[#F39C12] hover:bg-[#F39C12]/90"
-                    >
-                      {user && user.role === 'photographer' && 
-                       (selectedFolder.photographerId === user.id || event.organizerId === user.id) 
-                        ? "Upload Photos" 
-                        : "Get Notified"
-                      }
-                    </Button>
+                <>
+                  {/* Show child galleries if they exist, otherwise show empty message */}
+                  {selectedFolderId && childGalleries.length > 0 ? (
+                    <div className="space-y-4">
+                      <div className="text-center py-6">
+                        <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                          Galleries in this folder
+                        </h3>
+                        <p className="text-[#6C757D] mb-6">
+                          Select a gallery to view photos
+                        </p>
+                      </div>
+                      
+                      {/* Gallery tiles */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        {childGalleries.map((gallery) => (
+                          <button
+                            key={gallery.id}
+                            onClick={() => setSelectedFolderId(gallery.id)}
+                            className="bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg p-4 transition-colors group touch-feedback"
+                          >
+                            <div className="flex flex-col items-center gap-2">
+                              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center group-hover:bg-green-200 transition-colors">
+                                <Camera className="w-6 h-6 text-green-600" />
+                              </div>
+                              <span className="text-sm font-medium text-gray-900 text-center line-clamp-2">
+                                {gallery.name}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <Image className="w-16 h-16 text-[#6C757D] mx-auto mb-4" />
+                      <h3 className="text-xl font-semibold text-[#2C3E50] mb-2">
+                        {selectedFolderId ? "No photos in this gallery" : "No photos available"}
+                      </h3>
+                      <p className="text-[#6C757D] mb-6">
+                        {selectedFolderId 
+                          ? "This gallery is empty. Photos will appear here once uploaded."
+                          : "Photos will be available once they are uploaded by the photographer."
+                        }
+                      </p>
+                      {selectedFolderId && selectedFolder && (
+                        <Button 
+                          onClick={handleEmptyGalleryAction}
+                          className="bg-[#F39C12] hover:bg-[#F39C12]/90"
+                        >
+                          {user && user.role === 'photographer' && 
+                           (selectedFolder.photographerId === user.id || event.organizerId === user.id) 
+                            ? "Upload Photos" 
+                            : "Get Notified"
+                          }
+                        </Button>
+                      )}
+                    </div>
                   )}
-                </div>
+                </>
               ) : (
                 <PhotoGallery
                   photos={photos}
