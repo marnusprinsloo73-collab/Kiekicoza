@@ -300,9 +300,17 @@ export default function EventDetail() {
 
   const handleFreeDownload = async (photo: Photo) => {
     try {
-      const response = await fetch(`/api/photos/${photo.id}/download-free`, {
-        method: 'GET',
+      // Call new analytics-enabled free download endpoint
+      const response = await fetch(`/api/photos/${photo.id}/free-download`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         credentials: 'include',
+        body: JSON.stringify({
+          userEmail: user?.email || null,
+          sessionId: document.cookie.split(';').find(row => row.trim().startsWith('connect.sid='))?.split('=')[1] || null
+        })
       });
 
       if (!response.ok) {
@@ -313,9 +321,9 @@ export default function EventDetail() {
       const data = await response.json();
       
       if (data.success && data.downloadUrl) {
-        // For unauthenticated users, require account creation
-        if (!data.isAuthenticated && !isAuthenticated) {
-          // Store pending download with photo info for post-signup processing
+        // For unauthenticated users, encourage account creation (optional)
+        if (!isAuthenticated) {
+          // Store pending download info for potential post-signup processing
           const pendingDownloadInfo = {
             url: data.downloadUrl,
             filename: data.filename,
@@ -324,19 +332,24 @@ export default function EventDetail() {
             eventUrl: window.location.href
           };
           localStorage.setItem('kieki_pending_download', JSON.stringify(pendingDownloadInfo));
-          setPendingDownload({ url: data.downloadUrl, filename: data.filename });
-          setShowCreateAccountModal(true);
-          return;
+          
+          toast({
+            title: "Free Download Started",
+            description: `${photo.title || 'Photo'} is downloading. Create an account to track your downloads!`,
+            variant: "success"
+          });
+        } else {
+          toast({
+            title: "Free Download Started", 
+            description: `${photo.title || 'Photo'} is downloading`,
+            variant: "success"
+          });
         }
         
-        // Proceed with download for authenticated users
+        // Proceed with download
         await downloadFile(data.downloadUrl, data.filename);
         
-        toast({
-          title: "Download Started",
-          description: `${photo.title || 'Photo'} is downloading`,
-          variant: "success"
-        });
+        console.log(`📊 Free download tracked for photo ${photo.id}: ${photo.title}`);
       } else {
         throw new Error('Invalid download response');
       }

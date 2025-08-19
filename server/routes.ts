@@ -2709,6 +2709,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Free photo download endpoint with proper analytics tracking
+  app.post("/api/photos/:photoId/free-download", async (req, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const { userEmail, sessionId } = req.body;
+      
+      console.log(`Free download request for photo ${photoId}, user: ${userEmail || 'anonymous'}`);
+      
+      // Get the photo and verify it's free
+      const photo = await storage.getPhoto(photoId);
+      if (!photo) {
+        return res.status(404).json({ error: "Photo not found" });
+      }
+      
+      const photoPrice = parseFloat(photo.price.toString());
+      if (photoPrice !== 0) {
+        console.log(`Price check failed: ${photo.price} (${typeof photo.price}) parsed to ${photoPrice}`);
+        return res.status(400).json({ error: "Photo is not free. Please add to cart for purchase." });
+      }
+      
+      console.log(`✅ Price check passed: Photo ${photoId} is free (${photoPrice})`);
+      
+      // Record analytics for free download
+      await storage.recordPhotoAnalytics(photoId, 'download', { 
+        userEmail: userEmail || 'anonymous',
+        sessionId: sessionId || req.sessionID,
+        downloadType: 'free',
+        timestamp: new Date().toISOString()
+      });
+      
+      // Generate download URL
+      const downloadUrl = await cloudStorage.getSignedUrl(photo.storageKey);
+      
+      console.log(`✅ Free download analytics recorded for photo ${photoId}`);
+      
+      res.json({
+        success: true,
+        downloadUrl,
+        filename: photo.filename || `photo-${photoId}.jpg`,
+        message: "Free download ready"
+      });
+      
+    } catch (error) {
+      console.error("Free download error:", error);
+      res.status(500).json({ error: "Failed to process free download" });
+    }
+  });
+
+  // Free photo download analytics endpoint for admin dashboards
+  app.get("/api/analytics/free-downloads", requireAuth(['photographer', 'super_admin']), async (req, res) => {
+    try {
+      const { eventId, photographerId, timeframe = '30' } = req.query;
+      const days = parseInt(timeframe as string);
+      const dateFilter = new Date();
+      dateFilter.setDate(dateFilter.getDate() - days);
+
+      // Build the query based on filters
+      let query = `
+        SELECT 
+          p.id,
+          p.title,
+          p.price,
+          e.name as event_name,
+          e.id as event_id,
+          u.name as photographer_name,
+          pa.downloads,
+          pa.views,
+          pa.last_viewed,
+          pa.updated_at
+        FROM photos p
+        JOIN events e ON p.event_id = e.id
+        JOIN users u ON e.organizer_id = u.id
+        LEFT JOIN photo_analytics pa ON p.id = pa.photo_id
+        WHERE p.price::decimal = 0.00
+      `;
+      
+      const params: any[] = [];
+      let paramIndex = 1;
+      
+      if (eventId) {
+        query += ` AND e.id = $${paramIndex}`;
+        params.push(parseInt(eventId as string));
+        paramIndex++;
+      }
+      
+      if (photographerId) {
+        query += ` AND e.organizer_id = $${paramIndex}`;
+        params.push(parseInt(photographerId as string));
+        paramIndex++;
+      }
+      
+      // Only show photos that have been downloaded or recently updated
+      query += ` AND (pa.downloads > 0 OR pa.updated_at > $${paramIndex})`;
+      params.push(dateFilter);
+      
+      query += ` ORDER BY pa.downloads DESC, pa.updated_at DESC LIMIT 100`;
+      
+      const result = await db.execute(sql.raw(query, params));
+      
+      // Calculate summary statistics
+      const totalFreePhotos = await db.execute(sql`
+        SELECT COUNT(*) as count FROM photos WHERE price::decimal = 0.00
+      `);
+      
+      const totalDownloaded = await db.execute(sql`
+        SELECT 
+          COUNT(pa.photo_id) as photos_downloaded,
+          SUM(pa.downloads) as total_downloads
+        FROM photo_analytics pa
+        JOIN photos p ON pa.photo_id = p.id
+        WHERE p.price::decimal = 0.00 AND pa.downloads > 0
+      `);
+      
+      res.json({
+        success: true,
+        analytics: result.rows,
+        summary: {
+          totalFreePhotos: totalFreePhotos.rows[0]?.count || 0,
+          photosDownloaded: totalDownloaded.rows[0]?.photos_downloaded || 0,
+          totalDownloads: totalDownloaded.rows[0]?.total_downloads || 0,
+          timeframe: `${days} days`
+        }
+      });
+      
+    } catch (error) {
+      console.error("Free download analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
   // Get order downloads
   app.get("/api/orders/:orderId/downloads", async (req, res) => {
     try {

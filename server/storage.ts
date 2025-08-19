@@ -1,7 +1,7 @@
 import { 
   users, events, folders, photos, orders, carts, downloads, notifications, collaboratorInvites,
   photoOrders, photoDownloads, abandonedCarts, adminLogs, eventCollaborators, passwordResetTokens,
-  eventSubscriptions, jobQueue, schools, schoolAdmins, schoolPages,
+  eventSubscriptions, jobQueue, schools, schoolAdmins, schoolPages, photoAnalytics,
   type User, type InsertUser,
   type Event, type InsertEvent,
   type Folder, type InsertFolder,
@@ -1366,6 +1366,81 @@ export class DatabaseStorage implements IStorage {
       .where(eq(schoolPages.schoolId, schoolId))
       .returning();
     return updatedPage || undefined;
+  }
+
+  // Photo analytics tracking
+  async recordPhotoAnalytics(photoId: number, action: string, metadata?: any): Promise<void> {
+    try {
+      // Get or create photo analytics record
+      let [analytics] = await db
+        .select()
+        .from(photoAnalytics)
+        .where(eq(photoAnalytics.photoId, photoId));
+
+      if (!analytics) {
+        // Create new analytics record
+        [analytics] = await db
+          .insert(photoAnalytics)
+          .values({
+            photoId,
+            views: 0,
+            likes: 0,
+            shares: 0,
+            downloads: 0,
+            purchases: 0,
+            cartAdds: 0,
+            searchAppearances: 0
+          })
+          .returning();
+      }
+
+      // Update based on action
+      const updates: any = { updatedAt: new Date() };
+      
+      switch (action) {
+        case 'download':
+          updates.downloads = (analytics.downloads || 0) + 1;
+          updates.lastViewed = new Date();
+          break;
+        case 'view':
+          updates.views = (analytics.views || 0) + 1;
+          updates.lastViewed = new Date();
+          break;
+        case 'like':
+          updates.likes = (analytics.likes || 0) + 1;
+          break;
+        case 'share':
+          updates.shares = (analytics.shares || 0) + 1;
+          break;
+        case 'purchase':
+          updates.purchases = (analytics.purchases || 0) + 1;
+          break;
+        case 'cart_add':
+          updates.cartAdds = (analytics.cartAdds || 0) + 1;
+          break;
+        case 'search_appearance':
+          updates.searchAppearances = (analytics.searchAppearances || 0) + 1;
+          break;
+      }
+
+      await db
+        .update(photoAnalytics)
+        .set(updates)
+        .where(eq(photoAnalytics.photoId, photoId));
+
+      console.log(`📊 Analytics updated for photo ${photoId}: ${action} (${updates[Object.keys(updates).find(k => k !== 'updatedAt' && k !== 'lastViewed')]})`);
+    } catch (error) {
+      console.error(`Error recording analytics for photo ${photoId}:`, error);
+      // Don't throw error to prevent breaking the main flow
+    }
+  }
+
+  async getPhotoAnalytics(photoId: number): Promise<any> {
+    const [analytics] = await db
+      .select()
+      .from(photoAnalytics)
+      .where(eq(photoAnalytics.photoId, photoId));
+    return analytics || null;
   }
 }
 
