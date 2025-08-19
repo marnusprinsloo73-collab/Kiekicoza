@@ -13,29 +13,71 @@ export class PaymentFlowService {
    */
   async completePayment(orderId: string, paymentId: string): Promise<boolean> {
     try {
-      console.log(`Starting payment completion for order: ${orderId}`);
+      console.log(`=== Starting payment completion for order: ${orderId} ===`);
       
       // 1. Get the order
       const order = await storage.getOrder(orderId);
       if (!order) {
-        console.error(`Order ${orderId} not found`);
+        console.error(`❌ Order ${orderId} not found`);
         return false;
       }
 
-      // 2. Update order status to completed
-      await storage.updateOrderStatus(orderId, 'completed', paymentId);
-      console.log(`Order ${orderId} marked as completed`);
+      console.log(`✅ Order found: ${order.id}, status: ${order.status}, total: ${order.total}`);
 
-      // 3. Create download links for all photos in the order
+      // Check if already completed
+      if (order.status === 'completed') {
+        console.log(`⚠️ Order ${orderId} already completed, skipping`);
+        return true;
+      }
+
+      // 2. Update order status to completed
+      console.log(`Step 1: Updating order status to completed...`);
+      await storage.updateOrderStatus(orderId, 'completed', paymentId);
+      console.log(`✅ Order ${orderId} marked as completed`);
+
+      // 3. Create download links and record sales for all photos in the order
+      console.log(`Step 2: Creating download links and recording sales...`);
       await this.createDownloadLinks(order);
-      console.log(`Download links created for order ${orderId}`);
+      console.log(`✅ Download links created and sales recorded for order ${orderId}`);
 
       // 4. Send order confirmation email
+      console.log(`Step 3: Sending order confirmation email...`);
       await this.sendOrderConfirmationEmail(order);
+      console.log(`✅ Order confirmation email sent for order ${orderId}`);
 
+      console.log(`=== Payment completion successful for order: ${orderId} ===`);
       return true;
     } catch (error) {
-      console.error(`Error completing payment for order ${orderId}:`, error);
+      console.error(`❌ Error completing payment for order ${orderId}:`, error);
+      console.error(`Error stack:`, (error as Error).stack);
+      return false;
+    }
+  }
+
+  /**
+   * Manual order completion for testing or failed webhook scenarios
+   */
+  async manualCompleteOrder(orderId: string): Promise<boolean> {
+    try {
+      console.log(`Manual completion requested for order: ${orderId}`);
+      
+      const order = await storage.getOrder(orderId);
+      if (!order) {
+        console.error(`Order ${orderId} not found for manual completion`);
+        return false;
+      }
+
+      if (order.status === 'completed') {
+        console.log(`Order ${orderId} already completed`);
+        return true;
+      }
+
+      // Use a synthetic payment ID for manual completion
+      const syntheticPaymentId = `manual_${Date.now()}`;
+      return await this.completePayment(orderId, syntheticPaymentId);
+      
+    } catch (error) {
+      console.error(`Error in manual order completion for ${orderId}:`, error);
       return false;
     }
   }

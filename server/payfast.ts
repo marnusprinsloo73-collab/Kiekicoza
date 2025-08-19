@@ -176,35 +176,84 @@ export class PayfastService {
   }
 
   verifyPayment(itnData: PayfastITNData): boolean {
-    const signature = this.generateSignature(itnData);
-    return signature === itnData.signature;
+    try {
+      console.log("=== PayFast Signature Verification ===");
+      console.log("ITN Data received:", itnData);
+      
+      // Create a copy without the signature for verification
+      const dataForSignature = { ...itnData };
+      delete dataForSignature.signature;
+      
+      console.log("Data for signature generation:", dataForSignature);
+      
+      const expectedSignature = this.generateSignature(dataForSignature);
+      const receivedSignature = itnData.signature;
+      
+      console.log("Expected signature:", expectedSignature);
+      console.log("Received signature:", receivedSignature);
+      
+      const isValid = expectedSignature === receivedSignature;
+      console.log("Signature verification result:", isValid);
+      
+      return isValid;
+    } catch (error) {
+      console.error('Signature verification error:', error);
+      return false;
+    }
   }
 
   async validatePayment(itnData: PayfastITNData): Promise<boolean> {
     try {
-      // Verify signature first
+      console.log("=== PayFast Payment Validation ===");
+      
+      // Step 1: Verify signature
+      console.log("Step 1: Verifying signature...");
       if (!this.verifyPayment(itnData)) {
-        console.error('Payfast signature verification failed');
+        console.error('❌ PayFast signature verification failed');
         return false;
       }
+      console.log("✅ Signature verification passed");
 
-      // Validate with Payfast servers
+      // Step 2: Validate with PayFast servers
+      console.log("Step 2: Validating with PayFast servers...");
       const validateUrl = this.testMode
         ? 'https://sandbox.payfast.co.za/eng/query/validate'
         : 'https://www.payfast.co.za/eng/query/validate';
+
+      console.log("Validation URL:", validateUrl);
+      
+      // Prepare validation data (exclude signature)
+      const validationData = { ...itnData };
+      delete validationData.signature;
+      
+      console.log("Validation data being sent:", validationData);
 
       const response = await fetch(validateUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'Kieki Payment System'
         },
-        body: new URLSearchParams(itnData as any).toString(),
+        body: new URLSearchParams(validationData as any).toString(),
+        // timeout: 10000 // 10 second timeout
       });
 
+      console.log("PayFast validation response status:", response.status);
+      
       const result = await response.text();
-      return result === 'VALID';
+      console.log("PayFast validation response body:", result);
+      
+      const isValid = result.trim() === 'VALID';
+      console.log("Validation result:", isValid ? "✅ VALID" : "❌ INVALID");
+      
+      return isValid;
     } catch (error) {
-      console.error('Payfast validation error:', error);
+      console.error('❌ PayFast validation error:', error);
+      // In production, return false. In development, log warning but continue
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('⚠️ Continuing despite validation error in development mode');
+        return true;
+      }
       return false;
     }
   }

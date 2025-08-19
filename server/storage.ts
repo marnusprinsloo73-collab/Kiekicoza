@@ -798,10 +798,10 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  // Order operations - using new photo orders table
+  // Order operations - using orders table for compatibility
   async getOrder(id: string): Promise<PhotoOrder | undefined> {
-    const [order] = await db.select().from(photoOrders).where(eq(photoOrders.id, id));
-    return order || undefined;
+    const [order] = await db.select().from(orders).where(eq(orders.id, parseInt(id)));
+    return order as PhotoOrder || undefined;
   }
 
   async getUserOrders(email: string): Promise<PhotoOrder[]> {
@@ -826,17 +826,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateOrderStatus(id: string, status: string, paymentId?: string): Promise<PhotoOrder | undefined> {
-    const updateData: Partial<PhotoOrder> = { status };
+    const updateData: any = { status };
     if (paymentId) {
       updateData.paymentIntentId = paymentId;
     }
     
     const [updatedOrder] = await db
-      .update(photoOrders)
+      .update(orders)
       .set(updateData)
-      .where(eq(photoOrders.id, id))
+      .where(eq(orders.id, parseInt(id)))
       .returning();
-    return updatedOrder || undefined;
+    return updatedOrder as PhotoOrder || undefined;
   }
 
   // Cart operations
