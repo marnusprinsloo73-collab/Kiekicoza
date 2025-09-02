@@ -62,3 +62,21 @@ Integration Features
 Add Google Calendar integration for events
 Implement school information system APIs
 Add bulk student import functionality
+
+
+Medium Priority:
+3. Admin Permission Granularity (80% Complete)
+
+❌ Fine-grained permission editing interface
+❌ Custom role creation beyond admin/editor/viewer
+
+
+School Event Integration (60% Complete)
+
+❌ Direct event creation from school dashboard
+❌ School-specific event management interface
+❌ School event listing on public pages (marked as TODO)
+Analytics Enhancement (70% Complete)
+
+❌ Real analytics data (still using mock data)
+❌ Historical trend analysis beyond monthly stats

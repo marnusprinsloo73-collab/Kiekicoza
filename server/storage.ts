@@ -266,6 +266,111 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(events).where(eq(events.organizerId, userId));
   }
 
+  async getEventsBySchoolAffiliation(schoolCode: string): Promise<Event[]> {
+    return await db.select().from(events)
+      .where(eq(events.schoolAffiliation, schoolCode))
+      .orderBy(desc(events.createdAt));
+  }
+
+  async getSchoolAnalytics(schoolCode: string): Promise<any> {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    
+    // Get total events for this school
+    const totalEvents = await db.select({ count: count() })
+      .from(events)
+      .where(eq(events.schoolAffiliation, schoolCode));
+    
+    // Get events this month
+    const eventsThisMonth = await db.select({ count: count() })
+      .from(events)
+      .where(and(
+        eq(events.schoolAffiliation, schoolCode),
+        gte(events.createdAt, thisMonth)
+      ));
+    
+    // Get events last month for growth calculation
+    const eventsLastMonth = await db.select({ count: count() })
+      .from(events)
+      .where(and(
+        eq(events.schoolAffiliation, schoolCode),
+        gte(events.createdAt, lastMonth),
+        lt(events.createdAt, thisMonth)
+      ));
+
+    // Get total photos for school events
+    const totalPhotos = await db.select({ count: count() })
+      .from(photos)
+      .innerJoin(folders, eq(photos.folderId, folders.id))
+      .innerJoin(events, eq(folders.eventId, events.id))
+      .where(eq(events.schoolAffiliation, schoolCode));
+
+    // Get photos this month
+    const photosThisMonth = await db.select({ count: count() })
+      .from(photos)
+      .innerJoin(folders, eq(photos.folderId, folders.id))
+      .innerJoin(events, eq(folders.eventId, events.id))
+      .where(and(
+        eq(events.schoolAffiliation, schoolCode),
+        gte(photos.createdAt, thisMonth)
+      ));
+
+    // Get photos last month
+    const photosLastMonth = await db.select({ count: count() })
+      .from(photos)
+      .innerJoin(folders, eq(photos.folderId, folders.id))
+      .innerJoin(events, eq(folders.eventId, events.id))
+      .where(and(
+        eq(events.schoolAffiliation, schoolCode),
+        gte(photos.createdAt, lastMonth),
+        lt(photos.createdAt, thisMonth)
+      ));
+
+    // Get top events with photo counts
+    const topEvents = await db.select({
+      id: events.id,
+      name: events.name,
+      photoCount: count(photos.id)
+    })
+      .from(events)
+      .leftJoin(folders, eq(events.id, folders.eventId))
+      .leftJoin(photos, eq(folders.id, photos.folderId))
+      .where(eq(events.schoolAffiliation, schoolCode))
+      .groupBy(events.id, events.name)
+      .orderBy(desc(count(photos.id)))
+      .limit(5);
+
+    // Calculate growth percentages
+    const eventsGrowth = eventsLastMonth[0]?.count > 0 
+      ? Math.round(((eventsThisMonth[0]?.count || 0) - eventsLastMonth[0].count) / eventsLastMonth[0].count * 100)
+      : eventsThisMonth[0]?.count > 0 ? 100 : 0;
+
+    const photosGrowth = photosLastMonth[0]?.count > 0
+      ? Math.round(((photosThisMonth[0]?.count || 0) - photosLastMonth[0].count) / photosLastMonth[0].count * 100)
+      : photosThisMonth[0]?.count > 0 ? 100 : 0;
+
+    return {
+      totalEvents: totalEvents[0]?.count || 0,
+      totalPhotos: totalPhotos[0]?.count || 0,
+      totalViews: 0, // TODO: Implement view tracking
+      totalDownloads: 0, // TODO: Implement download tracking
+      eventsThisMonth: eventsThisMonth[0]?.count || 0,
+      photosThisMonth: photosThisMonth[0]?.count || 0,
+      viewsThisMonth: 0,
+      downloadsThisMonth: 0,
+      monthlyGrowth: {
+        events: eventsGrowth,
+        photos: photosGrowth,
+        views: 0
+      },
+      topEvents: topEvents.map(event => ({
+        ...event,
+        views: 0 // TODO: Implement view tracking
+      }))
+    };
+  }
+
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
     // Use provided status if explicitly set, otherwise auto-calculate based on dates
     let status = insertEvent.status;

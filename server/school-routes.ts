@@ -4,6 +4,7 @@ import { db } from "./db";
 import { schools, users, passwordResetTokens } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "crypto";
+import { storage } from "./storage";
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
@@ -164,7 +165,7 @@ export function registerSchoolRoutes(app: Express) {
           aboutContent: school.description || `${school.schoolName} is committed to providing exceptional educational experiences.`,
           showUpcomingEvents: true
         },
-        events: [], // TODO: Fetch actual events for this school
+        events: await storage.getEventsBySchoolAffiliation(school.schoolCode),
         isPreviewMode,
         isPublic: school.isPublic
       };
@@ -504,6 +505,42 @@ export function registerSchoolRoutes(app: Express) {
     } catch (error) {
       console.error("Error verifying email:", error);
       res.redirect('/auth?verified=false&error=server_error');
+    }
+  });
+
+  // Get school analytics
+  app.get('/api/schools/:schoolId/analytics', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      const userId = req.session.userId;
+
+      // Get school record to verify ownership and get school code
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.id, parseInt(schoolId))
+      });
+
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      // Check ownership or super admin access
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: { role: true, email: true }
+      });
+
+      const isSuperAdmin = user?.role === 'admin' && ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(user.email);
+      
+      if (school.userId !== userId && !isSuperAdmin) {
+        return res.status(403).json({ error: "Access denied. You can only view analytics for your own school." });
+      }
+
+      // Get analytics data
+      const analytics = await storage.getSchoolAnalytics(school.schoolCode);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching school analytics:", error);
+      res.status(500).json({ error: "Failed to fetch school analytics" });
     }
   });
 

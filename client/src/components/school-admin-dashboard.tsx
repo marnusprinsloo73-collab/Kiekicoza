@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CreateEventModal } from "./create-event-modal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -413,10 +414,12 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button className="w-full bg-[#F39C12] hover:bg-[#E67E22] text-white">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Create New Event
-                </Button>
+                <CreateEventModal>
+                  <Button className="w-full bg-[#F39C12] hover:bg-[#E67E22] text-white">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Create New Event
+                  </Button>
+                </CreateEventModal>
                 
                 <Button variant="outline" className="w-full">
                   <Camera className="h-4 w-4 mr-2" />
