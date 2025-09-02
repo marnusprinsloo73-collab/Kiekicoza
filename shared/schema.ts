@@ -711,6 +711,7 @@ export const schools = pgTable("schools", {
   logoKey: text("logo_key"), // Cloud storage key
   isActive: boolean("is_active").default(true),
   isVerified: boolean("is_verified").default(false),
+  isPublic: boolean("is_public").default(false), // Controls public visibility of school page
   completionPercentage: integer("completion_percentage").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

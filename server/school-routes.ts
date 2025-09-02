@@ -108,7 +108,10 @@ export function registerSchoolRoutes(app: Express) {
   app.get('/api/schools/:code', async (req, res) => {
     try {
       const { code } = req.params;
-      console.log('Getting school by code:', code);
+      const { preview } = req.query;
+      const userId = req.session.userId;
+      
+      console.log('Getting school by code:', code, 'Preview mode:', preview, 'User ID:', userId);
       
       const school = await db.query.schools.findFirst({
         where: eq(schools.schoolCode, code)
@@ -116,6 +119,39 @@ export function registerSchoolRoutes(app: Express) {
 
       if (!school) {
         return res.status(404).json({ error: "School not found" });
+      }
+
+      // Check visibility and preview access
+      const isPreviewMode = preview === 'true';
+      const isPublic = school.isPublic;
+      
+      // If school is private and not in preview mode, deny access
+      if (!isPublic && !isPreviewMode) {
+        return res.status(403).json({ 
+          error: "School page not accessible",
+          message: "This school page is currently private and not visible to the public.",
+          isPrivate: true
+        });
+      }
+
+      // If in preview mode, verify user has access to this school
+      if (isPreviewMode && userId) {
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, userId),
+          columns: { role: true, email: true }
+        });
+
+        const isSuperAdmin = user?.role === 'admin' && ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(user.email);
+        const isSchoolOwner = school.userId === userId;
+        
+        // TODO: Add check for school admins here if needed
+        
+        if (!isSchoolOwner && !isSuperAdmin) {
+          return res.status(403).json({ 
+            error: "Preview access denied",
+            message: "You do not have permission to preview this school page.",
+          });
+        }
       }
 
       // Return school data in the format expected by SchoolPage component
@@ -128,7 +164,9 @@ export function registerSchoolRoutes(app: Express) {
           aboutContent: school.description || `${school.schoolName} is committed to providing exceptional educational experiences.`,
           showUpcomingEvents: true
         },
-        events: [] // TODO: Fetch actual events for this school
+        events: [], // TODO: Fetch actual events for this school
+        isPreviewMode,
+        isPublic: school.isPublic
       };
 
       res.json(schoolData);
@@ -226,6 +264,63 @@ export function registerSchoolRoutes(app: Express) {
     } catch (error) {
       console.error("Error updating school profile:", error);
       res.status(500).json({ error: "Failed to update school profile" });
+    }
+  });
+
+  // Toggle school page visibility
+  app.post('/api/schools/:schoolId/toggle-visibility', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const { schoolId } = req.params;
+      const { isPublic } = req.body;
+
+      console.log(`Toggling visibility for school ${schoolId} by user ${userId} to ${isPublic}`);
+
+      // Verify user owns this school or is super admin
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.id, parseInt(schoolId))
+      });
+
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      // Check ownership or super admin access
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: { role: true, email: true }
+      });
+
+      const isSuperAdmin = user?.role === 'admin' && ['dana@nomadsky.online', 'marnus@nomadsky.online'].includes(user.email);
+      
+      if (school.userId !== userId && !isSuperAdmin) {
+        return res.status(403).json({ error: "Access denied. You can only manage your own school." });
+      }
+
+      // Validate isPublic parameter
+      if (typeof isPublic !== 'boolean') {
+        return res.status(400).json({ error: "isPublic must be a boolean value" });
+      }
+
+      // Update school visibility
+      const [updatedSchool] = await db.update(schools)
+        .set({
+          isPublic,
+          updatedAt: new Date()
+        })
+        .where(eq(schools.id, parseInt(schoolId)))
+        .returning();
+
+      console.log(`School ${schoolId} visibility updated to ${isPublic}`);
+
+      res.json({
+        success: true,
+        isPublic: updatedSchool.isPublic,
+        message: isPublic ? "School page is now public" : "School page is now private"
+      });
+    } catch (error) {
+      console.error("Error toggling school visibility:", error);
+      res.status(500).json({ error: "Failed to update school visibility" });
     }
   });
 

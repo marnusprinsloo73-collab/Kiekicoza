@@ -20,6 +20,8 @@ import {
   UserPlus,
   Activity,
   Eye,
+  EyeOff,
+  ExternalLink,
   Edit,
   Trash2,
   CheckCircle,
@@ -195,6 +197,42 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
     }
   });
 
+  // Toggle school visibility mutation
+  const toggleVisibilityMutation = useMutation({
+    mutationFn: async (isPublic: boolean) => {
+      const response = await fetch(`/api/schools/${schoolProfile.id}/toggle-visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPublic })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to update visibility');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (_, isPublic) => {
+      toast({
+        title: isPublic ? "School Page Published" : "School Page Hidden",
+        description: isPublic 
+          ? "Your school page is now visible to the public." 
+          : "Your school page is now hidden from public view.",
+        duration: 4000,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/schools/my-profile'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  });
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'super_admin': return 'bg-red-100 text-red-800 border-red-200';
@@ -268,6 +306,91 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
           </CardContent>
         </Card>
       </div>
+
+      {/* School Page Visibility Controls */}
+      <Card className="border-2 border-dashed border-[#F39C12]">
+        <CardHeader>
+          <CardTitle className="text-xl text-[#2C3E50] flex items-center justify-between">
+            <span className="flex items-center">
+              {schoolProfile.isPublic ? (
+                <Eye className="h-5 w-5 mr-2 text-green-600" />
+              ) : (
+                <EyeOff className="h-5 w-5 mr-2 text-orange-600" />
+              )}
+              School Page Visibility
+            </span>
+            <Badge variant={schoolProfile.isPublic ? "default" : "secondary"} className={
+              schoolProfile.isPublic 
+                ? "bg-green-100 text-green-800 border-green-200" 
+                : "bg-orange-100 text-orange-800 border-orange-200"
+            }>
+              {schoolProfile.isPublic ? "Public" : "Private"}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+            <div className="flex-1">
+              <p className="text-[#6C757D] text-sm mb-2">
+                {schoolProfile.isPublic ? (
+                  <>
+                    <span className="text-green-600 font-medium">Your school page is currently visible to the public.</span>
+                    <br />
+                    Parents and visitors can find your school at: 
+                    <span className="font-mono text-[#F39C12] ml-1">kieki.co.za/schools/{schoolProfile.schoolCode}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-orange-600 font-medium">Your school page is currently private.</span>
+                    <br />
+                    Only you and your admins can access the page. When ready, make it public for parents to find your events and photos.
+                  </>
+                )}
+              </p>
+            </div>
+            
+            <div className="flex space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+                onClick={() => window.open(`/schools/${schoolProfile.schoolCode}?preview=true`, '_blank')}
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>Preview Page</span>
+              </Button>
+              
+              <Button
+                size="sm"
+                className={schoolProfile.isPublic 
+                  ? "bg-orange-600 hover:bg-orange-700 text-white" 
+                  : "bg-green-600 hover:bg-green-700 text-white"
+                }
+                onClick={() => toggleVisibilityMutation.mutate(!schoolProfile.isPublic)}
+                disabled={toggleVisibilityMutation.isPending}
+              >
+                {toggleVisibilityMutation.isPending ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                ) : schoolProfile.isPublic ? (
+                  <EyeOff className="h-4 w-4 mr-2" />
+                ) : (
+                  <Eye className="h-4 w-4 mr-2" />
+                )}
+                <span>{schoolProfile.isPublic ? "Hide Page" : "Publish Page"}</span>
+              </Button>
+            </div>
+          </div>
+          
+          {schoolProfile.completionPercentage < 80 && !schoolProfile.isPublic && (
+            <Alert className="mt-4 border-orange-200 bg-orange-50">
+              <AlertCircle className="h-4 w-4 text-orange-600" />
+              <AlertDescription className="text-orange-800">
+                Consider completing your school profile ({schoolProfile.completionPercentage}% complete) before publishing your page for the best parent experience.
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-5">

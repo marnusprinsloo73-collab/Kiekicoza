@@ -20,6 +20,7 @@ interface SchoolData {
     description?: string;
     logoUrl?: string;
     isVerified: boolean;
+    isPublic?: boolean;
   };
   page?: {
     heroTitle?: string;
@@ -48,6 +49,8 @@ interface SchoolData {
     passwordProtected: boolean | null;
     defaultPhotoPrice: string | null;
   }>;
+  isPreviewMode?: boolean;
+  isPublic?: boolean;
 }
 
 export default function SchoolPage() {
@@ -62,10 +65,24 @@ export default function SchoolPage() {
     const fetchSchoolData = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/schools/${params.schoolCode}`);
+        
+        // Check if preview mode is requested in URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const isPreview = urlParams.get('preview') === 'true';
+        
+        const url = `/api/schools/${params.schoolCode}${isPreview ? '?preview=true' : ''}`;
+        const response = await fetch(url, { credentials: 'include' });
         
         if (!response.ok) {
-          throw new Error(response.status === 404 ? "School not found" : "Failed to load school data");
+          const errorData = await response.json();
+          
+          if (response.status === 403 && errorData.isPrivate) {
+            throw new Error("This school page is currently private and not visible to the public.");
+          } else if (response.status === 404) {
+            throw new Error("School not found");
+          } else {
+            throw new Error(errorData.message || "Failed to load school data");
+          }
         }
 
         const data = await response.json();
@@ -114,6 +131,23 @@ export default function SchoolPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Preview Mode Banner */}
+      {schoolData.isPreviewMode && (
+        <div className="bg-orange-600 text-white py-3 px-4 text-center">
+          <div className="max-w-6xl mx-auto flex items-center justify-center space-x-2">
+            <Badge variant="secondary" className="bg-white text-orange-600 border-0">
+              PREVIEW MODE
+            </Badge>
+            <span className="text-sm">
+              You're viewing this page in preview mode. 
+              {!schoolData.isPublic && (
+                <span className="font-medium ml-1">This page is currently private and not visible to the public.</span>
+              )}
+            </span>
+          </div>
+        </div>
+      )}
+      
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white">
         {page?.heroImages && page.heroImages.length > 0 ? (
