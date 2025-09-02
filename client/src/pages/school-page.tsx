@@ -34,6 +34,7 @@ interface SchoolData {
   events: Array<{
     id: number;
     name: string;
+    slug: string | null;
     description: string | null;
     location: string | null;
     startDate: Date;
@@ -43,11 +44,16 @@ interface SchoolData {
     category: string | null;
     schoolAffiliation: string | null;
     tags: string[] | null;
-    coverImage: string | null;
+    coverImageUrl: string | null;
+    coverStorageProvider: string | null;
+    coverStorageKey: string | null;
     organizerId: number;
-    createdAt: Date | null;
-    passwordProtected: boolean | null;
+    collaboratorIds: number[] | null;
     defaultPhotoPrice: string | null;
+    schoolPassword: string | null;
+    createdAt: Date | null;
+    passwordProtected?: boolean | null;
+    coverImage?: string | null; // Legacy field for compatibility
   }>;
   isPreviewMode?: boolean;
   isPublic?: boolean;
