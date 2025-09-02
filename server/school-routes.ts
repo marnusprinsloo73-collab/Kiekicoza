@@ -14,10 +14,24 @@ function requireAuth(req: any, res: any, next: any) {
 }
 
 async function requireSchoolAdmin(req: any, res: any, next: any) {
-  console.log('requireSchoolAdmin middleware called for:', req.path, 'User ID:', req.session.userId);
+  console.log('🏫 [AUTH] requireSchoolAdmin middleware called:', {
+    path: req.path,
+    sessionId: req.sessionID,
+    hasSession: !!req.session,
+    userId: req.session?.userId,
+    userRole: req.session?.userRole,
+    cookies: req.headers.cookie,
+    origin: req.headers.origin,
+    timestamp: new Date().toISOString()
+  });
   
-  if (!req.session.userId) {
-    console.log('No user ID in session');
+  if (!req.session || !req.session.userId) {
+    console.error('🏫 [AUTH] No user ID in session:', {
+      sessionExists: !!req.session,
+      sessionId: req.sessionID,
+      cookies: req.headers.cookie,
+      timestamp: new Date().toISOString()
+    });
     return res.status(401).json({ error: "Authentication required" });
   }
   
