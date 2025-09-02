@@ -10,20 +10,51 @@ export class SchoolService {
    */
   async getOrCreateSchoolRecord(userId: number, schoolName?: string): Promise<School | null> {
     try {
+      console.log('🏫 [SCHOOL-SERVICE] Getting/creating school record:', {
+        userId: userId,
+        schoolName: schoolName,
+        timestamp: new Date().toISOString()
+      });
+      
       // Check if school record already exists
       let school = await db.query.schools.findFirst({
         where: eq(schools.userId, userId)
       });
 
+      if (school) {
+        console.log('🏫 [SCHOOL-SERVICE] School record already exists:', {
+          schoolId: school.id,
+          schoolName: school.schoolName,
+          schoolCode: school.schoolCode,
+          timestamp: new Date().toISOString()
+        });
+      }
+
       if (!school && schoolName) {
+        console.log('🏫 [SCHOOL-SERVICE] Creating new school record:', {
+          userId: userId,
+          schoolName: schoolName,
+          timestamp: new Date().toISOString()
+        });
+        
         // Create new school record
         const schoolCode = this.generateSchoolCode(schoolName);
+        
+        console.log('🏫 [SCHOOL-SERVICE] Generated school code:', {
+          schoolName: schoolName,
+          schoolCode: schoolCode,
+          timestamp: new Date().toISOString()
+        });
         
         const user = await db.query.users.findFirst({
           where: eq(users.id, userId)
         });
 
         if (!user) {
+          console.error('🏫 [SCHOOL-SERVICE] User not found:', {
+            userId: userId,
+            timestamp: new Date().toISOString()
+          });
           throw new Error("User not found");
         }
 
@@ -36,20 +67,44 @@ export class SchoolService {
           completionPercentage: 25 // Basic info provided
         };
 
+        console.log('🏫 [SCHOOL-SERVICE] Inserting school record:', {
+          schoolData: newSchool,
+          timestamp: new Date().toISOString()
+        });
+
         const [created] = await db
           .insert(schools)
           .values(newSchool)
           .returning();
 
         school = created;
+        
+        console.log('🏫 [SCHOOL-SERVICE] School record created successfully:', {
+          schoolId: school.id,
+          schoolName: school.schoolName,
+          schoolCode: school.schoolCode,
+          completionPercentage: school.completionPercentage,
+          timestamp: new Date().toISOString()
+        });
 
         // Create initial school page
+        console.log('🏫 [SCHOOL-SERVICE] Creating initial school page:', {
+          schoolId: school.id,
+          timestamp: new Date().toISOString()
+        });
+        
         await this.createInitialSchoolPage(school.id);
       }
 
       return school || null;
     } catch (error) {
-      console.error("Error getting/creating school record:", error);
+      console.error("🏫 [SCHOOL-SERVICE] Error getting/creating school record:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: userId,
+        schoolName: schoolName,
+        timestamp: new Date().toISOString()
+      });
       return null;
     }
   }
@@ -143,13 +198,24 @@ export class SchoolService {
    */
   private async createInitialSchoolPage(schoolId: number): Promise<void> {
     try {
+      console.log('🏫 [SCHOOL-SERVICE] Creating initial school page:', {
+        schoolId: schoolId,
+        timestamp: new Date().toISOString()
+      });
+      
       const school = await db.query.schools.findFirst({
         where: eq(schools.id, schoolId)
       });
 
-      if (!school) return;
+      if (!school) {
+        console.error('🏫 [SCHOOL-SERVICE] School not found for page creation:', {
+          schoolId: schoolId,
+          timestamp: new Date().toISOString()
+        });
+        return;
+      }
 
-      await db.insert(schoolPages).values({
+      const pageData = {
         schoolId,
         heroTitle: `Welcome to ${school.schoolName}`,
         heroSubtitle: "Capturing memories, creating lasting moments",
@@ -157,9 +223,28 @@ export class SchoolService {
         aboutContent: `${school.schoolName} is committed to providing exceptional educational experiences and memorable moments for our students.`,
         showUpcomingEvents: true,
         eventsPerPage: 6
+      };
+      
+      console.log('🏫 [SCHOOL-SERVICE] Inserting school page data:', {
+        schoolId: schoolId,
+        pageData: pageData,
+        timestamp: new Date().toISOString()
+      });
+
+      await db.insert(schoolPages).values(pageData);
+      
+      console.log('🏫 [SCHOOL-SERVICE] Initial school page created successfully:', {
+        schoolId: schoolId,
+        schoolName: school.schoolName,
+        timestamp: new Date().toISOString()
       });
     } catch (error) {
-      console.error("Error creating initial school page:", error);
+      console.error("🏫 [SCHOOL-SERVICE] Error creating initial school page:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        schoolId: schoolId,
+        timestamp: new Date().toISOString()
+      });
     }
   }
 }

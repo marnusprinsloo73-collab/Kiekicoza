@@ -75,22 +75,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (userData: any): Promise<User> => {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(userData),
-      credentials: 'include'
+    console.log('🏫 [FRONTEND] Starting school registration:', {
+      role: userData.role,
+      email: userData.email,
+      schoolName: userData.schoolName,
+      schoolCode: userData.schoolCode,
+      timestamp: new Date().toISOString()
     });
 
-    if (!response.ok) {
-      throw new Error('Registration failed');
-    }
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+        credentials: 'include'
+      });
 
-    const newUser = await response.json();
-    setUser(newUser);
-    return newUser;
+      console.log('🏫 [FRONTEND] Registration API response:', {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok,
+        timestamp: new Date().toISOString()
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('🏫 [FRONTEND] Registration failed:', {
+          status: response.status,
+          error: errorData,
+          timestamp: new Date().toISOString()
+        });
+        throw new Error(errorData.error || 'Registration failed');
+      }
+
+      const newUser = await response.json();
+      console.log('🏫 [FRONTEND] Registration successful:', {
+        userId: newUser.id,
+        role: newUser.role,
+        email: newUser.email,
+        timestamp: new Date().toISOString()
+      });
+
+      setUser(newUser);
+      return newUser;
+    } catch (error) {
+      console.error('🏫 [FRONTEND] Registration error:', {
+        error: error instanceof Error ? error.message : error,
+        userData: { ...userData, password: '[HIDDEN]' },
+        timestamp: new Date().toISOString()
+      });
+      throw error;
+    }
   };
 
   const logout = async (): Promise<void> => {

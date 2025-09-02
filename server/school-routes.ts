@@ -183,7 +183,24 @@ export function registerSchoolRoutes(app: Express) {
       const userId = req.session.userId;
       const { schoolName, description, phoneNumber, address, website, establishedYear, studentCount } = req.body;
 
+      console.log('🏫 [SCHOOL-ROUTES] School profile update request:', {
+        userId: userId,
+        schoolName: schoolName,
+        hasDescription: !!description,
+        hasPhoneNumber: !!phoneNumber,
+        hasAddress: !!address,
+        hasWebsite: !!website,
+        establishedYear: establishedYear,
+        studentCount: studentCount,
+        timestamp: new Date().toISOString()
+      });
+
       if (!schoolName || !schoolName.trim()) {
+        console.error('🏫 [SCHOOL-ROUTES] School name is missing:', {
+          userId: userId,
+          schoolName: schoolName,
+          timestamp: new Date().toISOString()
+        });
         return res.status(400).json({ error: "School name is required" });
       }
 
@@ -194,12 +211,35 @@ export function registerSchoolRoutes(app: Express) {
         ((requiredFields.length * 20) + (optionalFields.length * 10)) / 1
       );
 
+      console.log('🏫 [SCHOOL-ROUTES] Completion percentage calculated:', {
+        requiredFields: requiredFields.length,
+        optionalFields: optionalFields.length,
+        completionPercentage: completionPercentage,
+        timestamp: new Date().toISOString()
+      });
+
       // Check if school exists
       let school = await db.query.schools.findFirst({
         where: eq(schools.userId, userId)
       });
+      
+      console.log('🏫 [SCHOOL-ROUTES] Existing school check:', {
+        userId: userId,
+        schoolExists: !!school,
+        existingSchoolId: school?.id,
+        timestamp: new Date().toISOString()
+      });
 
       if (school) {
+        console.log('🏫 [SCHOOL-ROUTES] Updating existing school:', {
+          schoolId: school.id,
+          oldSchoolName: school.schoolName,
+          newSchoolName: schoolName,
+          oldCompletionPercentage: school.completionPercentage,
+          newCompletionPercentage: completionPercentage,
+          timestamp: new Date().toISOString()
+        });
+        
         // Update existing school
         const [updatedSchool] = await db.update(schools)
           .set({
@@ -217,8 +257,22 @@ export function registerSchoolRoutes(app: Express) {
           .where(eq(schools.userId, userId))
           .returning();
 
+        console.log('🏫 [SCHOOL-ROUTES] School updated successfully:', {
+          schoolId: updatedSchool.id,
+          schoolName: updatedSchool.schoolName,
+          completionPercentage: updatedSchool.completionPercentage,
+          isActive: updatedSchool.isActive,
+          timestamp: new Date().toISOString()
+        });
+
         res.json(updatedSchool);
       } else {
+        console.log('🏫 [SCHOOL-ROUTES] Creating new school record:', {
+          userId: userId,
+          schoolName: schoolName,
+          timestamp: new Date().toISOString()
+        });
+        
         // Create new school record - use a simple, short school code
         // Extract initials or abbreviation from school name
         const words = schoolName.trim().split(/\s+/);
@@ -234,6 +288,13 @@ export function registerSchoolRoutes(app: Express) {
         
         // Clean the code and ensure it's URL-friendly
         schoolCode = schoolCode.replace(/[^a-z0-9]/g, '').substring(0, 10);
+        
+        console.log('🏫 [SCHOOL-ROUTES] Generated school code:', {
+          schoolName: schoolName,
+          words: words.length,
+          schoolCode: schoolCode,
+          timestamp: new Date().toISOString()
+        });
 
         // Get user email for school record
         const user = await db.query.users.findFirst({
@@ -245,6 +306,16 @@ export function registerSchoolRoutes(app: Express) {
           return res.status(404).json({ error: "User not found" });
         }
 
+        console.log('🏫 [SCHOOL-ROUTES] Inserting new school:', {
+          userId: userId,
+          schoolName: schoolName,
+          schoolCode: schoolCode,
+          email: user.email,
+          completionPercentage: completionPercentage,
+          isActive: completionPercentage >= 80,
+          timestamp: new Date().toISOString()
+        });
+        
         const [newSchool] = await db.insert(schools).values({
           userId: userId,
           schoolName: schoolName.trim(),
@@ -260,10 +331,25 @@ export function registerSchoolRoutes(app: Express) {
           isActive: completionPercentage >= 80
         }).returning();
 
+        console.log('🏫 [SCHOOL-ROUTES] New school created:', {
+          schoolId: newSchool.id,
+          schoolName: newSchool.schoolName,
+          schoolCode: newSchool.schoolCode,
+          completionPercentage: newSchool.completionPercentage,
+          isActive: newSchool.isActive,
+          timestamp: new Date().toISOString()
+        });
+
         res.json(newSchool);
       }
     } catch (error) {
-      console.error("Error updating school profile:", error);
+      console.error("🏫 [SCHOOL-ROUTES] Error updating school profile:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.session.userId,
+        requestBody: req.body,
+        timestamp: new Date().toISOString()
+      });
       res.status(500).json({ error: "Failed to update school profile" });
     }
   });

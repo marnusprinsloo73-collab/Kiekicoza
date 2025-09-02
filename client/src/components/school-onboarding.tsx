@@ -109,6 +109,12 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
   // Update school profile
   const updateProfileMutation = useMutation({
     mutationFn: async (data: typeof profileData) => {
+      console.log('🏫 [ONBOARDING] Updating school profile:', {
+        profileData: data,
+        completionPercentage: completionPercentage,
+        timestamp: new Date().toISOString()
+      });
+      
       const response = await fetch('/api/schools/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -120,14 +126,37 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
         })
       });
       
+      console.log('🏫 [ONBOARDING] Profile update response:', {
+        status: response.status,
+        ok: response.ok,
+        timestamp: new Date().toISOString()
+      });
+      
       if (!response.ok) {
         const error = await response.json();
+        console.error('🏫 [ONBOARDING] Profile update failed:', {
+          status: response.status,
+          error: error,
+          timestamp: new Date().toISOString()
+        });
         throw new Error(error.error || 'Failed to update school profile');
       }
       
-      return response.json();
+      const result = await response.json();
+      console.log('🏫 [ONBOARDING] Profile updated successfully:', {
+        result: result,
+        timestamp: new Date().toISOString()
+      });
+      
+      return result;
     },
     onSuccess: () => {
+      console.log('🏫 [ONBOARDING] Profile update success callback:', {
+        currentStep: currentStep,
+        completionPercentage: completionPercentage,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         title: "Profile Updated",
         description: "Your school profile has been updated successfully!",
@@ -137,10 +166,20 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
       queryClient.invalidateQueries({ queryKey: ['/api/schools/my-profile'] });
       
       if (currentStep < 3) {
+        console.log('🏫 [ONBOARDING] Moving to next step:', {
+          from: currentStep,
+          to: currentStep + 1,
+          timestamp: new Date().toISOString()
+        });
         setCurrentStep(currentStep + 1);
       }
     },
     onError: (error: Error) => {
+      console.error('🏫 [ONBOARDING] Profile update error:', {
+        error: error.message,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         title: "Error",
         description: error.message,
@@ -186,6 +225,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
   // Upload hero image
   const uploadHeroImageMutation = useMutation({
     mutationFn: async (file: File) => {
+      console.log('🏫 [ONBOARDING] Uploading hero image:', {
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type,
+        currentImagesCount: heroImages.length,
+        timestamp: new Date().toISOString()
+      });
+      
       const formData = new FormData();
       formData.append('heroImage', file);
       
@@ -194,12 +241,31 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
         body: formData
       });
       
+      console.log('🏫 [ONBOARDING] Hero image upload response:', {
+        status: response.status,
+        ok: response.ok,
+        timestamp: new Date().toISOString()
+      });
+      
       if (!response.ok) {
         const error = await response.json();
+        console.error('🏫 [ONBOARDING] Hero image upload failed:', {
+          status: response.status,
+          error: error,
+          fileName: file.name,
+          timestamp: new Date().toISOString()
+        });
         throw new Error(error.error || 'Failed to upload hero image');
       }
       
-      return response.json();
+      const result = await response.json();
+      console.log('🏫 [ONBOARDING] Hero image uploaded successfully:', {
+        result: result,
+        fileName: file.name,
+        timestamp: new Date().toISOString()
+      });
+      
+      return result;
     },
     onSuccess: (data) => {
       const newImage = {
@@ -208,6 +274,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
         caption: "",
         order: heroImages.length
       };
+      
+      console.log('🏫 [ONBOARDING] Adding new hero image to state:', {
+        newImage: newImage,
+        previousCount: heroImages.length,
+        newCount: heroImages.length + 1,
+        timestamp: new Date().toISOString()
+      });
+      
       setHeroImages([...heroImages, newImage]);
       
       toast({
@@ -217,6 +291,11 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
       });
     },
     onError: (error: Error) => {
+      console.error('🏫 [ONBOARDING] Hero image upload error:', {
+        error: error.message,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         title: "Upload Failed",
         description: error.message,

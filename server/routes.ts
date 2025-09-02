@@ -265,21 +265,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
+      console.log('🏫 [BACKEND] Registration request received:', {
+        role: req.body.role,
+        email: req.body.email,
+        schoolName: req.body.schoolName,
+        schoolCode: req.body.schoolCode,
+        timestamp: new Date().toISOString()
+      });
+
       const { schoolName, schoolCode, ...baseUserData } = req.body;
       const userData = insertUserSchema.parse(baseUserData);
+      
+      console.log('🏫 [BACKEND] User data parsed successfully:', {
+        role: userData.role,
+        email: userData.email,
+        timestamp: new Date().toISOString()
+      });
       
       // Check if user already exists
       const existingUser = await storage.getUserByEmail(userData.email);
       if (existingUser) {
+        console.log('🏫 [BACKEND] User already exists:', {
+          email: userData.email,
+          existingUserId: existingUser.id,
+          timestamp: new Date().toISOString()
+        });
         return res.status(400).json({ error: "User already exists with this email" });
       }
       
       // For school accounts, check if school code is unique
       if (userData.role === 'school' && schoolCode) {
+        console.log('🏫 [BACKEND] Checking school code uniqueness:', {
+          schoolCode: schoolCode,
+          timestamp: new Date().toISOString()
+        });
+        
         const existingSchool = await storage.getSchoolByCode(schoolCode);
         if (existingSchool) {
+          console.log('🏫 [BACKEND] School code already exists:', {
+            schoolCode: schoolCode,
+            existingSchoolId: existingSchool.id,
+            timestamp: new Date().toISOString()
+          });
           return res.status(400).json({ error: "School code already exists" });
         }
+        
+        console.log('🏫 [BACKEND] School code is unique, proceeding...', {
+          schoolCode: schoolCode,
+          timestamp: new Date().toISOString()
+        });
       }
       
       // Hash password before storing
@@ -287,22 +321,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
       
       // Create user with hashed password
+      console.log('🏫 [BACKEND] Creating user account:', {
+        email: userData.email,
+        role: userData.role,
+        timestamp: new Date().toISOString()
+      });
+      
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword
+      });
+      
+      console.log('🏫 [BACKEND] User created successfully:', {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        timestamp: new Date().toISOString()
       });
       
       // Set session and save it
       req.session.userId = user.id;
       req.session.userRole = user.role;
       
+      console.log('🏫 [BACKEND] Setting session:', {
+        userId: user.id,
+        userRole: user.role,
+        sessionId: req.sessionID,
+        timestamp: new Date().toISOString()
+      });
+      
       // Save session before proceeding
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
           if (err) {
-            console.error('Session save error:', err);
+            console.error('🏫 [BACKEND] Session save error:', err);
             reject(err);
           } else {
+            console.log('🏫 [BACKEND] Session saved successfully:', {
+              sessionId: req.sessionID,
+              userId: user.id,
+              timestamp: new Date().toISOString()
+            });
             resolve();
           }
         });
@@ -321,6 +380,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create school profile if user is a school
       if (user.role === 'school' && schoolName && schoolCode) {
         try {
+          console.log('🏫 [BACKEND] Creating school profile:', {
+            schoolName: schoolName,
+            schoolCode: schoolCode.toUpperCase(),
+            userId: user.id,
+            timestamp: new Date().toISOString()
+          });
+          
           const schoolData = {
             schoolName,
             schoolCode: schoolCode.toUpperCase(),
@@ -332,6 +398,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           const school = await storage.createSchool(schoolData);
           
+          console.log('🏫 [BACKEND] School profile created:', {
+            schoolId: school.id,
+            schoolName: school.schoolName,
+            schoolCode: school.schoolCode,
+            timestamp: new Date().toISOString()
+          });
+          
           // Create default school page
           const schoolPageData = {
             schoolId: school.id,
@@ -342,18 +415,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
             showUpcomingEvents: true
           };
           
+          console.log('🏫 [BACKEND] Creating school page:', {
+            schoolId: school.id,
+            heroTitle: schoolPageData.heroTitle,
+            timestamp: new Date().toISOString()
+          });
+          
           await storage.createSchoolPage(schoolPageData);
-          console.log(`Created school profile for ${schoolName} with code ${schoolCode}`);
+          
+          console.log('🏫 [BACKEND] School setup completed successfully:', {
+            schoolId: school.id,
+            schoolName: schoolName,
+            schoolCode: schoolCode,
+            userId: user.id,
+            timestamp: new Date().toISOString()
+          });
         } catch (error) {
-          console.error('Error creating school profile:', error);
+          console.error('🏫 [BACKEND] Error creating school profile:', {
+            error: error instanceof Error ? error.message : error,
+            stack: error instanceof Error ? error.stack : undefined,
+            schoolName: schoolName,
+            schoolCode: schoolCode,
+            userId: user.id,
+            timestamp: new Date().toISOString()
+          });
         }
       }
       
       // Return user without password
       const { password, ...userWithoutPassword } = user;
+      
+      console.log('🏫 [BACKEND] Registration completed successfully:', {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        schoolCreated: user.role === 'school' && schoolName && schoolCode,
+        timestamp: new Date().toISOString()
+      });
+      
       res.status(201).json(userWithoutPassword);
     } catch (error) {
-      console.error("Registration error:", error);
+      console.error("🏫 [BACKEND] Registration error:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        requestBody: { ...req.body, password: '[HIDDEN]' },
+        timestamp: new Date().toISOString()
+      });
+      
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid user data", details: error.errors });
       }
