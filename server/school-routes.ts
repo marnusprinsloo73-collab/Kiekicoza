@@ -515,61 +515,45 @@ export function registerSchoolRoutes(app: Express) {
 
   // Upload hero image for school page
   app.post('/api/schools/upload-hero-image', requireSchoolAdmin, async (req: any, res) => {
-    try {
-      const userId = req.session.userId;
-      
-      console.log('🏫 [SCHOOL-ROUTES] Hero image upload request:', {
-        userId: userId,
-        hasFile: !!req.file,
-        fileSize: req.file?.size,
-        fileType: req.file?.mimetype,
-        timestamp: new Date().toISOString()
-      });
-      
-      // Get school record
-      const school = await db.query.schools.findFirst({
-        where: eq(schools.userId, userId)
-      });
+    console.log('🏫 [SCHOOL-ROUTES] Hero image upload request started:', {
+      userId: req.session.userId,
+      timestamp: new Date().toISOString()
+    });
 
-      console.log('🏫 [SCHOOL-ROUTES] School lookup for hero upload:', {
-        userId: userId,
-        schoolFound: !!school,
-        schoolId: school?.id,
-        schoolCode: school?.schoolCode,
-        timestamp: new Date().toISOString()
-      });
+    // Handle file upload using multer and cloudinary first
+    const multer = require('multer');
+    const cloudinary = require('cloudinary').v2;
+    
+    const storage = multer.memoryStorage();
+    const upload = multer({
+      storage,
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+      fileFilter: (req: any, file: any, cb: any) => {
+        if (file.mimetype.startsWith('image/')) {
+          cb(null, true);
+        } else {
+          cb(new Error('Only image files are allowed'), false);
+        }
+      }
+    });
 
-      if (!school) {
-        console.error('🏫 [SCHOOL-ROUTES] School not found for hero upload:', {
+    upload.single('heroImage')(req, res, async (err: any) => {
+      try {
+        const userId = req.session.userId;
+        
+        console.log('🏫 [SCHOOL-ROUTES] Multer processing complete:', {
           userId: userId,
+          hasError: !!err,
+          hasFile: !!req.file,
+          fileSize: req.file?.size,
+          fileType: req.file?.mimetype,
+          fileName: req.file?.originalname,
           timestamp: new Date().toISOString()
         });
-        return res.status(404).json({ error: "School not found" });
-      }
-
-      // Handle file upload using multer and cloudinary
-      const multer = require('multer');
-      const cloudinary = require('cloudinary').v2;
-      
-      const storage = multer.memoryStorage();
-      const upload = multer({
-        storage,
-        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-        fileFilter: (req: any, file: any, cb: any) => {
-          if (file.mimetype.startsWith('image/')) {
-            cb(null, true);
-          } else {
-            cb(new Error('Only image files are allowed'), false);
-          }
-        }
-      });
-
-      upload.single('heroImage')(req, res, async (err: any) => {
         if (err) {
           console.error('🏫 [SCHOOL-ROUTES] Multer upload error:', {
             error: err.message,
             userId: userId,
-            schoolId: school.id,
             timestamp: new Date().toISOString()
           });
           return res.status(400).json({ error: err.message });
@@ -578,10 +562,30 @@ export function registerSchoolRoutes(app: Express) {
         if (!req.file) {
           console.error('🏫 [SCHOOL-ROUTES] No file uploaded:', {
             userId: userId,
-            schoolId: school.id,
             timestamp: new Date().toISOString()
           });
           return res.status(400).json({ error: "No file uploaded" });
+        }
+
+        // Now get school record after file is processed
+        const school = await db.query.schools.findFirst({
+          where: eq(schools.userId, userId)
+        });
+
+        console.log('🏫 [SCHOOL-ROUTES] School lookup for hero upload:', {
+          userId: userId,
+          schoolFound: !!school,
+          schoolId: school?.id,
+          schoolCode: school?.schoolCode,
+          timestamp: new Date().toISOString()
+        });
+
+        if (!school) {
+          console.error('🏫 [SCHOOL-ROUTES] School not found for hero upload:', {
+            userId: userId,
+            timestamp: new Date().toISOString()
+          });
+          return res.status(404).json({ error: "School not found" });
         }
         
         console.log('🏫 [SCHOOL-ROUTES] File received for upload:', {
@@ -651,16 +655,16 @@ export function registerSchoolRoutes(app: Express) {
           });
           res.status(500).json({ error: 'Failed to upload image to cloud storage' });
         }
-      });
-    } catch (error) {
-      console.error("🏫 [SCHOOL-ROUTES] Error uploading hero image:", {
-        error: error instanceof Error ? error.message : error,
-        stack: error instanceof Error ? error.stack : undefined,
-        userId: req.session.userId,
-        timestamp: new Date().toISOString()
-      });
-      res.status(500).json({ error: "Failed to upload hero image" });
-    }
+      } catch (error) {
+        console.error("🏫 [SCHOOL-ROUTES] Error in upload handler:", {
+          error: error instanceof Error ? error.message : error,
+          stack: error instanceof Error ? error.stack : undefined,
+          userId: req.session.userId,
+          timestamp: new Date().toISOString()
+        });
+        res.status(500).json({ error: "Failed to upload hero image" });
+      }
+    });
   });
 
   // Verify email token (called from email link)
