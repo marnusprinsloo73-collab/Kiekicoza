@@ -30,7 +30,14 @@ import {
   AlertCircle,
   TrendingUp,
   Download,
-  Mail
+  Mail,
+  Search,
+  Filter,
+  SortAsc,
+  SortDesc,
+  MoreHorizontal,
+  MapPin,
+  Clock
 } from "lucide-react";
 
 interface SchoolAdminDashboardProps {
@@ -43,6 +50,13 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
   const queryClient = useQueryClient();
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [newAdminRole, setNewAdminRole] = useState("admin");
+  
+  // Event filtering state
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("date");
+  const [sortOrder, setSortOrder] = useState("desc");
 
   // Get school analytics
   const { data: analytics } = useQuery({
@@ -92,6 +106,18 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
     queryKey: [`/api/schools/${schoolProfile.id}/activity-logs`],
     queryFn: async () => {
       const response = await fetch(`/api/schools/${schoolProfile.id}/activity-logs`);
+      if (response.ok) {
+        return response.json();
+      }
+      return [];
+    }
+  });
+
+  // Get school events
+  const { data: events } = useQuery({
+    queryKey: [`/api/schools/${schoolProfile.schoolCode}/events`],
+    queryFn: async () => {
+      const response = await fetch(`/api/schools/${schoolProfile.schoolCode}/events`);
       if (response.ok) {
         return response.json();
       }
@@ -394,8 +420,9 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
       </Card>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="admins">Admin Management</TabsTrigger>
           <TabsTrigger value="photos">Photo Approval</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
@@ -707,6 +734,203 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
                     ))}
                   </div>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Events Management Tab */}
+        <TabsContent value="events" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl text-[#2C3E50] flex items-center">
+                <Calendar className="h-5 w-5 mr-2" />
+                Event Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Filters and Search */}
+              <div className="mb-6 space-y-4">
+                <div className="flex flex-col lg:flex-row gap-4">
+                  {/* Search */}
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-3 h-4 w-4 text-[#6C757D]" />
+                      <Input
+                        placeholder="Search events..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Status Filter */}
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-full lg:w-48">
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="upcoming">Upcoming</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  {/* Category Filter */}
+                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="w-full lg:w-48">
+                      <SelectValue placeholder="Filter by category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="sports">Sports</SelectItem>
+                      <SelectItem value="culture">Culture</SelectItem>
+                      <SelectItem value="academic">Academic</SelectItem>
+                      <SelectItem value="social">Social</SelectItem>
+                      <SelectItem value="general">General</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  {/* Sort */}
+                  <Select value={`${sortBy}-${sortOrder}`} onValueChange={(value) => {
+                    const [by, order] = value.split('-');
+                    setSortBy(by);
+                    setSortOrder(order);
+                  }}>
+                    <SelectTrigger className="w-full lg:w-48">
+                      <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="date-desc">Date (Newest)</SelectItem>
+                      <SelectItem value="date-asc">Date (Oldest)</SelectItem>
+                      <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                      <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Events List */}
+              <div className="space-y-4">
+                {events && events.length > 0 ? (
+                  events
+                    .filter((event: any) => {
+                      // Apply search filter
+                      if (searchTerm && !event.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+                          !event.description?.toLowerCase().includes(searchTerm.toLowerCase())) {
+                        return false;
+                      }
+                      // Apply status filter
+                      if (statusFilter !== 'all' && event.status !== statusFilter) {
+                        return false;
+                      }
+                      // Apply category filter
+                      if (categoryFilter !== 'all' && event.category !== categoryFilter) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .sort((a: any, b: any) => {
+                      if (sortBy === 'date') {
+                        const dateA = new Date(a.startDate).getTime();
+                        const dateB = new Date(b.startDate).getTime();
+                        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+                      } else if (sortBy === 'name') {
+                        return sortOrder === 'asc' 
+                          ? a.name.localeCompare(b.name)
+                          : b.name.localeCompare(a.name);
+                      }
+                      return 0;
+                    })
+                    .map((event: any) => (
+                      <Card key={event.id} className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-3 mb-2">
+                                <h3 className="text-lg font-semibold text-[#2C3E50]">{event.name}</h3>
+                                <Badge variant={
+                                  event.status === 'active' ? 'default' :
+                                  event.status === 'upcoming' ? 'secondary' : 'outline'
+                                } className={
+                                  event.status === 'active' ? 'bg-green-100 text-green-800' :
+                                  event.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
+                                  'bg-gray-100 text-gray-800'
+                                }>
+                                  {event.status}
+                                </Badge>
+                                <Badge variant="outline" className="capitalize">
+                                  {event.category || 'general'}
+                                </Badge>
+                              </div>
+                              
+                              {event.description && (
+                                <p className="text-[#6C757D] mb-3 line-clamp-2">{event.description}</p>
+                              )}
+                              
+                              <div className="flex items-center space-x-4 text-sm text-[#6C757D]">
+                                <div className="flex items-center">
+                                  <Clock className="h-4 w-4 mr-1" />
+                                  {new Date(event.startDate).toLocaleDateString()} - {new Date(event.endDate).toLocaleDateString()}
+                                </div>
+                                {event.location && (
+                                  <div className="flex items-center">
+                                    <MapPin className="h-4 w-4 mr-1" />
+                                    {event.location}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center space-x-2 ml-4">
+                              <CreateEventModal event={{
+                                id: event.id,
+                                name: event.name,
+                                description: event.description,
+                                location: event.location,
+                                startDate: event.startDate,
+                                endDate: event.endDate,
+                                isPublic: event.isPublic,
+                                category: event.category,
+                                schoolAffiliation: event.schoolAffiliation,
+                                tags: event.tags,
+                                collaborators: event.collaboratorIds?.map((id: number) => id.toString()),
+                                coverImageUrl: event.coverImageUrl,
+                                defaultPhotoPrice: event.defaultPhotoPrice,
+                                schoolPassword: event.schoolPassword
+                              }} isEditing={true}>
+                                <Button variant="outline" size="sm">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </CreateEventModal>
+                              
+                              <Button variant="outline" size="sm">
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              
+                              <Button variant="outline" size="sm">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                ) : (
+                  <div className="text-center py-12">
+                    <Calendar className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-[#6C757D] mb-2">No Events Yet</h3>
+                    <p className="text-[#6C757D] mb-4">Start creating events to showcase your school activities.</p>
+                    <CreateEventModal>
+                      <Button className="bg-[#F39C12] hover:bg-[#E67E22] text-white">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Create Your First Event
+                      </Button>
+                    </CreateEventModal>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

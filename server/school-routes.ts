@@ -508,6 +508,19 @@ export function registerSchoolRoutes(app: Express) {
     }
   });
 
+  // Get school events by school code
+  app.get('/api/schools/:schoolCode/events', async (req, res) => {
+    try {
+      const { schoolCode } = req.params;
+      
+      const events = await storage.getEventsBySchoolAffiliation(schoolCode);
+      res.json(events);
+    } catch (error) {
+      console.error("Error fetching school events:", error);
+      res.status(500).json({ error: "Failed to fetch school events" });
+    }
+  });
+
   // Get school analytics
   app.get('/api/schools/:schoolId/analytics', requireSchoolAdmin, async (req: any, res) => {
     try {
