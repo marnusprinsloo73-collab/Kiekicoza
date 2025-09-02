@@ -704,6 +704,13 @@ export function registerSchoolRoutes(app: Express) {
 
   // School page customization (hero, about, colors)
   app.post('/api/schools/page-setup', requireSchoolAdmin, async (req: any, res) => {
+    console.log('🏫 [SCHOOL-ROUTES] Page setup route hit:', {
+      userId: req.session?.userId,
+      hasSession: !!req.session,
+      body: req.body,
+      timestamp: new Date().toISOString()
+    });
+
     try {
       const userId = req.session.userId;
       const { heroTitle, heroSubtitle, aboutContent, primaryColor, secondaryColor, heroImages } = req.body;
@@ -755,6 +762,12 @@ export function registerSchoolRoutes(app: Express) {
         timestamp: new Date().toISOString()
       });
 
+      console.log('🏫 [SCHOOL-ROUTES] Calling schoolService.updateSchoolPage:', {
+        schoolId: school.id,
+        pageData: pageData,
+        timestamp: new Date().toISOString()
+      });
+
       const updatedPage = await schoolService.updateSchoolPage(school.id, pageData);
 
       console.log('🏫 [SCHOOL-ROUTES] School page updated successfully:', {
@@ -774,11 +787,23 @@ export function registerSchoolRoutes(app: Express) {
       console.error("🏫 [SCHOOL-ROUTES] Error setting up school page:", {
         error: error instanceof Error ? error.message : error,
         stack: error instanceof Error ? error.stack : undefined,
-        userId: req.session.userId,
+        userId: req.session?.userId,
+        hasSession: !!req.session,
         requestBody: req.body,
+        errorType: typeof error,
+        errorConstructor: error instanceof Error ? error.constructor.name : 'Unknown',
         timestamp: new Date().toISOString()
       });
-      res.status(500).json({ error: "Failed to setup school page" });
+      
+      // Return more specific error information
+      const errorMessage = error instanceof Error ? error.message : 'Failed to setup school page';
+      res.status(500).json({ 
+        error: errorMessage,
+        details: process.env.NODE_ENV === 'development' ? {
+          stack: error instanceof Error ? error.stack : undefined,
+          type: typeof error
+        } : undefined
+      });
     }
   });
 
