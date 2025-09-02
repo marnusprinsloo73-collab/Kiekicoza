@@ -204,12 +204,35 @@ app.use((req, res, next) => {
   
   console.log("AI Discovery Service:", aiDiscoveryService.getStatus());
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  // Global error handler for API routes
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    console.error('Error Handler:', {
+      path: req.path,
+      method: req.method,
+      status: status,
+      message: message,
+      stack: err.stack,
+      timestamp: new Date().toISOString()
+    });
+
+    // Always return JSON for API routes
+    if (req.path.startsWith('/api/')) {
+      if (!res.headersSent) {
+        res.status(status).json({ 
+          error: message,
+          path: req.path 
+        });
+      }
+    } else {
+      // For non-API routes, return HTML error page
+      if (!res.headersSent) {
+        res.status(status).json({ message });
+      }
+    }
+    // Don't throw the error again - it's already handled
   });
 
   // importantly only setup vite in development and after

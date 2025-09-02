@@ -530,9 +530,16 @@ export function registerSchoolRoutes(app: Express) {
   // Upload hero image for school page
   app.post('/api/schools/upload-hero-image', requireSchoolAdmin, async (req: any, res) => {
     console.log('🏫 [SCHOOL-ROUTES] Hero image upload request started:', {
-      userId: req.session.userId,
+      userId: req.session?.userId,
+      hasSession: !!req.session,
+      sessionId: req.sessionID,
       timestamp: new Date().toISOString()
     });
+
+    if (!req.session?.userId) {
+      console.error('🏫 [SCHOOL-ROUTES] No session found for upload');
+      return res.status(401).json({ error: "Authentication required for upload" });
+    }
 
     // Handle file upload using multer and cloudinary first
     const multer = require('multer');
