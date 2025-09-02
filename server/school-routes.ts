@@ -518,12 +518,32 @@ export function registerSchoolRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       
+      console.log('🏫 [SCHOOL-ROUTES] Hero image upload request:', {
+        userId: userId,
+        hasFile: !!req.file,
+        fileSize: req.file?.size,
+        fileType: req.file?.mimetype,
+        timestamp: new Date().toISOString()
+      });
+      
       // Get school record
       const school = await db.query.schools.findFirst({
         where: eq(schools.userId, userId)
       });
 
+      console.log('🏫 [SCHOOL-ROUTES] School lookup for hero upload:', {
+        userId: userId,
+        schoolFound: !!school,
+        schoolId: school?.id,
+        schoolCode: school?.schoolCode,
+        timestamp: new Date().toISOString()
+      });
+
       if (!school) {
+        console.error('🏫 [SCHOOL-ROUTES] School not found for hero upload:', {
+          userId: userId,
+          timestamp: new Date().toISOString()
+        });
         return res.status(404).json({ error: "School not found" });
       }
 
@@ -546,14 +566,40 @@ export function registerSchoolRoutes(app: Express) {
 
       upload.single('heroImage')(req, res, async (err: any) => {
         if (err) {
+          console.error('🏫 [SCHOOL-ROUTES] Multer upload error:', {
+            error: err.message,
+            userId: userId,
+            schoolId: school.id,
+            timestamp: new Date().toISOString()
+          });
           return res.status(400).json({ error: err.message });
         }
 
         if (!req.file) {
+          console.error('🏫 [SCHOOL-ROUTES] No file uploaded:', {
+            userId: userId,
+            schoolId: school.id,
+            timestamp: new Date().toISOString()
+          });
           return res.status(400).json({ error: "No file uploaded" });
         }
+        
+        console.log('🏫 [SCHOOL-ROUTES] File received for upload:', {
+          filename: req.file.originalname,
+          size: req.file.size,
+          mimetype: req.file.mimetype,
+          schoolId: school.id,
+          schoolCode: school.schoolCode,
+          timestamp: new Date().toISOString()
+        });
 
         try {
+          console.log('🏫 [SCHOOL-ROUTES] Starting Cloudinary upload:', {
+            folder: `schools/${school.schoolCode}/hero-images`,
+            fileSize: req.file.size,
+            timestamp: new Date().toISOString()
+          });
+          
           // Upload to Cloudinary
           const result = await new Promise((resolve, reject) => {
             cloudinary.uploader.upload_stream(
@@ -564,25 +610,55 @@ export function registerSchoolRoutes(app: Express) {
                 ]
               },
               (error: any, result: any) => {
-                if (error) reject(error);
-                else resolve(result);
+                if (error) {
+                  console.error('🏫 [SCHOOL-ROUTES] Cloudinary upload rejected:', {
+                    error: error.message,
+                    schoolId: school.id,
+                    timestamp: new Date().toISOString()
+                  });
+                  reject(error);
+                } else {
+                  console.log('🏫 [SCHOOL-ROUTES] Cloudinary upload successful:', {
+                    url: result.secure_url,
+                    publicId: result.public_id,
+                    schoolId: school.id,
+                    timestamp: new Date().toISOString()
+                  });
+                  resolve(result);
+                }
               }
             ).end(req.file.buffer);
           });
 
           const uploadResult = result as any;
           
+          console.log('🏫 [SCHOOL-ROUTES] Sending upload response:', {
+            url: uploadResult.secure_url,
+            key: uploadResult.public_id,
+            timestamp: new Date().toISOString()
+          });
+          
           res.json({
             url: uploadResult.secure_url,
             key: uploadResult.public_id
           });
         } catch (uploadError: any) {
-          console.error('Cloudinary upload error:', uploadError);
+          console.error('🏫 [SCHOOL-ROUTES] Cloudinary upload error:', {
+            error: uploadError.message,
+            stack: uploadError.stack,
+            schoolId: school.id,
+            timestamp: new Date().toISOString()
+          });
           res.status(500).json({ error: 'Failed to upload image to cloud storage' });
         }
       });
     } catch (error) {
-      console.error("Error uploading hero image:", error);
+      console.error("🏫 [SCHOOL-ROUTES] Error uploading hero image:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.session.userId,
+        timestamp: new Date().toISOString()
+      });
       res.status(500).json({ error: "Failed to upload hero image" });
     }
   });
@@ -619,6 +695,86 @@ export function registerSchoolRoutes(app: Express) {
     } catch (error) {
       console.error("Error verifying email:", error);
       res.redirect('/auth?verified=false&error=server_error');
+    }
+  });
+
+  // School page customization (hero, about, colors)
+  app.post('/api/schools/page-setup', requireSchoolAdmin, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const { heroTitle, heroSubtitle, aboutContent, primaryColor, secondaryColor, heroImages } = req.body;
+
+      console.log('🏫 [SCHOOL-ROUTES] Page setup request:', {
+        userId: userId,
+        heroTitle: heroTitle,
+        heroSubtitle: heroSubtitle,
+        hasAboutContent: !!aboutContent,
+        primaryColor: primaryColor,
+        secondaryColor: secondaryColor,
+        heroImagesCount: heroImages?.length || 0,
+        timestamp: new Date().toISOString()
+      });
+
+      // Get school record
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
+      if (!school) {
+        console.error('🏫 [SCHOOL-ROUTES] School not found for page setup:', {
+          userId: userId,
+          timestamp: new Date().toISOString()
+        });
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      console.log('🏫 [SCHOOL-ROUTES] School found for page setup:', {
+        schoolId: school.id,
+        schoolName: school.schoolName,
+        schoolCode: school.schoolCode,
+        timestamp: new Date().toISOString()
+      });
+
+      // Use school service to update or create school page
+      const pageData = {
+        heroTitle: heroTitle || `Welcome to ${school.schoolName}`,
+        heroSubtitle: heroSubtitle || "Capturing memories, creating lasting moments",
+        aboutContent: aboutContent || `${school.schoolName} is committed to providing exceptional educational experiences and memorable moments for our students.`,
+        primaryColor: primaryColor || "#f97316",
+        secondaryColor: secondaryColor || "#1e3a8a",
+        heroImages: heroImages || []
+      };
+
+      console.log('🏫 [SCHOOL-ROUTES] Updating school page with data:', {
+        schoolId: school.id,
+        pageData: pageData,
+        timestamp: new Date().toISOString()
+      });
+
+      const updatedPage = await schoolService.updateSchoolPage(school.id, pageData);
+
+      console.log('🏫 [SCHOOL-ROUTES] School page updated successfully:', {
+        schoolId: school.id,
+        pageId: updatedPage?.id,
+        heroTitle: updatedPage?.heroTitle,
+        timestamp: new Date().toISOString()
+      });
+
+      res.json({
+        success: true,
+        page: updatedPage,
+        message: "School page customization saved successfully"
+      });
+
+    } catch (error) {
+      console.error("🏫 [SCHOOL-ROUTES] Error setting up school page:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.session.userId,
+        requestBody: req.body,
+        timestamp: new Date().toISOString()
+      });
+      res.status(500).json({ error: "Failed to setup school page" });
     }
   });
 

@@ -350,29 +350,69 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
   // Customize school page
   const customizePageMutation = useMutation({
     mutationFn: async (data: typeof pageCustomization & { heroImages: typeof heroImages }) => {
+      console.log('🏫 [ONBOARDING] Customizing school page:', {
+        data: data,
+        heroImagesCount: data.heroImages.length,
+        timestamp: new Date().toISOString()
+      });
+      
       const response = await fetch('/api/schools/page-setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
       
+      console.log('🏫 [ONBOARDING] Page customization response:', {
+        status: response.status,
+        ok: response.ok,
+        timestamp: new Date().toISOString()
+      });
+      
       if (!response.ok) {
         const error = await response.json();
+        console.error('🏫 [ONBOARDING] Page customization failed:', {
+          status: response.status,
+          error: error,
+          timestamp: new Date().toISOString()
+        });
         throw new Error(error.error || 'Failed to customize school page');
       }
       
-      return response.json();
+      const result = await response.json();
+      console.log('🏫 [ONBOARDING] Page customization successful:', {
+        result: result,
+        timestamp: new Date().toISOString()
+      });
+      
+      return result;
     },
     onSuccess: () => {
+      console.log('🏫 [ONBOARDING] Page customization success callback:', {
+        currentStep: currentStep,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         title: "Page Customized",
         description: "Your school page has been customized successfully!",
         duration: 4000,
       });
       
-      setCurrentStep(currentStep + 1);
+      if (currentStep < 3) {
+        console.log('🏫 [ONBOARDING] Moving to final step:', {
+          from: currentStep,
+          to: currentStep + 1,
+          timestamp: new Date().toISOString()
+        });
+        setCurrentStep(currentStep + 1);
+      }
     },
     onError: (error: Error) => {
+      console.error('🏫 [ONBOARDING] Page customization error:', {
+        error: error.message,
+        timestamp: new Date().toISOString()
+      });
+      
       toast({
         title: "Error",
         description: error.message,
