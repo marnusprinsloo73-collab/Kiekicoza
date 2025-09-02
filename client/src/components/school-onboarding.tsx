@@ -44,22 +44,50 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Get existing school profile
-  const { data: existingProfile } = useQuery({
+  const { data: existingProfile, isLoading: profileLoading } = useQuery({
     queryKey: ['/api/schools/my-profile'],
     queryFn: async () => {
+      console.log('🏫 [ONBOARDING] Fetching existing school profile...');
+      
       const response = await fetch('/api/schools/my-profile');
+      
+      console.log('🏫 [ONBOARDING] Profile fetch response:', {
+        status: response.status,
+        ok: response.ok,
+        timestamp: new Date().toISOString()
+      });
+      
       if (response.ok) {
         const data = await response.json();
+        console.log('🏫 [ONBOARDING] Existing profile data received:', {
+          hasData: !!data,
+          schoolName: data.schoolName,
+          completionPercentage: data.completionPercentage,
+          isActive: data.isActive,
+          timestamp: new Date().toISOString()
+        });
         return data;
       }
+      
+      console.error('🏫 [ONBOARDING] Failed to fetch profile:', {
+        status: response.status,
+        timestamp: new Date().toISOString()
+      });
       return null;
     }
   });
 
   // Update form data when existing profile is loaded
   useEffect(() => {
+    console.log('🏫 [ONBOARDING] Profile data effect triggered:', {
+      hasExistingProfile: !!existingProfile,
+      profileLoading: profileLoading,
+      existingProfileData: existingProfile,
+      timestamp: new Date().toISOString()
+    });
+    
     if (existingProfile) {
-      setProfileData({
+      const newProfileData = {
         schoolName: existingProfile.schoolName || "",
         description: existingProfile.description || "",
         phoneNumber: existingProfile.phoneNumber || "",
@@ -67,10 +95,20 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
         website: existingProfile.website || "",
         establishedYear: existingProfile.establishedYear?.toString() || "",
         studentCount: existingProfile.studentCount?.toString() || ""
+      };
+      
+      console.log('🏫 [ONBOARDING] Setting profile data:', {
+        oldProfileData: profileData,
+        newProfileData: newProfileData,
+        timestamp: new Date().toISOString()
       });
+      
+      setProfileData(newProfileData);
       
       // Also update page customization if it exists
       if (existingProfile.pageSettings) {
+        console.log('🏫 [ONBOARDING] Found existing page settings:', existingProfile.pageSettings);
+        
         setPageCustomization({
           heroTitle: existingProfile.pageSettings.heroTitle || "",
           heroSubtitle: existingProfile.pageSettings.heroSubtitle || "",
@@ -78,9 +116,13 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
           primaryColor: existingProfile.pageSettings.primaryColor || "#f97316",
           secondaryColor: existingProfile.pageSettings.secondaryColor || "#1e3a8a"
         });
+      } else {
+        console.log('🏫 [ONBOARDING] No existing page settings found');
       }
+    } else {
+      console.log('🏫 [ONBOARDING] No existing profile to load');
     }
-  }, [existingProfile]);
+  }, [existingProfile, profileLoading]);
 
   // Calculate completion percentage
   const calculateCompletion = () => {

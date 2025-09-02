@@ -74,17 +74,32 @@ export function registerSchoolRoutes(app: Express) {
   app.get('/api/schools/my-profile', requireSchoolAdmin, async (req: any, res) => {
     try {
       const userId = req.session.userId;
-      console.log(`Getting school profile for user ID: ${userId}`);
+      console.log('🏫 [SCHOOL-ROUTES] Getting school profile:', {
+        userId: userId,
+        sessionId: req.sessionID,
+        timestamp: new Date().toISOString()
+      });
       
       const school = await db.query.schools.findFirst({
         where: eq(schools.userId, userId)
       });
 
-      console.log(`School found:`, school ? 'Yes' : 'No');
+      console.log('🏫 [SCHOOL-ROUTES] School profile query result:', {
+        userId: userId,
+        schoolFound: !!school,
+        schoolId: school?.id,
+        schoolName: school?.schoolName,
+        schoolCode: school?.schoolCode,
+        completionPercentage: school?.completionPercentage,
+        timestamp: new Date().toISOString()
+      });
 
       if (!school) {
         // Return empty profile for new schools to allow onboarding to start
-        console.log('Returning empty profile for new school account');
+        console.log('🏫 [SCHOOL-ROUTES] No school found, returning empty profile:', {
+          userId: userId,
+          timestamp: new Date().toISOString()
+        });
         return res.json({
           schoolName: "",
           description: "",
@@ -98,9 +113,22 @@ export function registerSchoolRoutes(app: Express) {
         });
       }
 
+      console.log('🏫 [SCHOOL-ROUTES] Returning existing school profile:', {
+        schoolId: school.id,
+        schoolName: school.schoolName,
+        completionPercentage: school.completionPercentage,
+        isActive: school.isActive,
+        timestamp: new Date().toISOString()
+      });
+
       res.json(school);
     } catch (error) {
-      console.error("Error fetching school profile:", error);
+      console.error("🏫 [SCHOOL-ROUTES] Error fetching school profile:", {
+        error: error instanceof Error ? error.message : error,
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.session.userId,
+        timestamp: new Date().toISOString()
+      });
       res.status(500).json({ error: "Failed to fetch school profile" });
     }
   });
