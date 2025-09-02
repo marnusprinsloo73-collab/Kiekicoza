@@ -39,6 +39,7 @@ import { imageMigration } from "./image-migration";
 import { cloudStorage } from "./cloud-storage";
 import { emailService } from "./email-service";
 import { abandonedCartService } from "./abandoned-cart-service";
+import { collaborationService } from "./collaboration-service";
 import { registerAdminRoutes } from "./admin-routes";
 import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
@@ -3480,6 +3481,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get event breakdown error:", error);
       res.status(500).json({ error: "Failed to get event breakdown" });
+    }
+  });
+
+  // Get photographer earnings summary
+  app.get("/api/photographers/:photographerId/earnings", requireAuth, async (req, res) => {
+    try {
+      const photographerId = parseInt(req.params.photographerId);
+      const eventId = req.query.eventId ? parseInt(req.query.eventId as string) : undefined;
+      
+      // Check if user can access this data (photographer themselves, admin, or super admin)
+      if (req.session.userId !== photographerId && req.session.userRole !== 'admin' && req.session.userRole !== 'super_admin') {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const earnings = await collaborationService.getPhotographerEarnings(photographerId, eventId);
+      res.json(earnings);
+    } catch (error) {
+      console.error("Get photographer earnings error:", error);
+      res.status(500).json({ error: "Failed to get earnings data" });
     }
   });
 

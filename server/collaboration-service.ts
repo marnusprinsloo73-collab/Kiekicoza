@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { eventCollaborators, photographerSales, folderPermissions, photos, folders, events } from "../shared/schema";
-import { eq, and, desc, sum } from "drizzle-orm";
+import { eq, and, desc, sum, count } from "drizzle-orm";
 import type { InsertEventCollaborator, InsertPhotographerSale, InsertFolderPermission } from "../shared/schema";
 
 export class CollaborationService {
@@ -152,6 +152,12 @@ export class CollaborationService {
       const photographerEarnings = (saleAmount * commissionRate) / 100;
       const platformCommission = saleAmount - photographerEarnings;
 
+      // Check if photographer ID is valid
+      if (!photoData.photographerId) {
+        console.warn(`Photo ${photoId} has no photographer assigned`);
+        return false;
+      }
+
       const saleRecord: InsertPhotographerSale = {
         photoId,
         photographerId: photoData.photographerId,
@@ -176,22 +182,23 @@ export class CollaborationService {
    */
   async getPhotographerEarnings(photographerId: number, eventId?: number) {
     try {
-      const query = db.select({
+      let baseQuery = db.select({
         totalEarnings: sum(photographerSales.photographerEarnings),
         totalSales: sum(photographerSales.saleAmount),
-        salesCount: sum(photographerSales.id),
+        salesCount: count(photographerSales.id),
       })
-      .from(photographerSales)
-      .where(eq(photographerSales.photographerId, photographerId));
+      .from(photographerSales);
 
       if (eventId) {
-        query.where(and(
+        baseQuery = baseQuery.where(and(
           eq(photographerSales.photographerId, photographerId),
           eq(photographerSales.eventId, eventId)
         ));
+      } else {
+        baseQuery = baseQuery.where(eq(photographerSales.photographerId, photographerId));
       }
 
-      const result = await query;
+      const result = await baseQuery;
       return result[0] || { totalEarnings: 0, totalSales: 0, salesCount: 0 };
     } catch (error) {
       console.error('Error getting photographer earnings:', error);
