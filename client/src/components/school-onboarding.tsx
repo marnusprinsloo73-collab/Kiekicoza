@@ -280,7 +280,8 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
       
       const response = await fetch('/api/schools/upload-hero-image', {
         method: 'POST',
-        body: formData
+        body: formData,
+        credentials: 'include' // Ensure cookies are sent with the request
       });
       
       console.log('🏫 [ONBOARDING] Hero image upload response:', {
