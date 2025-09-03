@@ -6,6 +6,58 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin, Users, Globe, Phone, Mail } from "lucide-react";
 import { EventCard } from "@/components/event-card";
 
+// Hero Image Carousel Component
+function HeroImageCarousel({ heroImages, schoolName }: { heroImages: any[], schoolName: string }) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  useEffect(() => {
+    if (heroImages.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % heroImages.length);
+    }, 5000); // Change image every 5 seconds
+
+    return () => clearInterval(interval);
+  }, [heroImages.length]);
+
+  if (!heroImages || heroImages.length === 0) return null;
+
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      {heroImages.map((image: any, index: number) => (
+        <div
+          key={`${image.key}-${index}`}
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            index === currentImageIndex ? 'opacity-30' : 'opacity-0'
+          }`}
+        >
+          <img
+            src={image.url}
+            alt={image.caption || schoolName}
+            className="w-full h-full object-cover"
+            loading={index === 0 ? 'eager' : 'lazy'}
+          />
+        </div>
+      ))}
+      
+      {/* Image indicators */}
+      {heroImages.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-10">
+          {heroImages.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => setCurrentImageIndex(index)}
+              className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                index === currentImageIndex ? 'bg-white w-8' : 'bg-white/50'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface SchoolData {
   school: {
     id: number;
@@ -165,15 +217,7 @@ export default function SchoolPage() {
       
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white">
-        {page?.heroImages && page.heroImages.length > 0 ? (
-          <div className="absolute inset-0 overflow-hidden">
-            <img
-              src={page.heroImages[0].url}
-              alt={page.heroImages[0].caption || school.schoolName}
-              className="w-full h-full object-cover opacity-30"
-            />
-          </div>
-        ) : null}
+        <HeroImageCarousel heroImages={page?.heroImages || []} schoolName={school.schoolName} />
         
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
           <div className="text-center">
