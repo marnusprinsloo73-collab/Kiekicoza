@@ -116,6 +116,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
           primaryColor: existingProfile.pageSettings.primaryColor || "#f97316",
           secondaryColor: existingProfile.pageSettings.secondaryColor || "#1e3a8a"
         });
+
+        // Restore hero images if they exist
+        if (existingProfile.pageSettings.heroImages && Array.isArray(existingProfile.pageSettings.heroImages)) {
+          console.log('🏫 [ONBOARDING] Restoring hero images:', existingProfile.pageSettings.heroImages);
+          setHeroImages(existingProfile.pageSettings.heroImages);
+        } else {
+          console.log('🏫 [ONBOARDING] No existing hero images found');
+        }
       } else {
         console.log('🏫 [ONBOARDING] No existing page settings found');
       }

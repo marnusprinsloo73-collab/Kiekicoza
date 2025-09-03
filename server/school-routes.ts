@@ -1,7 +1,7 @@
 import { Express } from "express";
 import { schoolService } from "./school-service";
 import { db } from "./db";
-import { schools, users, passwordResetTokens } from "@shared/schema";
+import { schools, users, passwordResetTokens, schoolPages } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { storage } from "./storage";
@@ -129,15 +129,25 @@ export function registerSchoolRoutes(app: Express) {
         });
       }
 
+      // Get page settings to include in response
+      const pageSettings = await db.query.schoolPages.findFirst({
+        where: eq(schoolPages.schoolId, school.id)
+      });
+
       console.log('🏫 [SCHOOL-ROUTES] Returning existing school profile:', {
         schoolId: school.id,
         schoolName: school.schoolName,
         completionPercentage: school.completionPercentage,
         isActive: school.isActive,
+        hasPageSettings: !!pageSettings,
+        heroImagesCount: Array.isArray(pageSettings?.heroImages) ? pageSettings.heroImages.length : 0,
         timestamp: new Date().toISOString()
       });
 
-      res.json(school);
+      res.json({
+        ...school,
+        pageSettings: pageSettings
+      });
     } catch (error) {
       console.error("🏫 [SCHOOL-ROUTES] Error fetching school profile:", {
         error: error instanceof Error ? error.message : error,
@@ -248,23 +258,41 @@ export function registerSchoolRoutes(app: Express) {
         return res.status(400).json({ error: "School name is required" });
       }
 
+      // Check if school exists
+      let school = await db.query.schools.findFirst({
+        where: eq(schools.userId, userId)
+      });
+
       // Calculate completion percentage
       const requiredFields = [schoolName, description, phoneNumber, address].filter(Boolean);
       const optionalFields = [website, establishedYear, studentCount].filter(Boolean);
-      const completionPercentage = Math.round(
+      
+      // Check if page setup is complete
+      const existingPage = await db.query.schoolPages.findFirst({
+        where: eq(schoolPages.schoolId, school?.id || -1)
+      });
+      
+      const pageSetupComplete = existingPage && 
+        existingPage.heroTitle && 
+        existingPage.aboutContent;
+      
+      // Base completion: 80% max from profile fields  
+      const profileCompletion = Math.round(
         ((requiredFields.length * 20) + (optionalFields.length * 10)) / 1
       );
+      
+      // Add 20% if page setup is complete
+      const completionPercentage = pageSetupComplete ? 
+        Math.min(100, profileCompletion + 20) : 
+        profileCompletion;
 
       console.log('🏫 [SCHOOL-ROUTES] Completion percentage calculated:', {
         requiredFields: requiredFields.length,
         optionalFields: optionalFields.length,
+        pageSetupComplete: pageSetupComplete,
+        profileCompletion: profileCompletion,
         completionPercentage: completionPercentage,
         timestamp: new Date().toISOString()
-      });
-
-      // Check if school exists
-      let school = await db.query.schools.findFirst({
-        where: eq(schools.userId, userId)
       });
       
       console.log('🏫 [SCHOOL-ROUTES] Existing school check:', {
