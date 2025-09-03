@@ -1,4 +1,5 @@
 import { pgTable, text, varchar, serial, integer, boolean, timestamp, decimal, jsonb, index } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -835,3 +836,98 @@ export const eventProtection = pgTable("event_protection", {
 });
 
 export type EventProtection = typeof eventProtection.$inferSelect;
+
+// =========================================================================
+// DRIZZLE ORM RELATIONS - Required for .with() queries and joins
+// =========================================================================
+
+// Users relations
+export const usersRelations = relations(users, ({ many }) => ({
+  schools: many(schools),
+  adminLogs: many(adminLogs),
+  schoolAdmins: many(schoolAdmins),
+}));
+
+// Schools relations  
+export const schoolsRelations = relations(schools, ({ one, many }) => ({
+  user: one(users, {
+    fields: [schools.userId],
+    references: [users.id],
+  }),
+  schoolPage: one(schoolPages, {
+    fields: [schools.id],
+    references: [schoolPages.schoolId],
+  }),
+  admins: many(schoolAdmins),
+}));
+
+// School pages relations
+export const schoolPagesRelations = relations(schoolPages, ({ one }) => ({
+  school: one(schools, {
+    fields: [schoolPages.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+// School admins relations
+export const schoolAdminsRelations = relations(schoolAdmins, ({ one }) => ({
+  user: one(users, {
+    fields: [schoolAdmins.userId],
+    references: [users.id],
+  }),
+  school: one(schools, {
+    fields: [schoolAdmins.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+// Admin logs relations
+export const adminLogsRelations = relations(adminLogs, ({ one }) => ({
+  adminUser: one(users, {
+    fields: [adminLogs.adminUserId],
+    references: [users.id],
+  }),
+}));
+
+// Events relations
+export const eventsRelations = relations(events, ({ one, many }) => ({
+  organizer: one(users, {
+    fields: [events.organizerId],
+    references: [users.id],
+  }),
+  photos: many(photos),
+  folders: many(folders),
+}));
+
+// Photos relations  
+export const photosRelations = relations(photos, ({ one }) => ({
+  event: one(events, {
+    fields: [photos.eventId],
+    references: [events.id],
+  }),
+  uploader: one(users, {
+    fields: [photos.uploaderId],
+    references: [users.id],
+  }),
+  photographer: one(users, {
+    fields: [photos.photographerId],  
+    references: [users.id],
+  }),
+  folder: one(folders, {
+    fields: [photos.folderId],
+    references: [folders.id],
+  }),
+}));
+
+// Folders relations
+export const foldersRelations = relations(folders, ({ one, many }) => ({
+  event: one(events, {
+    fields: [folders.eventId],
+    references: [events.id],
+  }),
+  photographer: one(users, {
+    fields: [folders.photographerId],
+    references: [users.id],
+  }),
+  photos: many(photos),
+}));

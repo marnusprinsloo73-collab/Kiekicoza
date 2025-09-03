@@ -1,7 +1,7 @@
 import { Express } from "express";
 import { db } from "./db";
 import { schoolAdmins, schools, users, events, photos, adminLogs } from "@shared/schema";
-import { eq, and, desc, count, sql } from "drizzle-orm";
+import { eq, and, desc, count, sql, inArray } from "drizzle-orm";
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
@@ -234,28 +234,20 @@ export function registerSchoolAdminRoutes(app: Express) {
         return res.status(403).json({ error: "Access denied" });
       }
 
-      // Get pending photos from school events
-      const pendingPhotos = await db.query.photos.findMany({
-        where: and(
-          eq(photos.validationStatus, "pending"),
-          sql`${photos.eventId} IN (SELECT id FROM ${events} WHERE ${events.organizerId} = ${school.userId})`
-        ),
-        with: {
-          event: {
-            columns: {
-              name: true
-            }
-          }
-        },
-        orderBy: desc(photos.createdAt),
-        limit: 50
-      });
-
-      // Add event name to each photo
-      const photosWithEventName = pendingPhotos.map(photo => ({
-        ...photo,
-        eventName: photo.event?.name || 'Unknown Event'
-      }));
+      // Rebuild query step by step - test photos only first
+      const result = await db.execute(sql`
+        SELECT 
+          id,
+          title,
+          url,
+          validation_status,
+          event_id
+        FROM photos 
+        WHERE validation_status = 'pending'
+        LIMIT 10
+      `);
+      
+      const photosWithEventName = result.rows || [];
 
       res.json(photosWithEventName);
     } catch (error) {
