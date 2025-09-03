@@ -963,6 +963,45 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
             </p>
           </CardHeader>
           <CardContent className="text-center">
+            {/* Publish Page Section */}
+            <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h3 className="text-lg font-semibold text-[#2C3E50] mb-2">📢 Ready to Go Live?</h3>
+              <p className="text-[#6C757D] mb-4">
+                Your school page is complete! Click below to make it visible to parents and students.
+              </p>
+              <Button 
+                onClick={() => {
+                  // Toggle visibility to public
+                  fetch(`/api/schools/${existingProfile?.id}/toggle-visibility`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ isPublic: true })
+                  }).then(response => {
+                    if (response.ok) {
+                      toast({
+                        title: "🎉 School Page Published!",
+                        description: "Your school page is now live and visible to the public.",
+                        duration: 5000,
+                      });
+                      // Refresh profile data
+                      queryClient.invalidateQueries({ queryKey: ['/api/schools/my-profile'] });
+                    } else {
+                      toast({
+                        title: "Error",
+                        description: "Failed to publish school page. Please try again.",
+                        variant: "destructive",
+                        duration: 4000,
+                      });
+                    }
+                  });
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold"
+                size="lg"
+              >
+                🚀 Publish School Page
+              </Button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
               <Button 
                 onClick={() => window.open(`/schools/${existingProfile?.schoolCode}`, '_blank')}
