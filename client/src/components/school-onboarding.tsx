@@ -1031,8 +1031,8 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
                 onClick={onComplete}
                 className="bg-[#F39C12] hover:bg-[#E67E22]"
               >
-                <Users className="h-4 w-4 mr-2" />
-                Create First Event
+                <Settings className="h-4 w-4 mr-2" />
+                Go to Dashboard
               </Button>
             </div>
           </CardContent>
