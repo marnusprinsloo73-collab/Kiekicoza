@@ -5,6 +5,8 @@ import { schools, users, passwordResetTokens } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { storage } from "./storage";
+import multer from "multer";
+import { v2 as cloudinary } from "cloudinary";
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session.userId) {
@@ -542,8 +544,6 @@ export function registerSchoolRoutes(app: Express) {
     }
 
     // Handle file upload using multer and cloudinary first
-    const multer = require('multer');
-    const cloudinary = require('cloudinary').v2;
     
     const storage = multer.memoryStorage();
     const upload = multer({
