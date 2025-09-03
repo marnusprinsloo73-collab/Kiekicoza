@@ -44,7 +44,7 @@ import { registerAdminRoutes } from "./admin-routes";
 import { registerPhotographerRoutes } from "./photographer-routes";
 import { registerCollaborationRoutes } from "./collaboration-routes";
 import { updateEventsStatus } from "./event-status-utils";
-import { generateUniqueEventSlug, getEventBySlugOrId, generatePhotoShareUrl, generateEventShareUrl } from "./url-utils";
+import { createSlug, getEventBySlugOrId, generatePhotoShareUrl, generateEventShareUrl } from "./url-utils";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -946,8 +946,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       let eventData;
       
-      // Temporarily disable school segregation to fix event creation
-      const isSchoolAccount = false;
+      // Detect school account using session data
+      const isSchoolAccount = req.session.userRole === 'school';
+      console.log(`🏫 [EVENT-CREATE] Account type detection:`, {
+        userId,
+        sessionRole: req.session.userRole,
+        isSchool: isSchoolAccount
+      });
       
       // Handle both FormData and JSON requests
       if (req.file) {
@@ -968,8 +973,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           defaultPhotoPrice: req.body.defaultPhotoPrice || '25.00'
         };
         
-        // Generate unique slug for the event
-        baseEventData.slug = await generateUniqueEventSlug(baseEventData.name);
+        // Generate simple unique slug 
+        baseEventData.slug = createSlug(baseEventData.name) + '-' + Date.now();
         
         // Process cover image if uploaded using cloud storage
         if (req.file) {
@@ -985,7 +990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eventData = insertEventSchema.parse({
           ...req.body,
           organizerId: userId,
-          slug: await generateUniqueEventSlug(req.body.name),
+          slug: createSlug(req.body.name) + '-' + Date.now(),
           status: req.body.status || 'active',
           schoolAffiliation: isSchoolAccount ? 'school_event' : (req.body.schoolAffiliation || null),
           startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),

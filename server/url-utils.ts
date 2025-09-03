@@ -25,27 +25,37 @@ export async function generateUniqueEventSlug(name: string, eventId?: number): P
   const baseSlug = createSlug(name);
   let slug = baseSlug;
   let counter = 1;
+  const maxAttempts = 100; // Prevent infinite loops
 
-  while (true) {
-    // Check if slug exists (excluding current event if updating)
-    const existingEvent = await db
-      .select({ id: events.id })
-      .from(events)
-      .where(
-        eventId 
-          ? sql`${events.slug} = ${slug} AND ${events.id} != ${eventId}`
-          : eq(events.slug, slug)
-      )
-      .limit(1);
+  while (counter <= maxAttempts) {
+    try {
+      // Check if slug exists (excluding current event if updating)
+      const existingEvent = await db
+        .select({ id: events.id })
+        .from(events)
+        .where(
+          eventId 
+            ? sql`${events.slug} = ${slug} AND ${events.id} != ${eventId}`
+            : eq(events.slug, slug)
+        )
+        .limit(1);
 
-    if (existingEvent.length === 0) {
-      return slug;
+      if (existingEvent.length === 0) {
+        return slug;
+      }
+
+      // If slug exists, try with counter
+      slug = `${baseSlug}-${counter}`;
+      counter++;
+    } catch (error) {
+      console.error("Slug generation error:", error);
+      // Fallback to timestamp-based slug
+      return `${baseSlug}-${Date.now()}`;
     }
-
-    // If slug exists, try with counter
-    slug = `${baseSlug}-${counter}`;
-    counter++;
   }
+  
+  // Fallback if max attempts reached
+  return `${baseSlug}-${Date.now()}`;
 }
 
 /**
