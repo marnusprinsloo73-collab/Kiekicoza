@@ -946,13 +946,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       let eventData;
       
-      // Check if user is a school account
-      const user = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-        columns: { role: true }
-      });
-      
-      const isSchoolAccount = user?.role === 'school';
+      // Temporarily disable school segregation to fix event creation
+      const isSchoolAccount = false;
       
       // Handle both FormData and JSON requests
       if (req.file) {
