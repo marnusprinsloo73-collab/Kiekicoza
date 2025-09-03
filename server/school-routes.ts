@@ -209,15 +209,33 @@ export function registerSchoolRoutes(app: Express) {
         }
       }
 
+      // Get page settings from database
+      const pageSettings = await db.query.schoolPages.findFirst({
+        where: eq(schoolPages.schoolId, school.id)
+      });
+
+      console.log('🏫 [SCHOOL-ROUTES] School page data loaded:', {
+        schoolId: school.id,
+        hasPageSettings: !!pageSettings,
+        heroImagesCount: Array.isArray(pageSettings?.heroImages) ? pageSettings.heroImages.length : 0,
+        heroTitle: pageSettings?.heroTitle,
+        timestamp: new Date().toISOString()
+      });
+
       // Return school data in the format expected by SchoolPage component
       const schoolData = {
         school: school,
-        page: {
+        page: pageSettings ? {
+          ...pageSettings,
+          aboutTitle: pageSettings.aboutTitle || "About Our School",
+          showUpcomingEvents: pageSettings.showUpcomingEvents ?? true
+        } : {
           heroTitle: `Welcome to ${school.schoolName}`,
           heroSubtitle: "Capturing memories, creating lasting moments",
-          aboutTitle: "About Our School",
+          aboutTitle: "About Our School", 
           aboutContent: school.description || `${school.schoolName} is committed to providing exceptional educational experiences.`,
-          showUpcomingEvents: true
+          showUpcomingEvents: true,
+          heroImages: []
         },
         events: await storage.getEventsBySchoolAffiliation(school.schoolCode),
         isPreviewMode,

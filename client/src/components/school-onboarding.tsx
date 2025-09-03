@@ -462,6 +462,14 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
 
   const handlePageCustomization = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    console.log('🏫 [ONBOARDING] Form submission - current heroImages state:', {
+      heroImagesCount: heroImages.length,
+      heroImagesData: heroImages,
+      pageCustomization: pageCustomization,
+      timestamp: new Date().toISOString()
+    });
+    
     customizePageMutation.mutate({
       ...pageCustomization,
       heroImages
