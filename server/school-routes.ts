@@ -1,8 +1,8 @@
 import { Express } from "express";
 import { schoolService } from "./school-service";
 import { db } from "./db";
-import { schools, users, passwordResetTokens, schoolPages } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { schools, users, passwordResetTokens, schoolPages, events } from "@shared/schema";
+import { eq, and, desc } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { storage } from "./storage";
 import multer from "multer";
@@ -879,8 +879,33 @@ export function registerSchoolRoutes(app: Express) {
     try {
       const { schoolCode } = req.params;
       
-      const events = await storage.getEventsBySchoolAffiliation(schoolCode);
-      res.json(events);
+      // Get school by code to find the school user ID
+      const school = await db.query.schools.findFirst({
+        where: eq(schools.schoolCode, schoolCode)
+      });
+      
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      
+      // Get events created by this school (school events are marked with schoolAffiliation: 'school_event')
+      const schoolEvents = await db.select()
+        .from(events)
+        .where(
+          and(
+            eq(events.organizerId, school.userId),
+            eq(events.schoolAffiliation, 'school_event')
+          )
+        )
+        .orderBy(desc(events.createdAt));
+      
+      console.log(`🏫 [SCHOOL-EVENTS] Found ${schoolEvents.length} events for school ${schoolCode}:`, {
+        schoolId: school.id,
+        userId: school.userId,
+        events: schoolEvents.map(e => ({ id: e.id, name: e.name, schoolAffiliation: e.schoolAffiliation }))
+      });
+      
+      res.json(schoolEvents);
     } catch (error) {
       console.error("Error fetching school events:", error);
       res.status(500).json({ error: "Failed to fetch school events" });

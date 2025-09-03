@@ -671,11 +671,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fixed: Show all events on home page regardless of school affiliation
+  // PUBLIC EVENTS ONLY - Exclude school-specific events from public listings
   app.get("/api/events", async (req, res) => {
     try {
       const { isPublic, schoolAffiliation, organizerId } = req.query;
       let events = await storage.getEvents(isPublic === "true" ? true : undefined);
+      
+      // CRITICAL: Always exclude school events from public listings
+      // School events should only appear on their specific school pages
+      events = events.filter(event => 
+        !event.schoolAffiliation || 
+        event.schoolAffiliation === 'none' || 
+        event.schoolAffiliation === 'general'
+      );
       
       // Filter by organizer ID if specified (for dashboard views)
       if (organizerId) {
@@ -685,7 +693,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Only filter by school affiliation if specifically requested
+      // Only filter by school affiliation if specifically requested (for admin purposes)
       if (schoolAffiliation && schoolAffiliation !== 'all') {
         events = events.filter(event => event.schoolAffiliation === schoolAffiliation);
       }
@@ -938,6 +946,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.userId!;
       let eventData;
       
+      // Check if user is a school account
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: { role: true }
+      });
+      
+      const isSchoolAccount = user?.role === 'school';
+      
       // Handle both FormData and JSON requests
       if (req.file) {
         // FormData with file upload - build base data first
@@ -950,7 +966,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isPublic: req.body.isPublic === 'true',
           status: req.body.status || 'active',
           category: req.body.category || 'other',
-          schoolAffiliation: req.body.schoolAffiliation || null,
+          schoolAffiliation: isSchoolAccount ? 'school_event' : (req.body.schoolAffiliation || null),
           tags: req.body.tags ? JSON.parse(req.body.tags) : [],
           organizerId: userId,
           coverImageUrl: null,
@@ -971,15 +987,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eventData = baseEventData;
       } else {
         // JSON request
-        eventData = {
-          ...req.body,
-          organizerId: userId,
-          slug: await generateUniqueEventSlug(req.body.name)
-        };
         eventData = insertEventSchema.parse({
           ...req.body,
           organizerId: userId,
+          slug: await generateUniqueEventSlug(req.body.name),
           status: req.body.status || 'active',
+          schoolAffiliation: isSchoolAccount ? 'school_event' : (req.body.schoolAffiliation || null),
           startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
           endDate: req.body.endDate ? new Date(req.body.endDate) : new Date()
         });
