@@ -135,6 +135,15 @@ export default function SchoolPage() {
   const { school, page, events } = schoolData;
   const upcomingEvents = events?.filter(event => event.status === "upcoming" || event.status === "In Progress") || [];
 
+  // Debug hero images data
+  console.log('🏫 [SCHOOL-PAGE] Hero images debug:', {
+    hasPage: !!page,
+    heroImages: page?.heroImages,
+    heroImagesLength: page?.heroImages?.length,
+    firstImageUrl: page?.heroImages?.[0]?.url,
+    timestamp: new Date().toISOString()
+  });
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Preview Mode Banner */}
