@@ -346,7 +346,7 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
                   setIsPasswordProtected(checked);
                   setFormData(prev => ({ 
                     ...prev, 
-                    schoolPassword: checked ? "" : null
+                    schoolPassword: checked ? "" : ""
                   }));
                 }}
               />

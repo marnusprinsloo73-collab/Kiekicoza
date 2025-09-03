@@ -933,7 +933,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new event
-  app.post("/api/events", requireAuth, upload.single('coverImage'), async (req, res) => {
+  app.post("/api/events", requireAuth, upload.single('coverImage'), async (req: any, res: any) => {
     try {
       const userId = req.session.userId!;
       let eventData;
