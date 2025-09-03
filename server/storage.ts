@@ -1370,7 +1370,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllSchools(): Promise<School[]> {
-    return await db.select().from(schools).orderBy(schools.schoolName);
+    // Only return schools that are both active AND public
+    return await db.select()
+      .from(schools)
+      .where(and(
+        eq(schools.isActive, true),
+        eq(schools.isPublic, true)
+      ))
+      .orderBy(schools.schoolName);
   }
 
   async createSchool(school: InsertSchool): Promise<School> {
