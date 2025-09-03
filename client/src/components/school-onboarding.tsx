@@ -117,15 +117,21 @@ export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
           secondaryColor: existingProfile.pageSettings.secondaryColor || "#1e3a8a"
         });
 
-        // Restore hero images if they exist
+        // Restore hero images if they exist - ALWAYS restore from database
         if (existingProfile.pageSettings.heroImages && Array.isArray(existingProfile.pageSettings.heroImages)) {
-          console.log('🏫 [ONBOARDING] Restoring hero images:', existingProfile.pageSettings.heroImages);
+          console.log('🏫 [ONBOARDING] Restoring existing hero images:', {
+            imageCount: existingProfile.pageSettings.heroImages.length,
+            images: existingProfile.pageSettings.heroImages,
+            timestamp: new Date().toISOString()
+          });
           setHeroImages(existingProfile.pageSettings.heroImages);
         } else {
-          console.log('🏫 [ONBOARDING] No existing hero images found');
+          console.log('🏫 [ONBOARDING] No existing hero images found, starting with empty array');
+          setHeroImages([]);
         }
       } else {
         console.log('🏫 [ONBOARDING] No existing page settings found');
+        setHeroImages([]);
       }
     } else {
       console.log('🏫 [ONBOARDING] No existing profile to load');
