@@ -1122,7 +1122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Generate new slug if name changed
         if (req.body.name && req.body.name !== existingEvent.name) {
-          updateData.slug = await generateUniqueEventSlug(req.body.name, eventId);
+          updateData.slug = createSlug(req.body.name) + '-' + Date.now();
         }
         
         // Process new cover image if uploaded
@@ -1149,7 +1149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Generate new slug if name changed
         if (req.body.name && req.body.name !== existingEvent.name) {
-          updateData.slug = await generateUniqueEventSlug(req.body.name, eventId);
+          updateData.slug = createSlug(req.body.name) + '-' + Date.now();
         }
       }
 
