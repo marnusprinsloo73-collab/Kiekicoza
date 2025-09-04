@@ -720,7 +720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user by ID (must be before more specific :userId routes)
-  app.get("/api/users/:id", requireAuth, async (req, res) => {
+  app.get("/api/users/:id", requireAuth, async (req: any, res: any) => {
     try {
       const userId = parseInt(req.params.id);
       if (isNaN(userId)) {
@@ -742,7 +742,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user-specific events for dashboard
-  app.get("/api/users/:userId/events", requireAuth, async (req, res) => {
+  app.get("/api/users/:userId/events", requireAuth, async (req: any, res: any) => {
     try {
       const userId = parseInt(req.params.userId);
       const sessionUserId = req.session.userId!;
@@ -775,7 +775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get users list (for folder ownership display)
-  app.get("/api/users", requireAuth, async (req, res) => {
+  app.get("/api/users", requireAuth, async (req: any, res: any) => {
     try {
       const usersList = await db.select({
         id: users.id,
@@ -1091,7 +1091,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update event
-  app.put("/api/events/:id", requireAuth, upload.single('coverImage'), async (req, res) => {
+  app.put("/api/events/:id", requireAuth, upload.single('coverImage'), async (req: any, res: any) => {
     try {
       const eventId = parseInt(req.params.id);
       const userId = req.session.userId!;
@@ -1189,7 +1189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete event
-  app.delete("/api/events/:id", requireAuth, async (req, res) => {
+  app.delete("/api/events/:id", requireAuth, async (req: any, res: any) => {
     try {
       const eventId = parseInt(req.params.id);
       const userId = req.session.userId!;
