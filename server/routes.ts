@@ -596,8 +596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const emailSent = await emailService.sendPasswordResetEmail({
         userName: user.firstName || 'User',
         userEmail: user.email,
-        resetUrl,
-        expiresAt
+        resetUrl
       });
       
       if (emailSent) {
@@ -1306,7 +1305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             title: file.originalname.replace(/\.[^/.]+$/, ""),
             url: uploadResult.url,
             thumbnailUrl: uploadResult.thumbnailUrl,
-            price: defaultPrice ? parseFloat(defaultPrice) : 25.00,
+            price: defaultPrice ? defaultPrice : "25.00",
             eventId: parsedEventId,
             folderId: newGallery.id,
             tags: [],
@@ -1468,11 +1467,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isCollaborator,
         hasPermission,
         isSuperAdmin,
-        event: {
+        event: event ? {
           id: event.id,
           name: event.name,
           organizerId: event.organizerId
-        },
+        } : null,
         userRole: req.session.userRole
       });
       
@@ -2012,7 +2011,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const photo of photos) {
         try {
           // Remove from cloud storage
-          await cloudStorage.deletePhoto(photo.storageKey, photo.thumbnailKey);
+          await cloudStorage.deletePhoto(photo.storageKey!, photo.thumbnailKey!);
           console.log(`✅ Deleted photo from cloud storage: ${photo.storageKey}`);
         } catch (error) {
           console.error(`❌ Failed to delete photo from cloud storage: ${photo.storageKey}`, error);
@@ -2561,7 +2560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/admin/validate-images", requireAuth, requireAdmin, async (req: any, res: any) => {
+  app.get("/api/admin/validate-images", requireAuth(), requireAdmin, async (req: any, res: any) => {
     try {
       const result = await imageMigration.validateImages();
       res.json(result);
@@ -2574,7 +2573,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/cleanup-local-files", requireAuth, requireAdmin, async (req: any, res: any) => {
+  app.post("/api/admin/cleanup-local-files", requireAuth(), requireAdmin, async (req: any, res: any) => {
     try {
       const result = await imageMigration.cleanupLocalFiles();
       res.json({
@@ -2864,7 +2863,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         success: true,
         downloadUrl,
-        filename: photo.filename || `photo-${photoId}.jpg`,
+        filename: photo.title || `photo-${photoId}.jpg`,
         message: "Free download ready"
       });
       
@@ -3035,7 +3034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Debug endpoint for collaboration permissions
-  app.get("/api/events/:eventId/debug-permissions", requireAuth, async (req: any, res: any) => {
+  app.get("/api/events/:eventId/debug-permissions", requireAuth(), async (req: any, res: any) => {
     try {
       const { eventId } = req.params;
       const userId = req.session.userId!;
@@ -3091,7 +3090,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Photo validation endpoints
-  app.post("/api/photos/:id/validate", requireAuth, requirePhotographer, async (req: any, res: any) => {
+  app.post("/api/photos/:id/validate", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const photoId = parseInt(req.params.id);
       const { status, note } = req.body;
@@ -3125,7 +3124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photos pending validation
-  app.get("/api/photos/pending-validation", requireAuth, requirePhotographer, async (req: any, res: any) => {
+  app.get("/api/photos/pending-validation", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const photos = await storage.getPhotosByValidationStatus('pending');
       res.json(photos);
@@ -3263,7 +3262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Storage status endpoint
-  app.get("/api/storage/status", requireAuth, async (req: any, res: any) => {
+  app.get("/api/storage/status", requireAuth(), async (req: any, res: any) => {
     try {
       const storageInfo = cloudStorage.getStorageInfo();
       res.json(storageInfo);
@@ -3275,7 +3274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Price management endpoints
   
   // Update individual photo price
-  app.patch("/api/photos/:id/price", requireAuth, requirePhotographer, async (req: any, res: any) => {
+  app.patch("/api/photos/:id/price", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const photoId = parseInt(req.params.id);
       const { price } = req.body;
@@ -3308,7 +3307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk update event prices
-  app.patch("/api/events/:id/prices", requireAuth, requirePhotographer, async (req, res) => {
+  app.patch("/api/events/:id/prices", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const eventId = parseInt(req.params.id);
       const { price } = req.body;
@@ -3336,7 +3335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk update folder prices
-  app.patch("/api/folders/:id/prices", requireAuth, requirePhotographer, async (req, res) => {
+  app.patch("/api/folders/:id/prices", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const folderId = parseInt(req.params.id);
       const { price } = req.body;
@@ -3365,7 +3364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk update selected photos prices
-  app.patch("/api/photos/bulk/prices", requireAuth, requirePhotographer, async (req, res) => {
+  app.patch("/api/photos/bulk/prices", requireAuth(), requirePhotographer, async (req: any, res: any) => {
     try {
       const { photoIds, price } = req.body;
       

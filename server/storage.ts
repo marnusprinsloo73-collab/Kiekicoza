@@ -906,7 +906,7 @@ export class DatabaseStorage implements IStorage {
   // Order operations - using orders table for compatibility
   async getOrder(id: string): Promise<PhotoOrder | undefined> {
     const [order] = await db.select().from(orders).where(eq(orders.id, parseInt(id)));
-    return order as PhotoOrder || undefined;
+    return order ? order as unknown as PhotoOrder : undefined;
   }
 
   async getUserOrders(email: string): Promise<PhotoOrder[]> {
@@ -941,7 +941,7 @@ export class DatabaseStorage implements IStorage {
       .set(updateData)
       .where(eq(orders.id, parseInt(id)))
       .returning();
-    return updatedOrder as PhotoOrder || undefined;
+    return updatedOrder ? updatedOrder as unknown as PhotoOrder : undefined;
   }
 
   // Cart operations
@@ -1540,7 +1540,8 @@ export class DatabaseStorage implements IStorage {
         .set(updates)
         .where(eq(photoAnalytics.photoId, photoId));
 
-      console.log(`📊 Analytics updated for photo ${photoId}: ${action} (${updates[Object.keys(updates).find(k => k !== 'updatedAt' && k !== 'lastViewed')]})`);
+      const updatedField = Object.keys(updates).find(k => k !== 'updatedAt' && k !== 'lastViewed');
+      console.log(`📊 Analytics updated for photo ${photoId}: ${action} ${updatedField ? `(${updates[updatedField]})` : ''}`);
     } catch (error) {
       console.error(`Error recording analytics for photo ${photoId}:`, error);
       // Don't throw error to prevent breaking the main flow
