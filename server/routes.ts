@@ -4316,5 +4316,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TEMPORARY: Test POST route with auth + multer to debug the hanging issue
+  app.post("/api/test-post-multer", requireAuth(), upload.single('testFile'), async (req: any, res: any) => {
+    console.log("🔥 TEST POST route WITH AUTH + MULTER reached successfully!");
+    res.json({ status: "success", message: "POST with auth + multer working!" });
+  });
+
   return createServer(app);
 }
