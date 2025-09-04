@@ -1,0 +1,23 @@
+client:536 WebSocket connection to 'wss://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/?token=zDjwWT6gfF6L' failed: 
+
+client:536 Uncaught (in promise) SyntaxError: Failed to construct 'WebSocket': The URL 'wss://localhost:undefined/?token=zDjwWT6gfF6L' is invalid.
+    at setupWebSocket (client:536:19)
+    at fallback (client:509:16)
+    at WebSocket.<anonymous> (client:555:7)
+chunk-RPCDYKBN.js?v=0f0bbccb:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+pwa.ts:61 Registering Service Worker...
+pwa.ts:74 Service Worker registered successfully: 
+ServiceWorkerRegistration {installing: null, waiting: null, active: ServiceWorker, navigationPreload: NavigationPreloadManager, scope: 'https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/', …}
+service-worker.ts:29 Registering Service Worker...
+service-worker.ts:42 Service Worker registered successfully: https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/
+(index):1 Error while trying to use the following icon from the Manifest: https://0f05b57b-fcd4-468b-8705-6c1d2d87c847-00-vkmw2i5dhf7w.spock.replit.dev/icons/icon-144x144.svg (Download error or resource isn't a valid image)
+chunk-NDUXNXYW.js?v=0f0bbccb:339 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+create-event-modal.tsx:449 🎯 BUTTON CLICKED!
+create-event-modal.tsx:145 🎯 Form submission started: 
+{formData: {…}, isAuthenticated: true, user: {…}}
+create-event-modal.tsx:176 🎯 About to call mutation with: 
+{name: 'Grey College Vs Affies', description: 'Grey College Vs Affies', location: 'Bloemfontein', startDate: Thu Sep 04 2025 00:00:00 GMT+0200 (South Africa Standard Time), endDate: Sun Sep 07 2025 00:00:00 GMT+0200 (South Africa Standard Time), …}
+create-event-modal.tsx:85 🎯 Mutation function called with: 
+{name: 'Grey College Vs Affies', description: 'Grey College Vs Affies', location: 'Bloemfontein', startDate: Thu Sep 04 2025 00:00:00 GMT+0200 (South Africa Standard Time), endDate: Sun Sep 07 2025 00:00:00 GMT+0200 (South Africa Standard Time), …}
+﻿
+
