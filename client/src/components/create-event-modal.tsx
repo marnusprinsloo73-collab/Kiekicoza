@@ -82,6 +82,7 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
 
   const createEventMutation = useMutation({
     mutationFn: async (eventData: any) => {
+      console.log('🎯 Mutation function called with:', eventData);
       const formDataToSend = new FormData();
       
       // Append all form fields
@@ -141,35 +142,47 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.location) {
+    console.log('🎯 Form submission started:', { formData, isAuthenticated, user });
+    
+    try {
+      if (!formData.name || !formData.location) {
+        toast({
+          title: "Error",
+          description: "Event name and location are required",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // For editing, we should allow keeping existing dates
+      if (!isEditing && (!formData.startDate || !formData.endDate)) {
+        toast({
+          title: "Error", 
+          description: "Please select both start and end dates",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (formData.startDate && formData.endDate && formData.startDate >= formData.endDate) {
+        toast({
+          title: "Error",
+          description: "End date must be after start date",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log('🎯 About to call mutation with:', formData);
+      createEventMutation.mutate(formData);
+    } catch (error) {
+      console.error('🚨 Form submission error:', error);
       toast({
         title: "Error",
-        description: "Event name and location are required",
+        description: "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });
-      return;
     }
-
-    // For editing, we should allow keeping existing dates
-    if (!isEditing && (!formData.startDate || !formData.endDate)) {
-      toast({
-        title: "Error", 
-        description: "Please select both start and end dates",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (formData.startDate && formData.endDate && formData.startDate >= formData.endDate) {
-      toast({
-        title: "Error",
-        description: "End date must be after start date",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    createEventMutation.mutate(formData);
   };
 
   const addTag = () => {
