@@ -960,7 +960,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let eventData;
       
       // Detect school account using session data
-      const isSchoolAccount = req.session.userRole === 'school';
+      const isSchoolAccount = ['school', 'school_admin'].includes(req.session.userRole);
       console.log(`🏫 [EVENT-CREATE] Account type detection:`, {
         userId,
         sessionRole: req.session.userRole,
