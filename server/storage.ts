@@ -372,8 +372,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
-    console.log('🎯 [STORAGE] createEvent called with:', JSON.stringify(insertEvent, null, 2));
-    
     // Use provided status if explicitly set, otherwise auto-calculate based on dates
     let status = insertEvent.status;
     
@@ -389,20 +387,13 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    const finalEventData = {
-      ...insertEvent,
-      status,
-    };
-    
-    console.log('🎯 [STORAGE] Final event data for insert:', JSON.stringify(finalEventData, null, 2));
-    console.log('🎯 [STORAGE] About to execute database insert...');
-
     const [event] = await db
       .insert(events)
-      .values(finalEventData)
+      .values({
+        ...insertEvent,
+        status,
+      })
       .returning();
-      
-    console.log('🎯 [STORAGE] Database insert completed, event created:', event);
     return event;
   }
 

@@ -941,7 +941,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new event
-  app.post("/api/events", requireAuth, upload.single('coverImage'), async (req: any, res: any) => {
+  app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
     console.log(`🎯 [EVENT-CREATE] Request received:`, {
       method: req.method,
       path: req.path,
@@ -1011,10 +1011,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      console.log('🎯 Event data being sent to storage:', JSON.stringify(eventData, null, 2));
-      console.log('🎯 About to call storage.createEvent...');
+      console.log('📝 Creating event for user:', userId, 'Role:', req.session.userRole, 'School event:', isSchoolAccount);
       const event = await storage.createEvent(eventData);
-      console.log('🎯 Event created successfully:', event);
+      console.log('✅ Event created successfully:', event.id, event.name, 'School affiliation:', event.schoolAffiliation);
       res.status(201).json(event);
     } catch (error) {
       console.error("Event creation error:", error);
@@ -4316,11 +4315,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // TEMPORARY: Test POST route with auth + multer to debug the hanging issue
-  app.post("/api/test-post-multer", requireAuth(), upload.single('testFile'), async (req: any, res: any) => {
-    console.log("🔥 TEST POST route WITH AUTH + MULTER reached successfully!");
-    res.json({ status: "success", message: "POST with auth + multer working!" });
-  });
 
   return createServer(app);
 }
