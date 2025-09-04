@@ -237,7 +237,7 @@ export function registerSchoolRoutes(app: Express) {
           showUpcomingEvents: true,
           heroImages: []
         },
-        events: await storage.getEventsBySchoolAffiliation(school.schoolCode),
+        events: (await storage.getEventsBySchoolAffiliation('school_event')).filter(event => event.organizerId === school.userId),
         isPreviewMode,
         isPublic: school.isPublic
       };
