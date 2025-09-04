@@ -795,7 +795,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Get collaboration events for user
-  app.get("/api/users/:userId/collaboration-events", requireAuth, async (req, res) => {
+  app.get("/api/users/:userId/collaboration-events", requireAuth, async (req: any, res: any) => {
     try {
       const userId = parseInt(req.params.userId);
       const sessionUserId = req.session.userId!;
@@ -886,7 +886,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user stats for dashboard
-  app.get("/api/users/:userId/stats", requireAuth, async (req, res) => {
+  app.get("/api/users/:userId/stats", requireAuth, async (req: any, res: any) => {
     try {
       const userId = parseInt(req.params.userId);
       const sessionUserId = req.session.userId!;
@@ -1246,7 +1246,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk folder upload - creates gallery and uploads multiple photos
-  app.post("/api/photos/upload-folder", requireAuth, upload.array('photos', 500), async (req, res) => {
+  app.post("/api/photos/upload-folder", requireAuth, upload.array('photos', 500), async (req: any, res: any) => {
     try {
       const files = req.files as Express.Multer.File[];
       if (!files || files.length === 0) {
@@ -1388,7 +1388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced photo upload with cloud storage support and photographer attribution
-  app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req, res) => {
+  app.post("/api/photos/upload", requireAuth, upload.single('photo'), async (req: any, res: any) => {
     try {
       const file = req.file;
       if (!file) {
