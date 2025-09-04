@@ -1794,7 +1794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/folders", requireAuth, async (req, res) => {
+  app.post("/api/folders", requireAuth, async (req: any, res: any) => {
     console.log(`📁 Folder creation started:`, {
       userId: req.session.userId,
       userRole: req.session.userRole,
@@ -1887,7 +1887,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Folder update endpoint - only folder owner can update
-  app.put("/api/folders/:folderId", requireAuth, async (req, res) => {
+  app.put("/api/folders/:folderId", requireAuth, async (req: any, res: any) => {
     try {
       const folderId = parseInt(req.params.folderId);
       const userId = req.session.userId!;
@@ -1927,7 +1927,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // API endpoint to fix orphaned photos
-  app.post("/api/events/:eventId/fix-orphaned-photos", requireAuth, async (req, res) => {
+  app.post("/api/events/:eventId/fix-orphaned-photos", requireAuth, async (req: any, res: any) => {
     try {
       const eventId = parseInt(req.params.eventId);
       const userId = req.session.userId!;
@@ -1961,7 +1961,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // API endpoint to move photos between folders
-  app.post("/api/folders/:fromFolderId/move-photos/:toFolderId", requireAuth, async (req, res) => {
+  app.post("/api/folders/:fromFolderId/move-photos/:toFolderId", requireAuth, async (req: any, res: any) => {
     try {
       const fromFolderId = parseInt(req.params.fromFolderId);
       const toFolderId = parseInt(req.params.toFolderId);
@@ -2003,7 +2003,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Folder delete endpoint - only folder owner can delete
-  app.delete("/api/folders/:folderId", requireAuth, async (req, res) => {
+  app.delete("/api/folders/:folderId", requireAuth, async (req: any, res: any) => {
     try {
       const folderId = parseInt(req.params.folderId);
       const userId = req.session.userId!;
@@ -2269,7 +2269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/invites/:token/respond", requireAuth, async (req, res) => {
+  app.post("/api/invites/:token/respond", requireAuth, async (req: any, res: any) => {
     try {
       const { token } = req.params;
       const { status } = req.body;
@@ -2307,7 +2307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/my-invites", requireAuth, async (req, res) => {
+  app.get("/api/my-invites", requireAuth, async (req: any, res: any) => {
     try {
       const userId = req.session.userId!;
       const user = await storage.getUser(userId);
@@ -2325,7 +2325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Storage configuration endpoint
-  app.get("/api/storage/config", requireAuth, async (req, res) => {
+  app.get("/api/storage/config", requireAuth, async (req: any, res: any) => {
     try {
       const storageInfo = cloudStorage.getStorageInfo();
       res.json(storageInfo);
@@ -2336,7 +2336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cart API endpoints
-  app.get("/api/cart/:sessionId", async (req, res) => {
+  app.get("/api/cart/:sessionId", async (req: any, res: any) => {
     try {
       const { sessionId } = req.params;
       const cart = await storage.getCart(sessionId);
@@ -2353,7 +2353,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/cart/:sessionId/add", async (req, res) => {
+  app.post("/api/cart/:sessionId/add", async (req: any, res: any) => {
     try {
       const { sessionId } = req.params;
       const { photoId, buyerEmail, buyerName } = req.body;
@@ -2563,7 +2563,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Image migration endpoints for admin
-  app.post("/api/admin/migrate-images", requireAuth, requireAdmin, async (req, res) => {
+  app.post("/api/admin/migrate-images", requireAuth, requireAdmin, async (req: any, res: any) => {
     try {
       const result = await imageMigration.migrateAllImages();
       res.json({
@@ -2579,7 +2579,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/admin/validate-images", requireAuth, requireAdmin, async (req, res) => {
+  app.get("/api/admin/validate-images", requireAuth, requireAdmin, async (req: any, res: any) => {
     try {
       const result = await imageMigration.validateImages();
       res.json(result);
@@ -2592,7 +2592,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/cleanup-local-files", requireAuth, requireAdmin, async (req, res) => {
+  app.post("/api/admin/cleanup-local-files", requireAuth, requireAdmin, async (req: any, res: any) => {
     try {
       const result = await imageMigration.cleanupLocalFiles();
       res.json({
@@ -2609,7 +2609,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Checkout endpoint - initiate payment
-  app.post("/api/checkout", async (req, res) => {
+  app.post("/api/checkout", async (req: any, res: any) => {
     try {
       const { sessionId, buyerName, buyerEmail, phone, paymentMethod = 'payfast' } = req.body;
       console.log("Checkout request:", { sessionId, buyerName, buyerEmail, phone, paymentMethod });
@@ -3026,7 +3026,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get purchase history for a user
-  app.get("/api/users/:email/purchase-history", async (req, res) => {
+  app.get("/api/users/:email/purchase-history", async (req: any, res: any) => {
     try {
       const { email } = req.params;
       
@@ -3053,7 +3053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Debug endpoint for collaboration permissions
-  app.get("/api/events/:eventId/debug-permissions", requireAuth, async (req, res) => {
+  app.get("/api/events/:eventId/debug-permissions", requireAuth, async (req: any, res: any) => {
     try {
       const { eventId } = req.params;
       const userId = req.session.userId!;
@@ -3109,7 +3109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Photo validation endpoints
-  app.post("/api/photos/:id/validate", requireAuth, requirePhotographer, async (req, res) => {
+  app.post("/api/photos/:id/validate", requireAuth, requirePhotographer, async (req: any, res: any) => {
     try {
       const photoId = parseInt(req.params.id);
       const { status, note } = req.body;
@@ -3143,7 +3143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photos pending validation
-  app.get("/api/photos/pending-validation", requireAuth, requirePhotographer, async (req, res) => {
+  app.get("/api/photos/pending-validation", requireAuth, requirePhotographer, async (req: any, res: any) => {
     try {
       const photos = await storage.getPhotosByValidationStatus('pending');
       res.json(photos);
@@ -3264,7 +3264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Manual order completion endpoint for testing/admin
-  app.post("/api/orders/:orderId/complete", async (req, res) => {
+  app.post("/api/orders/:orderId/complete", async (req: any, res: any) => {
     try {
       const { orderId } = req.params;
       
@@ -3281,7 +3281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Storage status endpoint
-  app.get("/api/storage/status", requireAuth, async (req, res) => {
+  app.get("/api/storage/status", requireAuth, async (req: any, res: any) => {
     try {
       const storageInfo = cloudStorage.getStorageInfo();
       res.json(storageInfo);
@@ -3293,7 +3293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Price management endpoints
   
   // Update individual photo price
-  app.patch("/api/photos/:id/price", requireAuth, requirePhotographer, async (req, res) => {
+  app.patch("/api/photos/:id/price", requireAuth, requirePhotographer, async (req: any, res: any) => {
     try {
       const photoId = parseInt(req.params.id);
       const { price } = req.body;
@@ -3549,7 +3549,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photographer sales data
-  app.get("/api/photographers/:photographerId/sales", requireAuth, async (req, res) => {
+  app.get("/api/photographers/:photographerId/sales", requireAuth, async (req: any, res: any) => {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
@@ -3586,7 +3586,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photographer event breakdown
-  app.get("/api/photographers/:photographerId/event-breakdown", requireAuth, async (req, res) => {
+  app.get("/api/photographers/:photographerId/event-breakdown", requireAuth, async (req: any, res: any) => {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
@@ -3619,7 +3619,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photographer earnings summary
-  app.get("/api/photographers/:photographerId/earnings", requireAuth, async (req, res) => {
+  app.get("/api/photographers/:photographerId/earnings", requireAuth, async (req: any, res: any) => {
     try {
       const photographerId = parseInt(req.params.photographerId);
       const eventId = req.query.eventId ? parseInt(req.query.eventId as string) : undefined;
@@ -3638,7 +3638,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photographer photo breakdown
-  app.get("/api/photographers/:photographerId/photo-breakdown", requireAuth, async (req, res) => {
+  app.get("/api/photographers/:photographerId/photo-breakdown", requireAuth, async (req: any, res: any) => {
     try {
       const photographerId = parseInt(req.params.photographerId);
       
@@ -3990,7 +3990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   */
 
   // Update school (requires school owner or admin)
-  app.put("/api/schools/:id", requireAuth, async (req, res) => {
+  app.put("/api/schools/:id", requireAuth, async (req: any, res: any) => {
     try {
       const schoolId = parseInt(req.params.id);
       const updates = req.body;
@@ -4017,7 +4017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // School admin management
-  app.get("/api/schools/:id/admins", requireAuth, async (req, res) => {
+  app.get("/api/schools/:id/admins", requireAuth, async (req: any, res: any) => {
     try {
       const schoolId = parseInt(req.params.id);
       
@@ -4035,7 +4035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/schools/:id/admins", requireAuth, async (req, res) => {
+  app.post("/api/schools/:id/admins", requireAuth, async (req: any, res: any) => {
     try {
       const schoolId = parseInt(req.params.id);
       const adminData = insertSchoolAdminSchema.parse({
@@ -4059,7 +4059,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // School page management
-  app.get("/api/schools/:id/page", async (req, res) => {
+  app.get("/api/schools/:id/page", async (req: any, res: any) => {
     try {
       const schoolId = parseInt(req.params.id);
       const page = await storage.getSchoolPage(schoolId);
@@ -4075,7 +4075,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/schools/:id/page", requireAuth, async (req, res) => {
+  app.put("/api/schools/:id/page", requireAuth, async (req: any, res: any) => {
     try {
       const schoolId = parseInt(req.params.id);
       const pageUpdates = req.body;
