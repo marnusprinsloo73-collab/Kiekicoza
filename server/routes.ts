@@ -1011,8 +1011,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      console.log('Event data being sent to storage:', eventData);
+      console.log('🎯 Event data being sent to storage:', JSON.stringify(eventData, null, 2));
+      console.log('🎯 About to call storage.createEvent...');
       const event = await storage.createEvent(eventData);
+      console.log('🎯 Event created successfully:', event);
       res.status(201).json(event);
     } catch (error) {
       console.error("Event creation error:", error);
