@@ -443,7 +443,11 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createEventMutation.isPending}>
+            <Button 
+              type="submit" 
+              disabled={createEventMutation.isPending}
+              onClick={() => console.log('🎯 BUTTON CLICKED!')}
+            >
               {createEventMutation.isPending ? (isEditing ? "Updating..." : "Creating...") : (isEditing ? "Update Event" : "Create Event")}
             </Button>
           </div>
