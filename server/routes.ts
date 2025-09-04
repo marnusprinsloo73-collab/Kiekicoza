@@ -942,18 +942,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create new event
   app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
-    console.log(`🎯 [EVENT-CREATE] Request received:`, {
-      method: req.method,
-      path: req.path,
-      hasSession: !!req.session,
-      sessionId: req.sessionID,
-      userId: req.session?.userId,
-      userRole: req.session?.userRole,
-      headers: {
-        contentType: req.headers['content-type'],
-        cookie: req.headers.cookie ? 'present' : 'missing'
-      }
-    });
     
     try {
       const userId = req.session.userId!;
@@ -961,11 +949,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Detect school account using session data
       const isSchoolAccount = ['school', 'school_admin'].includes(req.session.userRole);
-      console.log(`🏫 [EVENT-CREATE] Account type detection:`, {
-        userId,
-        sessionRole: req.session.userRole,
-        isSchool: isSchoolAccount
-      });
       
       // Handle both FormData and JSON requests
       if (req.file) {
@@ -1011,9 +994,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      console.log('📝 Creating event for user:', userId, 'Role:', req.session.userRole, 'School event:', isSchoolAccount);
       const event = await storage.createEvent(eventData);
-      console.log('✅ Event created successfully:', event.id, event.name, 'School affiliation:', event.schoolAffiliation);
       res.status(201).json(event);
     } catch (error) {
       console.error("Event creation error:", error);
