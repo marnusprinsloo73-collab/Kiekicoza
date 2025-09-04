@@ -89,17 +89,6 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
     }
   });
 
-  // Get pending photo approvals
-  const { data: pendingPhotos } = useQuery({
-    queryKey: [`/api/schools/${schoolProfile.id}/pending-photos`],
-    queryFn: async () => {
-      const response = await fetch(`/api/schools/${schoolProfile.id}/pending-photos`);
-      if (response.ok) {
-        return response.json();
-      }
-      return [];
-    }
-  });
 
   // Get activity logs
   const { data: activityLogs } = useQuery({
@@ -192,37 +181,6 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
     }
   });
 
-  // Approve/reject photo mutations
-  const photoActionMutation = useMutation({
-    mutationFn: async ({ photoId, action }: { photoId: number; action: 'approve' | 'reject' }) => {
-      const response = await fetch(`/api/schools/${schoolProfile.id}/photos/${photoId}/${action}`, {
-        method: 'POST'
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || `Failed to ${action} photo`);
-      }
-      
-      return response.json();
-    },
-    onSuccess: (_, { action }) => {
-      toast({
-        title: `Photo ${action === 'approve' ? 'Approved' : 'Rejected'}`,
-        description: `Photo has been ${action}d successfully.`,
-        duration: 4000,
-      });
-      queryClient.invalidateQueries({ queryKey: [`/api/schools/${schoolProfile.id}/pending-photos`] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-        duration: 4000,
-      });
-    }
-  });
 
   // Toggle school visibility mutation
   const toggleVisibilityMutation = useMutation({
@@ -420,11 +378,10 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
       </Card>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="admins">Admin Management</TabsTrigger>
-          <TabsTrigger value="photos">Photo Approval</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="activity">Activity Log</TabsTrigger>
         </TabsList>
@@ -448,15 +405,7 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
                   </Button>
                 </CreateEventModal>
                 
-                <Button variant="outline" className="w-full">
-                  <Camera className="h-4 w-4 mr-2" />
-                  Bulk Upload Photos
-                </Button>
                 
-                <Button variant="outline" className="w-full">
-                  <Users className="h-4 w-4 mr-2" />
-                  Invite Admin User
-                </Button>
                 
                 <Button variant="outline" className="w-full">
                   <BarChart3 className="h-4 w-4 mr-2" />
@@ -465,63 +414,6 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
               </CardContent>
             </Card>
 
-            {/* Pending Approvals */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xl text-[#2C3E50] flex items-center justify-between">
-                  <span className="flex items-center">
-                    <AlertCircle className="h-5 w-5 mr-2" />
-                    Pending Approvals
-                  </span>
-                  <Badge variant="outline">{pendingPhotos?.length || 0}</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {pendingPhotos && pendingPhotos.length > 0 ? (
-                  <div className="space-y-3">
-                    {pendingPhotos.slice(0, 3).map((photo: any) => (
-                      <div key={photo.id} className="flex items-center justify-between p-2 border rounded">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-12 h-12 bg-gray-200 rounded overflow-hidden">
-                            <img src={photo.thumbnailUrl} alt="Photo" className="w-full h-full object-cover" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium">{photo.title || 'Untitled'}</p>
-                            <p className="text-xs text-[#6C757D]">Event: {photo.eventName}</p>
-                          </div>
-                        </div>
-                        <div className="flex space-x-1">
-                          <Button 
-                            size="sm" 
-                            className="bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => photoActionMutation.mutate({ photoId: photo.id, action: 'approve' })}
-                          >
-                            <CheckCircle className="h-3 w-3" />
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="destructive"
-                            onClick={() => photoActionMutation.mutate({ photoId: photo.id, action: 'reject' })}
-                          >
-                            <XCircle className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                    {pendingPhotos.length > 3 && (
-                      <Button variant="outline" className="w-full" size="sm">
-                        View All {pendingPhotos.length} Pending Photos
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-center py-6">
-                    <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-2" />
-                    <p className="text-[#6C757D]">No photos pending approval</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
           </div>
         </TabsContent>
 
@@ -633,61 +525,6 @@ export function SchoolAdminDashboard({ schoolProfile, user }: SchoolAdminDashboa
           </div>
         </TabsContent>
 
-        {/* Photo Approval Tab */}
-        <TabsContent value="photos" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl text-[#2C3E50]">Photo Approval Workflow</CardTitle>
-              <p className="text-[#6C757D]">Review and approve photos before they appear publicly</p>
-            </CardHeader>
-            <CardContent>
-              {pendingPhotos && pendingPhotos.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {pendingPhotos.map((photo: any) => (
-                    <Card key={photo.id} className="overflow-hidden">
-                      <div className="aspect-square bg-gray-200">
-                        <img 
-                          src={photo.thumbnailUrl} 
-                          alt={photo.title || 'Photo'} 
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <CardContent className="p-3">
-                        <h4 className="font-medium text-sm">{photo.title || 'Untitled Photo'}</h4>
-                        <p className="text-xs text-[#6C757D] mb-2">Event: {photo.eventName}</p>
-                        <div className="flex space-x-2">
-                          <Button 
-                            size="sm" 
-                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => photoActionMutation.mutate({ photoId: photo.id, action: 'approve' })}
-                          >
-                            <CheckCircle className="h-3 w-3 mr-1" />
-                            Approve
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="destructive"
-                            className="flex-1"
-                            onClick={() => photoActionMutation.mutate({ photoId: photo.id, action: 'reject' })}
-                          >
-                            <XCircle className="h-3 w-3 mr-1" />
-                            Reject
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-[#6C757D] mb-2">All Caught Up!</h3>
-                  <p className="text-[#6C757D]">No photos are waiting for approval.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         {/* Analytics Tab */}
         <TabsContent value="analytics" className="space-y-6">

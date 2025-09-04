@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SchoolOnboarding } from "./school-onboarding";
 import { SchoolAdminDashboard } from "./school-admin-dashboard";
+import { CreateEventModal } from "./create-event-modal";
 import { 
   School, 
   Users, 
@@ -206,15 +207,12 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
                   <p className="text-[#6C757D]">Common tasks for your school</p>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Button className="w-full bg-[#F39C12] hover:bg-[#E67E22] text-white justify-start">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create New Event
-                  </Button>
-                  
-                  <Button variant="outline" className="w-full justify-start">
-                    <Upload className="h-4 w-4 mr-2" />
-                    Bulk Upload Photos
-                  </Button>
+                  <CreateEventModal>
+                    <Button className="w-full bg-[#F39C12] hover:bg-[#E67E22] text-white justify-start">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create New Event
+                    </Button>
+                  </CreateEventModal>
                   
                   <Button variant="outline" className="w-full justify-start" onClick={() => setActiveTab("admin")}>
                     <Users className="h-4 w-4 mr-2" />
@@ -260,9 +258,11 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
                     <div className="text-center py-6">
                       <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-2" />
                       <p className="text-[#6C757D]">No events created yet</p>
-                      <Button className="mt-2 bg-[#F39C12] hover:bg-[#E67E22] text-white">
-                        Create Your First Event
-                      </Button>
+                      <CreateEventModal>
+                        <Button className="mt-2 bg-[#F39C12] hover:bg-[#E67E22] text-white">
+                          Create Your First Event
+                        </Button>
+                      </CreateEventModal>
                     </div>
                   )}
                 </CardContent>
