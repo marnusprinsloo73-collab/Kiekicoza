@@ -54,7 +54,7 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
     startDate: event?.startDate ? new Date(event.startDate) : undefined as Date | undefined,
     endDate: event?.endDate ? new Date(event.endDate) : undefined as Date | undefined,
     isPublic: event?.isPublic ?? true,
-    category: event?.category || "general",
+    category: event?.category || (user?.role === 'school' || user?.role === 'school_admin' ? "class" : "general"),
     schoolAffiliation: event?.schoolAffiliation || "none",
     tags: event?.tags || [] as string[],
     coverImage: null as File | null,
@@ -333,11 +333,23 @@ export function CreateEventModal({ children, event, isEditing = false }: CreateE
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="general">General</SelectItem>
-                  <SelectItem value="sports">Sports</SelectItem>
-                  <SelectItem value="cultural">Cultural</SelectItem>
-                  <SelectItem value="academic">Academic</SelectItem>
-                  <SelectItem value="social">Social</SelectItem>
+                  {user?.role === 'school' || user?.role === 'school_admin' ? (
+                    // School-specific categories
+                    <>
+                      <SelectItem value="class">Class</SelectItem>
+                      <SelectItem value="individual">Individual</SelectItem>
+                      <SelectItem value="sports">Sports</SelectItem>
+                    </>
+                  ) : (
+                    // General categories for other users
+                    <>
+                      <SelectItem value="general">General</SelectItem>
+                      <SelectItem value="sports">Sports</SelectItem>
+                      <SelectItem value="cultural">Cultural</SelectItem>
+                      <SelectItem value="academic">Academic</SelectItem>
+                      <SelectItem value="social">Social</SelectItem>
+                    </>
+                  )}
                 </SelectContent>
               </Select>
             </div>

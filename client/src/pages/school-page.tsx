@@ -299,24 +299,90 @@ export default function SchoolPage() {
               </Card>
             )}
 
-            {/* Upcoming Events */}
-            {page?.showUpcomingEvents !== false && upcomingEvents.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-2xl text-[#1e3a8a]">Upcoming Events</CardTitle>
-                  <CardDescription>
-                    Photo events and activities from our school
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {upcomingEvents.slice(0, 6).map((event) => (
-                      <EventCard key={event.id} event={event} />
-                    ))}
+            {/* Event Categories */}
+            {page?.showUpcomingEvents !== false && events.length > 0 && (() => {
+              // Group events by category
+              const classEvents = events.filter(event => event.category === 'class');
+              const individualEvents = events.filter(event => event.category === 'individual');
+              const sportsEvents = events.filter(event => event.category === 'sports');
+              
+              return (
+                <div className="space-y-8">
+                  <div className="text-center">
+                    <h2 className="text-3xl font-bold text-[#1e3a8a] mb-2">Our Photo Events</h2>
+                    <p className="text-gray-600">Browse our events by category</p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {/* Class Events */}
+                    <Card className="h-fit">
+                      <CardHeader className="text-center">
+                        <CardTitle className="text-xl text-[#1e3a8a] flex items-center justify-center gap-2">
+                          <Users className="w-5 h-5" />
+                          Class Events
+                        </CardTitle>
+                        <CardDescription>
+                          Group photos and class activities
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {classEvents.length > 0 ? (
+                          classEvents.map((event) => (
+                            <EventCard key={event.id} event={event} />
+                          ))
+                        ) : (
+                          <p className="text-gray-500 text-center py-4">No class events yet</p>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Individual Events */}
+                    <Card className="h-fit">
+                      <CardHeader className="text-center">
+                        <CardTitle className="text-xl text-[#1e3a8a] flex items-center justify-center gap-2">
+                          <Users className="w-5 h-5" />
+                          Individual Events
+                        </CardTitle>
+                        <CardDescription>
+                          Portraits and personal photos
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {individualEvents.length > 0 ? (
+                          individualEvents.map((event) => (
+                            <EventCard key={event.id} event={event} />
+                          ))
+                        ) : (
+                          <p className="text-gray-500 text-center py-4">No individual events yet</p>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Sports Events */}
+                    <Card className="h-fit">
+                      <CardHeader className="text-center">
+                        <CardTitle className="text-xl text-[#1e3a8a] flex items-center justify-center gap-2">
+                          <Users className="w-5 h-5" />
+                          Sports Events
+                        </CardTitle>
+                        <CardDescription>
+                          Sports matches and competitions
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {sportsEvents.length > 0 ? (
+                          sportsEvents.map((event) => (
+                            <EventCard key={event.id} event={event} />
+                          ))
+                        ) : (
+                          <p className="text-gray-500 text-center py-4">No sports events yet</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Sidebar */}
