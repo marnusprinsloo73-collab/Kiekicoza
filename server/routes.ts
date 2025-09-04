@@ -942,6 +942,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create new event
   app.post("/api/events", requireAuth, upload.single('coverImage'), async (req: any, res: any) => {
+    console.log(`🎯 [EVENT-CREATE] Request received:`, {
+      method: req.method,
+      path: req.path,
+      hasSession: !!req.session,
+      sessionId: req.sessionID,
+      userId: req.session?.userId,
+      userRole: req.session?.userRole,
+      headers: {
+        contentType: req.headers['content-type'],
+        cookie: req.headers.cookie ? 'present' : 'missing'
+      }
+    });
+    
     try {
       const userId = req.session.userId!;
       let eventData;
