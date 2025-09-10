@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PhotoGallery } from "@/components/photo-gallery";
@@ -33,6 +33,7 @@ import type { Event, Photo, Folder } from "@shared/schema";
 export default function EventDetail() {
   const { id } = useParams();
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const photoGalleryRef = useRef<HTMLDivElement>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedUploadFolder, setSelectedUploadFolder] = useState<{id: number, name: string} | null>(null);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
@@ -151,6 +152,19 @@ export default function EventDetail() {
       setIsSchoolEventVerified(true);
     }
   }, [event]);
+
+  // Auto-scroll to photo gallery when a folder is selected or all photos are loaded
+  useEffect(() => {
+    if ((selectedFolderId !== null || loadAllPhotos) && photoGalleryRef.current) {
+      // Small delay to ensure photos have started loading
+      setTimeout(() => {
+        photoGalleryRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }, 300);
+    }
+  }, [selectedFolderId, loadAllPhotos]);
 
   // Photo deletion mutation
   const deletePhotoMutation = useMutation({
@@ -771,7 +785,8 @@ export default function EventDetail() {
                   )}
                 </>
               ) : (selectedFolderId !== null || loadAllPhotos) && (
-                <PhotoGallery
+                <div ref={photoGalleryRef}>
+                  <PhotoGallery
                   photos={photos}
                   onAddToCart={handleAddToCart}
                   onRemoveFromCart={handleRemoveFromCart}
@@ -788,6 +803,7 @@ export default function EventDetail() {
                     tags: event.tags
                   }}
                 />
+                </div>
               )}
             </div>
           </div>
