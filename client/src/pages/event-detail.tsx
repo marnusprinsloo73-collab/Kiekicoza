@@ -28,6 +28,7 @@ import { SchoolPasswordModal } from "@/components/school-password-modal";
 import { EventManagementButtons } from "@/components/event-management-buttons";
 import { CreateAccountModal } from "@/components/create-account-modal";
 import { useExitIntent } from "@/hooks/use-exit-intent";
+import { cn } from "@/lib/utils";
 import type { Event, Photo, Folder } from "@shared/schema";
 
 export default function EventDetail() {
@@ -45,6 +46,8 @@ export default function EventDetail() {
   const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
   const [pendingDownload, setPendingDownload] = useState<{url: string, filename: string} | null>(null);
   const [showMobileFolders, setShowMobileFolders] = useState(false);
+  const [minimizeTilesOnSelection, setMinimizeTilesOnSelection] = useState(false);
+  const tilesContainerRef = useRef<HTMLDivElement>(null);
   const { user, isAuthenticated, isPhotographer } = useAuth();
   const { cart, addToCart, removeFromCart } = useCart();
   const { toast } = useToast();
@@ -155,14 +158,26 @@ export default function EventDetail() {
 
   // Auto-scroll to photo gallery when a folder is selected or all photos are loaded
   useEffect(() => {
-    if ((selectedFolderId !== null || loadAllPhotos) && photoGalleryRef.current) {
-      // Small delay to ensure photos have started loading
+    if (selectedFolderId !== null || loadAllPhotos) {
+      // Minimize tiles section on mobile for better UX
+      setMinimizeTilesOnSelection(true);
+      
+      // Scroll to photo gallery
       setTimeout(() => {
-        photoGalleryRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start'
-        });
-      }, 300);
+        if (photoGalleryRef.current) {
+          photoGalleryRef.current.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+            inline: 'nearest'
+          });
+        } else {
+          // Fallback: scroll to a reasonable position
+          window.scrollTo({
+            top: window.innerHeight * 0.6,
+            behavior: 'smooth'
+          });
+        }
+      }, 200);
     }
   }, [selectedFolderId, loadAllPhotos]);
 
@@ -640,24 +655,59 @@ export default function EventDetail() {
 
         {/* Event Structure and Photo Gallery - Single Column Layout for Mobile */}
         <div className="space-y-6">
-          {/* Folder Tiles - Always visible */}
-          <div className="bg-white rounded-xl shadow-sm border p-6">
-            <FolderTiles
-              eventId={parseInt(id!)}
-              onSelectFolder={(folderId: number | null) => {
-                setSelectedFolderId(folderId);
-                // Reset loadAllPhotos when a specific folder is selected
-                if (folderId !== null) {
-                  setLoadAllPhotos(false);
-                } else {
-                  // When selecting "All Photos", load all photos
-                  setLoadAllPhotos(true);
-                }
-              }}
-              selectedFolderId={selectedFolderId}
-              isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
-              onUploadToFolder={handleUploadToFolder}
-            />
+          {/* Folder Tiles - Collapsible when selection is made */}
+          <div 
+            ref={tilesContainerRef}
+            className={cn(
+              "bg-white rounded-xl shadow-sm border transition-all duration-300 overflow-hidden",
+              minimizeTilesOnSelection ? "max-h-20" : "max-h-none"
+            )}
+          >
+            {/* Header when minimized */}
+            {minimizeTilesOnSelection && (selectedFolderId !== null || loadAllPhotos) && (
+              <div className="p-4 border-b bg-gray-50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Camera className="w-5 h-5 text-[#F39C12]" />
+                    <span className="font-medium text-gray-900">
+                      {selectedFolderId ? folders.find(f => f.id === selectedFolderId)?.name || 'Selected Gallery' : 'All Photos'}
+                    </span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setMinimizeTilesOnSelection(false)}
+                    className="text-[#F39C12] hover:text-[#F39C12]/80"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                    Show Galleries
+                  </Button>
+                </div>
+              </div>
+            )}
+            
+            {/* Tiles content - hidden when minimized */}
+            <div className={cn(
+              "transition-all duration-300",
+              minimizeTilesOnSelection ? "opacity-0 max-h-0 overflow-hidden" : "opacity-100 p-6"
+            )}>
+              <FolderTiles
+                eventId={parseInt(id!)}
+                onSelectFolder={(folderId: number | null) => {
+                  setSelectedFolderId(folderId);
+                  // Reset loadAllPhotos when a specific folder is selected
+                  if (folderId !== null) {
+                    setLoadAllPhotos(false);
+                  } else {
+                    // When selecting "All Photos", load all photos
+                    setLoadAllPhotos(true);
+                  }
+                }}
+                selectedFolderId={selectedFolderId}
+                isPhotographerView={Boolean(isAuthenticated && user && (isEventOrganizer || (isPhotographer && isEventCollaborator)))}
+                onUploadToFolder={handleUploadToFolder}
+              />
+            </div>
           </div>
 
           {/* Right Side - Photo Gallery */}
