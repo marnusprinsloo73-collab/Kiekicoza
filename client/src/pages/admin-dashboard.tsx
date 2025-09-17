@@ -1060,7 +1060,15 @@ export default function AdminDashboard() {
                         <TableCell>
                           {log.details ? (
                             <pre className="text-xs max-w-xs overflow-hidden">
-                              {JSON.stringify(JSON.parse(log.details), null, 2)}
+                              {(() => {
+                                try {
+                                  // Try to parse as JSON and format it
+                                  return JSON.stringify(JSON.parse(log.details), null, 2);
+                                } catch {
+                                  // If not valid JSON, display raw string
+                                  return log.details;
+                                }
+                              })()}
                             </pre>
                           ) : (
                             '-'
