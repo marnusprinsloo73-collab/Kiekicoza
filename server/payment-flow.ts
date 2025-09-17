@@ -200,12 +200,6 @@ export class PaymentFlowService {
     }
   }
 
-  /**
-   * Manual order completion for testing/admin purposes
-   */
-  async manualCompleteOrder(orderId: string): Promise<boolean> {
-    return this.completePayment(orderId, 'MANUAL_COMPLETION');
-  }
 }
 
 export const paymentFlowService = new PaymentFlowService();
