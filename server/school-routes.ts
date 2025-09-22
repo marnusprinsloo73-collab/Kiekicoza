@@ -78,7 +78,14 @@ export function registerSchoolRoutes(app: Express) {
   // Get all active schools for dropdown
   app.get('/api/schools', async (req, res) => {
     try {
+      console.log('🏫 [SCHOOL-ROUTES] /api/schools endpoint hit - using FILTERED school service');
       const schools = await schoolService.getActiveSchools();
+      
+      // Add debug marker to response
+      res.set('X-Filtered-Response', 'true');
+      res.set('X-School-Count', schools.length.toString());
+      
+      console.log('🏫 [SCHOOL-ROUTES] Returning filtered schools:', schools.length);
       res.json(schools);
     } catch (error) {
       console.error("Error fetching schools:", error);

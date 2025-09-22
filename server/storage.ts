@@ -1389,14 +1389,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllSchools(): Promise<School[]> {
+    console.log('🔍 [STORAGE] getAllSchools called - applying ACTIVE AND PUBLIC filter');
+    
     // Only return schools that are both active AND public
-    return await db.select()
+    const result = await db.select()
       .from(schools)
       .where(and(
         eq(schools.isActive, true),
         eq(schools.isPublic, true)
       ))
       .orderBy(schools.schoolName);
+    
+    console.log('🔍 [STORAGE] getAllSchools result:', {
+      totalFound: result.length,
+      schools: result.map(s => ({ name: s.schoolName, isActive: s.isActive, isPublic: s.isPublic }))
+    });
+    
+    return result;
   }
 
   async createSchool(school: InsertSchool): Promise<School> {

@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { schools, schoolPages, users } from "@shared/schema";
 import type { InsertSchool, School } from "@shared/schema"; 
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export class SchoolService {
   
@@ -134,10 +134,16 @@ export class SchoolService {
    */
   async getActiveSchools(): Promise<School[]> {
     try {
-      return await db.query.schools.findMany({
-        where: eq(schools.isActive, true),
+      console.log('🏫 [SCHOOL-SERVICE] getActiveSchools called - filtering for active AND public schools');
+      const result = await db.query.schools.findMany({
+        where: and(eq(schools.isActive, true), eq(schools.isPublic, true)),
         orderBy: (schools, { asc }) => [asc(schools.schoolName)]
       });
+      console.log('🏫 [SCHOOL-SERVICE] getActiveSchools result:', {
+        totalFound: result.length,
+        schools: result.map(s => ({ name: s.schoolName, isActive: s.isActive, isPublic: s.isPublic }))
+      });
+      return result;
     } catch (error) {
       console.error("Error fetching active schools:", error);
       return [];
