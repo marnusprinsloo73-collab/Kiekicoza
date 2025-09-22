@@ -397,6 +397,9 @@ export const insertEventSchema = createInsertSchema(events).omit({
   createdAt: true,
 }).extend({
   status: z.string().optional(),
+  isPublic: z.coerce.boolean().optional(),
+  category: z.string().min(1).optional(),
+  schoolPassword: z.string().min(1).optional().nullable(),
 });
 
 export const insertFolderSchema = createInsertSchema(folders).omit({

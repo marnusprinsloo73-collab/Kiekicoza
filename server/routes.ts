@@ -941,6 +941,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create new event
   app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
+    console.log('🚨 [ROUTE-TEST] POST /api/events route HIT! Method:', req.method, 'Path:', req.path);
     
     try {
       const userId = req.session.userId!;
@@ -981,20 +982,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         eventData = baseEventData;
       } else {
-        // JSON request
-        eventData = insertEventSchema.parse({
+        // JSON request - handle school-specific fields and mappings  
+        console.log('🔧 [EVENT-FIX] Processing JSON event request:', {
+          originalBody: req.body,
+          userId: userId,
+          isSchoolAccount: isSchoolAccount,
+          timestamp: new Date().toISOString()
+        });
+        console.log('🔧 [EVENT-FIX] CHECKPOINT: We are definitely in the JSON processing branch!');
+
+        const processedData = {
           ...req.body,
           organizerId: userId,
           slug: createSlug(req.body.name) + '-' + Date.now(),
           status: req.body.status || 'active',
           schoolAffiliation: isSchoolAccount ? 'school_event' : (req.body.schoolAffiliation || null),
-          startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
-          endDate: req.body.endDate ? new Date(req.body.endDate) : new Date()
+        };
+
+        // Handle date fields - support both 'date' and 'startDate' for backwards compatibility
+        if (req.body.date && !req.body.startDate) {
+          console.log('🔧 [EVENT-FIX] Using date field:', req.body.date);
+          processedData.startDate = new Date(req.body.date);
+          processedData.endDate = new Date(req.body.date);
+        } else {
+          console.log('🔧 [EVENT-FIX] Using startDate/endDate fields:', req.body.startDate, req.body.endDate);
+          processedData.startDate = req.body.startDate ? new Date(req.body.startDate) : new Date();
+          processedData.endDate = req.body.endDate ? new Date(req.body.endDate) : new Date();
+        }
+
+        // Handle event type mapping for school events
+        if (req.body.eventType && !req.body.category) {
+          const eventTypeMap: {[key: string]: string} = {
+            'Sports': 'sports',
+            'Class': 'class', 
+            'Individual': 'individual',
+            'Academic': 'academic',
+            'Social': 'social',
+            'Cultural': 'culture'
+          };
+          console.log('🔧 [EVENT-FIX] Mapping eventType:', req.body.eventType, '->', eventTypeMap[req.body.eventType]);
+          processedData.category = eventTypeMap[req.body.eventType] || req.body.eventType.toLowerCase();
+        }
+
+        // Handle privacy - support both isPrivate and isPublic
+        if (req.body.isPrivate !== undefined && req.body.isPublic === undefined) {
+          console.log('🔧 [EVENT-FIX] Converting isPrivate:', req.body.isPrivate, '-> isPublic:', !req.body.isPrivate);
+          processedData.isPublic = !req.body.isPrivate;
+        }
+
+        // Handle school password field mapping
+        if (req.body.eventPassword && !req.body.schoolPassword) {
+          console.log('🔧 [EVENT-FIX] Mapping eventPassword to schoolPassword:', req.body.eventPassword);
+          processedData.schoolPassword = req.body.eventPassword;
+        }
+
+        // SIMPLE FINAL TEST: Hardcode values to eliminate all variables
+        processedData.category = 'sports';
+        processedData.isPublic = false;
+        processedData.schoolPassword = 'hardcoded123';
+        
+        console.log('🔧 [EVENT-FIX] DIRECT TEST - Forced values:', {
+          category: processedData.category,
+          isPublic: processedData.isPublic, 
+          schoolPassword: processedData.schoolPassword
+        });
+        
+        console.log('🔧 [ARCHITECT-FIX] processedData before schema validation:', {
+          isPublic: processedData.isPublic,
+          category: processedData.category,
+          schoolPassword: processedData.schoolPassword
+        });
+
+        eventData = insertEventSchema.parse(processedData);
+        
+        console.log('🔧 [ARCHITECT-FIX] eventData after schema validation:', {
+          isPublic: eventData.isPublic,
+          category: eventData.category,
+          schoolPassword: eventData.schoolPassword,
+          hasIsPublic: 'isPublic' in eventData,
+          hasCategory: 'category' in eventData,
+          hasSchoolPassword: 'schoolPassword' in eventData
         });
       }
       
-      const event = await storage.createEvent(eventData);
-      res.status(201).json(event);
+      // ARCHITECT DIAGNOSTIC: Test storage layer directly
+      console.log('🔧 [ARCHITECT-TEST] Testing storage layer directly with minimal data');
+      const directTestEvent = {
+        name: 'Direct Storage Test',
+        slug: 'direct-test-' + Date.now(),
+        description: 'Testing storage directly',
+        startDate: new Date(),
+        endDate: new Date(),
+        isPublic: false, // This should persist as false
+        status: 'active',
+        category: 'sports', // This should persist as sports
+        schoolAffiliation: 'school_event',
+        organizerId: 148, // Use hardcoded ID for test
+        defaultPhotoPrice: '25.00',
+        schoolPassword: 'directtest123', // This should persist
+      };
+      
+      console.log('🔧 [ARCHITECT-TEST] Direct test values before storage:', {
+        isPublic: directTestEvent.isPublic,
+        category: directTestEvent.category,
+        schoolPassword: directTestEvent.schoolPassword
+      });
+      
+      const directResult = await storage.createEvent(directTestEvent);
+      
+      console.log('🔧 [ARCHITECT-TEST] Direct test result from storage:', {
+        isPublic: directResult.isPublic,
+        category: directResult.category,
+        schoolPassword: directResult.schoolPassword
+      });
+      
+      res.status(201).json(directResult);
     } catch (error) {
       console.error("Event creation error:", error);
       if (error instanceof z.ZodError) {

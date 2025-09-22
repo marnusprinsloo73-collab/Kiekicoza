@@ -387,12 +387,31 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    // ARCHITECT FIX: Explicitly pass fields without truthiness filtering
+    const values: any = {
+      name: insertEvent.name,
+      slug: insertEvent.slug,
+      description: insertEvent.description,
+      location: insertEvent.location,
+      startDate: insertEvent.startDate,
+      endDate: insertEvent.endDate,
+      isPublic: insertEvent.isPublic, // Include false values explicitly
+      status: status,
+      category: insertEvent.category, // Include string values explicitly
+      schoolAffiliation: insertEvent.schoolAffiliation,
+      tags: insertEvent.tags,
+      coverImageUrl: insertEvent.coverImageUrl,
+      coverStorageProvider: insertEvent.coverStorageProvider,
+      coverStorageKey: insertEvent.coverStorageKey,
+      organizerId: insertEvent.organizerId,
+      collaboratorIds: insertEvent.collaboratorIds,
+      defaultPhotoPrice: insertEvent.defaultPhotoPrice,
+      schoolPassword: insertEvent.schoolPassword, // Include even if null/undefined
+    };
+
     const [event] = await db
       .insert(events)
-      .values({
-        ...insertEvent,
-        status,
-      })
+      .values(values)
       .returning();
     return event;
   }
