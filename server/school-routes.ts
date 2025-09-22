@@ -2,7 +2,7 @@ import { Express } from "express";
 import { schoolService } from "./school-service";
 import { db } from "./db";
 import { schools, users, passwordResetTokens, schoolPages, events } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, ilike } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { storage } from "./storage";
 import multer from "multer";
@@ -163,14 +163,25 @@ export function registerSchoolRoutes(app: Express) {
   app.get('/api/schools/:code', async (req, res) => {
     try {
       const { code } = req.params;
+      
       const { preview } = req.query;
       const userId = req.session.userId;
       
       console.log('Getting school by code:', code, 'Preview mode:', preview, 'User ID:', userId);
       
+      // CASE SENSITIVITY FIX: Single case-insensitive lookup using ilike for Postgres
+      const codeParam = decodeURIComponent(code).trim();
+      
       const school = await db.query.schools.findFirst({
-        where: eq(schools.schoolCode, code)
+        where: ilike(schools.schoolCode, codeParam)
       });
+      
+      // Log success/failure for debugging
+      if (school) {
+        console.log('School found:', { codeParam, schoolId: school.id, actualCode: school.schoolCode });
+      } else {
+        console.log('School not found for code:', codeParam);
+      }
 
       if (!school) {
         return res.status(404).json({ error: "School not found" });
