@@ -160,12 +160,24 @@ export class SchoolService {
    */
   async updateSchoolPage(schoolId: number, updates: any): Promise<any> {
     try {
+      console.log('🔧 [SCHOOL-SERVICE] updateSchoolPage called with:', {
+        schoolId,
+        updates,
+        heroImagesLength: updates.heroImages?.length || 0,
+        heroImagesData: updates.heroImages
+      });
+      
       // Check if page exists
       const existingPage = await db.query.schoolPages.findFirst({
         where: eq(schoolPages.schoolId, schoolId)
       });
 
       if (existingPage) {
+        console.log('🔧 [SCHOOL-SERVICE] Updating existing page:', {
+          existingPageId: existingPage.id,
+          existingHeroImagesLength: Array.isArray(existingPage.heroImages) ? existingPage.heroImages.length : 0
+        });
+        
         // Update existing page
         const [updatedPage] = await db
           .update(schoolPages)
@@ -175,6 +187,13 @@ export class SchoolService {
           })
           .where(eq(schoolPages.schoolId, schoolId))
           .returning();
+          
+        console.log('🔧 [SCHOOL-SERVICE] Updated page result:', {
+          updatedPageId: updatedPage.id,
+          heroImagesLength: Array.isArray(updatedPage.heroImages) ? updatedPage.heroImages.length : 0,
+          heroImagesData: updatedPage.heroImages
+        });
+        
         return updatedPage;
       } else {
         // Create new page

@@ -503,37 +503,8 @@ export function registerSchoolRoutes(app: Express) {
 
   // Duplicate route removed - moved to top of file before dynamic routes
 
-  // Setup or update school page customization
-  app.post('/api/schools/page-setup', requireSchoolAdmin, async (req: any, res) => {
-    try {
-      const userId = req.session.userId;
-      const { heroTitle, heroSubtitle, aboutContent, primaryColor, secondaryColor } = req.body;
-
-      // Get school record
-      const school = await db.query.schools.findFirst({
-        where: eq(schools.userId, userId)
-      });
-
-      if (!school) {
-        return res.status(404).json({ error: "School not found" });
-      }
-
-      // Update or create school page
-      const page = await schoolService.updateSchoolPage(school.id, {
-        heroTitle: heroTitle || `Welcome to ${school.schoolName}`,
-        heroSubtitle: heroSubtitle || "Capturing memories, creating lasting moments",
-        aboutContent: aboutContent || `${school.schoolName} is committed to providing exceptional educational experiences and memorable moments for our students.`,
-        primaryColor: primaryColor || "#f97316",
-        secondaryColor: secondaryColor || "#1e3a8a",
-        lastEditedBy: userId
-      });
-
-      res.json(page);
-    } catch (error) {
-      console.error("Error setting up school page:", error);
-      res.status(500).json({ error: "Failed to setup school page" });
-    }
-  });
+  // REMOVED: Duplicate route that caused hero images to be overwritten
+  // The proper route with heroImages support is located later in the file
 
   // Send email verification for school account
   app.post('/api/schools/send-verification', requireSchoolAdmin, async (req: any, res) => {
@@ -703,15 +674,42 @@ export function registerSchoolRoutes(app: Express) {
 
           const uploadResult = result as any;
           
-          console.log('🏫 [SCHOOL-ROUTES] Sending upload response:', {
+          console.log('🏫 [SCHOOL-ROUTES] Upload successful, now saving to database:', {
             url: uploadResult.secure_url,
             key: uploadResult.public_id,
             timestamp: new Date().toISOString()
           });
           
+          // ARCHITECT FIX: Save uploaded image to database immediately
+          const existingPage = await db.query.schoolPages.findFirst({
+            where: eq(schoolPages.schoolId, school.id)
+          });
+          const currentHeroImages = Array.isArray(existingPage?.heroImages) ? existingPage.heroImages : [];
+          
+          const newImage = {
+            url: uploadResult.secure_url,
+            key: uploadResult.public_id,
+            caption: "",
+            order: currentHeroImages.length
+          };
+          
+          const updatedHeroImages = [...currentHeroImages, newImage];
+          
+          await schoolService.updateSchoolPage(school.id, {
+            heroImages: updatedHeroImages,
+            lastEditedBy: userId
+          });
+          
+          console.log('🏫 [SCHOOL-ROUTES] Hero image saved to database:', {
+            imageCount: updatedHeroImages.length,
+            newImage: newImage,
+            timestamp: new Date().toISOString()
+          });
+          
           res.json({
             url: uploadResult.secure_url,
-            key: uploadResult.public_id
+            key: uploadResult.public_id,
+            message: "Image uploaded and saved successfully"
           });
         } catch (uploadError: any) {
           console.error('🏫 [SCHOOL-ROUTES] Cloudinary upload error:', {
