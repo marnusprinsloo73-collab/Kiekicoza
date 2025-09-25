@@ -924,8 +924,8 @@ export class DatabaseStorage implements IStorage {
 
   // Order operations - using orders table for compatibility
   async getOrder(id: string): Promise<PhotoOrder | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.id, parseInt(id)));
-    return order ? order as unknown as PhotoOrder : undefined;
+    const [order] = await db.select().from(photoOrders).where(eq(photoOrders.id, id));
+    return order || undefined;
   }
 
   async getUserOrders(email: string): Promise<PhotoOrder[]> {

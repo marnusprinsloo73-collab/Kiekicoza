@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Download, Package, CheckCircle, ArrowLeft, File, Image } from "lucide-react";
+import { Download, Package, CheckCircle, ArrowLeft, File, Image, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,8 @@ export default function Downloads() {
   const [location] = useLocation();
   const [orderId, setOrderId] = useState<string>("");
   const [downloadProgress, setDownloadProgress] = useState<Record<number, number>>({});
+  const [waitTime, setWaitTime] = useState<number>(0);
+  const [isPolling, setIsPolling] = useState<boolean>(false);
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
@@ -31,10 +33,44 @@ export default function Downloads() {
     }
   }, [location]);
 
-  const { data: downloadData, isLoading } = useQuery<DownloadData>({
+  const { data: downloadData, isLoading, refetch } = useQuery<DownloadData>({
     queryKey: [`/api/orders/${orderId}/downloads`],
     enabled: !!orderId,
+    refetchInterval: (data) => (!data && orderId && isPolling) ? 3000 : false, // Poll every 3 seconds when processing
   });
+
+  // Start polling when orderId is available but no download data yet
+  useEffect(() => {
+    if (orderId && !downloadData && !isLoading) {
+      setIsPolling(true);
+      setWaitTime(0);
+    } else if (downloadData) {
+      setIsPolling(false);
+    }
+  }, [orderId, downloadData, isLoading]);
+
+  // Track wait time
+  useEffect(() => {
+    if (!isPolling) return;
+    
+    const interval = setInterval(() => {
+      setWaitTime(prev => prev + 1);
+    }, 1000);
+    
+    return () => clearInterval(interval);
+  }, [isPolling]);
+
+  // Stop polling after 2 minutes to prevent indefinite polling
+  useEffect(() => {
+    if (waitTime >= 120) {
+      setIsPolling(false);
+      toast({
+        title: "Processing Taking Longer Than Expected",
+        description: "Please contact support if your order doesn't appear soon.",
+        variant: "destructive",
+      });
+    }
+  }, [waitTime, toast]);
 
   const handleDownloadPhoto = async (download: DownloadType & { photo: Photo }) => {
     try {
@@ -121,19 +157,58 @@ export default function Downloads() {
           <CardContent className="text-center">
             {orderId ? (
               <div className="space-y-4">
-                <p className="text-[#6C757D]">
-                  Your payment is being processed. This usually takes a few moments.
-                </p>
+                <div className="flex items-center gap-2 justify-center mb-4">
+                  <Clock className="w-5 h-5 text-blue-500 animate-pulse" />
+                  <p className="text-[#6C757D]">
+                    Processing payment... {Math.floor(waitTime / 60)}:{(waitTime % 60).toString().padStart(2, '0')}
+                  </p>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-blue-500 h-2 rounded-full transition-all duration-1000 animate-pulse"
+                      style={{ width: `${Math.min((waitTime / 30) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  
+                  <p className="text-sm text-[#6C757D] text-center">
+                    {waitTime < 10 ? "Confirming payment with PayFast..." :
+                     waitTime < 20 ? "Processing your order..." :
+                     waitTime < 30 ? "Preparing your downloads..." :
+                     "Almost ready..."}
+                  </p>
+                </div>
+                
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <p className="text-sm text-gray-500">Order ID</p>
                   <p className="font-mono text-sm font-medium">{orderId}</p>
                 </div>
-                <Button 
-                  onClick={() => window.location.reload()} 
-                  className="bg-[#E74C3C] hover:bg-[#C0392B]"
-                >
-                  Refresh Status
-                </Button>
+                
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={() => refetch()} 
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Check Status
+                  </Button>
+                  <Button 
+                    onClick={() => window.location.reload()} 
+                    className="flex-1 bg-[#E74C3C] hover:bg-[#C0392B]"
+                  >
+                    Refresh Page
+                  </Button>
+                </div>
+                
+                {waitTime > 60 && (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <p className="text-sm text-yellow-800">
+                      <strong>Taking longer than usual?</strong> This can happen during peak times. 
+                      Your payment is safe and we're working on processing your order.
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
