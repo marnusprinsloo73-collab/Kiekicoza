@@ -157,9 +157,9 @@ export default function Downloads() {
           <CardContent className="text-center">
             {orderId ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 justify-center mb-4">
+                <div className="flex items-center gap-2 justify-center mb-6">
                   <Clock className="w-5 h-5 text-blue-500 animate-pulse" />
-                  <p className="text-[#6C757D]">
+                  <p className="text-lg font-medium text-[#2C3E50]">
                     Processing payment... {Math.floor(waitTime / 60)}:{(waitTime % 60).toString().padStart(2, '0')}
                   </p>
                 </div>
@@ -172,12 +172,20 @@ export default function Downloads() {
                     ></div>
                   </div>
                   
-                  <p className="text-sm text-[#6C757D] text-center">
-                    {waitTime < 10 ? "Confirming payment with PayFast..." :
-                     waitTime < 20 ? "Processing your order..." :
-                     waitTime < 30 ? "Preparing your downloads..." :
-                     "Almost ready..."}
-                  </p>
+                  <div className="text-center space-y-2">
+                    <p className="text-base font-medium text-[#2C3E50]">
+                      {waitTime < 10 ? "🔐 Confirming payment with PayFast" :
+                       waitTime < 20 ? "⚙️ Processing your order" :
+                       waitTime < 30 ? "📦 Preparing your downloads" :
+                       waitTime < 60 ? "🎯 Almost ready" :
+                       "⏳ Please wait while we finalize your order"}
+                    </p>
+                    <p className="text-sm text-[#6C757D]">
+                      {waitTime < 15 ? "This usually takes just a few moments..." :
+                       waitTime < 45 ? "We're processing your payment securely." :
+                       "Thank you for your patience."}
+                    </p>
+                  </div>
                 </div>
                 
                 <div className="bg-gray-50 p-3 rounded-lg">
@@ -202,11 +210,21 @@ export default function Downloads() {
                 </div>
                 
                 {waitTime > 60 && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                    <p className="text-sm text-yellow-800">
-                      <strong>Taking longer than usual?</strong> This can happen during peak times. 
-                      Your payment is safe and we're working on processing your order.
-                    </p>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Clock className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-blue-900 mb-1">
+                          Taking a bit longer than usual?
+                        </p>
+                        <p className="text-sm text-blue-800">
+                          This can happen during peak times or while our payment provider processes your transaction. 
+                          Your payment is completely safe and we're working on completing your order.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
