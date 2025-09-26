@@ -941,7 +941,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create new event
   app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
-    console.log('✅ [EVENT-CREATE] Route handler reached! User ID:', req.session.userId);
     
     try {
       const userId = req.session.userId!;
@@ -963,7 +962,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: req.body.status || 'active',
           category: req.body.category || 'other',
           schoolAffiliation: isSchoolAccount ? 'school_event' : (req.body.schoolAffiliation || null),
-          tags: req.body.tags ? JSON.parse(req.body.tags) : [],
+          tags: req.body.tags ? (typeof req.body.tags === 'string' ? JSON.parse(req.body.tags) : req.body.tags) : [],
           organizerId: userId,
           coverImageUrl: null,
           defaultPhotoPrice: req.body.defaultPhotoPrice || '25.00'
