@@ -222,6 +222,9 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] registerRoutes function called!');
+  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] About to register POST /api/events route');
+  
   // Import upload handlers
   const { simpleUploadHandler, uploadMultiplePhotos } = await import('./simple-upload');
   const { chunkedUploadHandler, uploadChunk } = await import('./chunked-upload');
@@ -940,8 +943,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new event
+  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] Registering POST /api/events route NOW!');
+  
+  // Add a test route to verify middleware isn't interfering
+  app.post("/api/test-route-debug", async (req: any, res: any) => {
+    console.log('🚨🚨🚨 [TEST-ROUTE] Test route hit successfully!');
+    res.json({ message: "Test route works", timestamp: new Date().toISOString() });
+  });
+  
   app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
-    console.log('🚨 [ROUTE-TEST] POST /api/events route HIT! Method:', req.method, 'Path:', req.path);
+    console.log('🚨🚨🚨 [CRITICAL-DEBUG] POST /api/events route HIT! Method:', req.method, 'Path:', req.path);
+    console.log('🚨🚨🚨 [CRITICAL-DEBUG] User ID from session:', req.session.userId);
+    console.log('🚨🚨🚨 [CRITICAL-DEBUG] Request body keys:', Object.keys(req.body || {}));
     
     try {
       const userId = req.session.userId!;
@@ -1036,67 +1049,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           processedData.schoolPassword = req.body.eventPassword;
         }
 
-        // SIMPLE FINAL TEST: Hardcode values to eliminate all variables
-        processedData.category = 'sports';
-        processedData.isPublic = false;
-        processedData.schoolPassword = 'hardcoded123';
-        
-        console.log('🔧 [EVENT-FIX] DIRECT TEST - Forced values:', {
+        // Validate and parse event data through schema
+        console.log('🎯 [EVENT-CREATE] Processing event data:', {
+          organizerId: processedData.organizerId,
+          isSchoolAccount: isSchoolAccount,
           category: processedData.category,
-          isPublic: processedData.isPublic, 
-          schoolPassword: processedData.schoolPassword
-        });
-        
-        console.log('🔧 [ARCHITECT-FIX] processedData before schema validation:', {
-          isPublic: processedData.isPublic,
-          category: processedData.category,
-          schoolPassword: processedData.schoolPassword
+          schoolAffiliation: processedData.schoolAffiliation
         });
 
         eventData = insertEventSchema.parse(processedData);
-        
-        console.log('🔧 [ARCHITECT-FIX] eventData after schema validation:', {
-          isPublic: eventData.isPublic,
-          category: eventData.category,
-          schoolPassword: eventData.schoolPassword,
-          hasIsPublic: 'isPublic' in eventData,
-          hasCategory: 'category' in eventData,
-          hasSchoolPassword: 'schoolPassword' in eventData
-        });
       }
       
-      // ARCHITECT DIAGNOSTIC: Test storage layer directly
-      console.log('🔧 [ARCHITECT-TEST] Testing storage layer directly with minimal data');
-      const directTestEvent = {
-        name: 'Direct Storage Test',
-        slug: 'direct-test-' + Date.now(),
-        description: 'Testing storage directly',
-        startDate: new Date(),
-        endDate: new Date(),
-        isPublic: false, // This should persist as false
-        status: 'active',
-        category: 'sports', // This should persist as sports
-        schoolAffiliation: 'school_event',
-        organizerId: 148, // Use hardcoded ID for test
-        defaultPhotoPrice: '25.00',
-        schoolPassword: 'directtest123', // This should persist
-      };
-      
-      console.log('🔧 [ARCHITECT-TEST] Direct test values before storage:', {
-        isPublic: directTestEvent.isPublic,
-        category: directTestEvent.category,
-        schoolPassword: directTestEvent.schoolPassword
+      // Create event through normal flow using session user ID
+      console.log('🎯 [EVENT-CREATE] Creating event with user ID:', userId);
+      console.log('🎯 [EVENT-CREATE] Final event data:', {
+        name: eventData.name,
+        organizerId: eventData.organizerId,
+        category: eventData.category,
+        isPublic: eventData.isPublic,
+        schoolAffiliation: eventData.schoolAffiliation
       });
       
-      const directResult = await storage.createEvent(directTestEvent);
+      const createdEvent = await storage.createEvent(eventData);
       
-      console.log('🔧 [ARCHITECT-TEST] Direct test result from storage:', {
-        isPublic: directResult.isPublic,
-        category: directResult.category,
-        schoolPassword: directResult.schoolPassword
+      console.log('🎯 [EVENT-CREATE] Event created successfully:', {
+        id: createdEvent.id,
+        organizerId: createdEvent.organizerId,
+        name: createdEvent.name
       });
       
-      res.status(201).json(directResult);
+      res.status(201).json(createdEvent);
     } catch (error) {
       console.error("Event creation error:", error);
       if (error instanceof z.ZodError) {
