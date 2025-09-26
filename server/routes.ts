@@ -222,9 +222,6 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] registerRoutes function called!');
-  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] About to register POST /api/events route');
-  
   // Import upload handlers
   const { simpleUploadHandler, uploadMultiplePhotos } = await import('./simple-upload');
   const { chunkedUploadHandler, uploadChunk } = await import('./chunked-upload');
@@ -943,18 +940,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new event
-  console.log('🔥🔥🔥 [REGISTRATION-DEBUG] Registering POST /api/events route NOW!');
-  
-  // Add a test route to verify middleware isn't interfering
-  app.post("/api/test-route-debug", async (req: any, res: any) => {
-    console.log('🚨🚨🚨 [TEST-ROUTE] Test route hit successfully!');
-    res.json({ message: "Test route works", timestamp: new Date().toISOString() });
-  });
-  
   app.post("/api/events", requireAuth(), upload.single('coverImage'), async (req: any, res: any) => {
-    console.log('🚨🚨🚨 [CRITICAL-DEBUG] POST /api/events route HIT! Method:', req.method, 'Path:', req.path);
-    console.log('🚨🚨🚨 [CRITICAL-DEBUG] User ID from session:', req.session.userId);
-    console.log('🚨🚨🚨 [CRITICAL-DEBUG] Request body keys:', Object.keys(req.body || {}));
+    console.log('✅ [EVENT-CREATE] Route handler reached! User ID:', req.session.userId);
     
     try {
       const userId = req.session.userId!;

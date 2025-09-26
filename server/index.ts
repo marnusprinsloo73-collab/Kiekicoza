@@ -257,9 +257,8 @@ app.use((req, res, next) => {
     // Don't throw the error again - it's already handled
   });
 
-  // Final API 404 handler - prevents Vite's catch-all from hijacking /api requests
+  // Final API 404 handler - prevents unmatched API routes from falling through to Vite
   app.use('/api', (req, res) => {
-    console.log('🔥 [API-404] API 404 handler hit for:', req.path);
     res.status(404).json({ error: 'Unknown API route', path: req.path });
   });
 
