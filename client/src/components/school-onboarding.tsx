@@ -13,12 +13,13 @@ import { CheckCircle, School, Upload, Camera, Settings, Users, Mail, X, Plus, Al
 
 interface SchoolOnboardingProps {
   onComplete?: () => void;
+  initialStep?: number;
 }
 
-export function SchoolOnboarding({ onComplete }: SchoolOnboardingProps) {
+export function SchoolOnboarding({ onComplete, initialStep = 1 }: SchoolOnboardingProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(initialStep);
   
   const [profileData, setProfileData] = useState({
     schoolName: "",

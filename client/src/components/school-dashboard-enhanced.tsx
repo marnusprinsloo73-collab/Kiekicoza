@@ -31,6 +31,7 @@ interface SchoolDashboardProps {
 
 export function SchoolDashboard({ user }: SchoolDashboardProps) {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState(1);
   const [activeTab, setActiveTab] = useState("overview");
 
   // Get school profile data
@@ -72,7 +73,13 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] py-8">
         <div className="max-w-6xl mx-auto px-4">
-          <SchoolOnboarding onComplete={() => setShowOnboarding(false)} />
+          <SchoolOnboarding 
+            onComplete={() => {
+              setShowOnboarding(false);
+              setOnboardingStep(1);
+            }}
+            initialStep={onboardingStep}
+          />
         </div>
       </div>
     );
@@ -189,7 +196,10 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
                     <span>Your school profile is {schoolProfile?.completionPercentage || 0}% complete</span>
                     <Button 
                       size="sm" 
-                      onClick={() => setShowOnboarding(true)}
+                      onClick={() => {
+                        setOnboardingStep(1);
+                        setShowOnboarding(true);
+                      }}
                       className="bg-[#F39C12] hover:bg-[#E67E22] text-white"
                     >
                       Complete Setup
@@ -219,7 +229,10 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
                     Manage Admin Users
                   </Button>
                   
-                  <Button variant="outline" className="w-full justify-start" onClick={() => setShowOnboarding(true)}>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => {
+                    setOnboardingStep(1);
+                    setShowOnboarding(true);
+                  }}>
                     <Settings className="h-4 w-4 mr-2" />
                     Update School Profile
                   </Button>
@@ -283,7 +296,10 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
                     Please complete your school profile setup to access admin features.
                   </p>
                   <Button 
-                    onClick={() => setShowOnboarding(true)}
+                    onClick={() => {
+                      setOnboardingStep(1);
+                      setShowOnboarding(true);
+                    }}
                     className="bg-[#F39C12] hover:bg-[#E67E22] text-white"
                   >
                     Complete Setup
@@ -302,14 +318,24 @@ export function SchoolDashboard({ user }: SchoolDashboardProps) {
               </CardHeader>
               <CardContent className="space-y-6">
                 <Button 
-                  onClick={() => setShowOnboarding(true)}
+                  onClick={() => {
+                    setOnboardingStep(1);
+                    setShowOnboarding(true);
+                  }}
                   className="w-full bg-[#F39C12] hover:bg-[#E67E22] text-white"
                 >
                   Update School Profile
                 </Button>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Button variant="outline" className="w-full">
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => {
+                      setOnboardingStep(2);
+                      setShowOnboarding(true);
+                    }}
+                  >
                     <Settings className="h-4 w-4 mr-2" />
                     Page Customization
                   </Button>
