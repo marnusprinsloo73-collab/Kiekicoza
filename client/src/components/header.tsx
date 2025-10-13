@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Search, User, LogOut, ShoppingCart, Shield, Upload, Plus, ChevronDown, GraduationCap } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
@@ -16,6 +17,7 @@ export function Header() {
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [schools, setSchools] = useState<Array<{id: number, schoolName: string, schoolCode: string}>>([]);
+  const [mobileSchoolsOpen, setMobileSchoolsOpen] = useState(false);
 
   const { user, logout, isAuthenticated, isPhotographer } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -193,13 +195,54 @@ export function Header() {
             )}
           </div>
 
-          {/* Mobile Search Icon */}
-          <div className="md:hidden">
+          {/* Mobile Icons */}
+          <div className="md:hidden flex items-center space-x-2">
             <Link href="/search">
               <Button variant="ghost" size="sm" className="p-2">
                 <Search className="w-5 h-5" />
               </Button>
             </Link>
+            
+            {/* Mobile Schools Sheet */}
+            <Sheet open={mobileSchoolsOpen} onOpenChange={setMobileSchoolsOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="sm" className="p-2" data-testid="button-mobile-schools">
+                  <GraduationCap className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-80">
+                <SheetHeader>
+                  <SheetTitle className="flex items-center text-[#2C3E50]">
+                    <GraduationCap className="w-5 h-5 mr-2" />
+                    School Pages
+                  </SheetTitle>
+                  <SheetDescription>
+                    Browse and access school photo galleries
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="mt-6 space-y-2">
+                  {schools.length > 0 ? (
+                    schools.map((school) => (
+                      <Link 
+                        key={school.id} 
+                        href={`/schools/${school.schoolCode}`}
+                        onClick={() => setMobileSchoolsOpen(false)}
+                        data-testid={`link-school-${school.schoolCode}`}
+                      >
+                        <div className="p-3 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer border border-gray-200">
+                          <p className="font-medium text-[#2C3E50]">{school.schoolName}</p>
+                          <p className="text-sm text-[#6C757D]">/{school.schoolCode}</p>
+                        </div>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-[#6C757D]">
+                      No schools available
+                    </div>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </div>
